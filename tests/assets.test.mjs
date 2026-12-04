@@ -26,3 +26,5 @@ test('five main bubble IDs use original 256px WebP artwork',()=>{
 test('all five alternative skin IDs use original 256px WebP artwork',()=>{
  for(const id of ['corn','strawberry','pumpkin','cucumber','plum']){const a=asset('skin_'+id);assert.equal(a.type,'webp');assert.equal(a.width,256);assert.equal(a.height,256);assert.equal(a.quality,'approved');}
 });
+
+test('cannon is assembled from two distinct transparent WebP textures',()=>{for(const id of ['cannon_base','cannon_barrel']){const a=asset(id);assert.equal(a.type,'webp');assert.equal(a.width,256);assert.equal(a.height,256);const b=readFileSync(new URL('../public/assets/'+a.file,import.meta.url));assert.equal(b.toString('ascii',12,16),'VP8X');assert.ok(b[20]&16,'alpha flag '+id);}});

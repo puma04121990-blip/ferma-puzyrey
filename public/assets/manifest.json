@@ -335,6 +335,28 @@
       "source": "Original ChatGPT image generation 8c4d8eb1-9413-4f1a-aeea-ef0dae7a6b66; cropped and optimized",
       "bytes": 16034,
       "sha256": "2e273d48c9f7206cec0e586a2934ba5d48557ec5bcdafb59c2b8736f3da5cfd3"
+    },
+    {
+      "file": "cannon_base.webp",
+      "type": "webp",
+      "role": "shooter",
+      "width": 256,
+      "height": 256,
+      "bytes": 15270,
+      "sha256": "b233b4cd614d0a4e9d96327327b263ed01145afd6733d00ab713730b46fa3dfa",
+      "source": "25cddd8a-5491-4994-8009-89188d4efad3",
+      "quality": "approved"
+    },
+    {
+      "file": "cannon_barrel.webp",
+      "type": "webp",
+      "role": "shooter",
+      "width": 256,
+      "height": 256,
+      "bytes": 12032,
+      "sha256": "c582b3cc8d73018a0812567b947574989fb2b3cb6f36a03ddf73e59b30c30b26",
+      "source": "25cddd8a-5491-4994-8009-89188d4efad3",
+      "quality": "approved"
     }
   ]
 }

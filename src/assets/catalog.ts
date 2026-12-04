@@ -297,6 +297,20 @@ export const ART_OVERRIDES:Readonly<Partial<Record<string,Asset>>>=Object.freeze
     "width": 256,
     "height": 256,
     "quality": "approved"
+  },
+  "cannon_base": {
+    "file": "cannon_base.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
+  },
+  "cannon_barrel": {
+    "file": "cannon_barrel.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
   }
 });
 export function asset(id:string):Asset{
