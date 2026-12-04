@@ -1,6 +1,6 @@
 import {key,neighbors,place,removeCells,resolveMatch,valid} from '../core/grid.ts';
 import type {Cell,Grid,MatchType} from '../core/grid.ts';
-import {traceShot} from '../core/trajectory.ts';
+import {traceShot,traceBeam,beamCells} from '../core/trajectory.ts';
 import type {Point,Trace} from '../core/trajectory.ts';
 import {levelGrid} from '../levels/levels.ts';
 import type {Level} from '../levels/levels.ts';
@@ -10,7 +10,8 @@ export type Phase='ready'|'flying'|'won'|'lost';
 import {starterInventory} from '../meta/inventory.ts';
 import type {Booster,Inventory} from '../meta/inventory.ts';
 export type {Booster} from '../meta/inventory.ts';
-export type Special=Exclude<Booster,'shovel'>;
+export type TargetBooster='shovel'|'tractor'|'harvest';
+export type Special='bomb'|'rainbow'|'beam';
 export type Flight=Readonly<{trace:Trace;type:MatchType;special:Special|null}>;
 export type State=Readonly<{level:Level;grid:Grid;phase:Phase;shots:number;score:number;combo:number;stars:number;current:MatchType|null;next:MatchType|null;seed:number;flight:Flight|null;lastPopped:number;lastFallen:number;boosters:Readonly<Record<Booster,number>>;armed:Special|null;progress:Progress}>;
 function palette(grid:Grid):MatchType[]{const colors=[...new Set([...grid.cells.values()].filter(b=>!b.obstacle).map(b=>b.type))].sort();return colors.length||!grid.cells.size?colors:['red'];}
@@ -45,21 +46,28 @@ function complete(s:State,r:ReturnType<typeof resolveMatch>,advanceQueue:boolean
   if(!next||!colors.includes(next))[next,seed]=pick(r.grid,seed);
   return {...s,progress,grid:r.grid,phase:won?'won':lost?'lost':'ready',score:finalScore,combo,stars,current,next,seed,flight:null,armed:null,lastPopped:r.popped.length,lastFallen:r.fallen.length};
 }
-export function shovel(s:State,p:Cell):State{
-  if(s.phase!=='ready'||s.boosters.shovel<=0||!valid(s.grid,p)||!s.grid.cells.has(key(p)))return s;
-  return complete({...s,boosters:{...s.boosters,shovel:s.boosters.shovel-1}},removeCells(s.grid,[key(p)]),false);
+export function targetBooster(s:State,id:TargetBooster,p:Cell):State{
+  if(s.phase!=='ready'||s.boosters[id]<=0||!valid(s.grid,p))return s;
+  const b=s.grid.cells.get(key(p));if(!b)return s;
+  if(id==='harvest'&&b.obstacle)return s;
+  const targets=id==='shovel'?[key(p)]:id==='tractor'?[...s.grid.cells.keys()].filter(k=>Number(k.split(':')[0])===p.row):[...s.grid.cells].filter(([,v])=>!v.obstacle&&v.type===b.type).map(([k])=>k);
+  if(!targets.length)return s;
+  return complete({...s,boosters:{...s.boosters,[id]:s.boosters[id]-1}},removeCells(s.grid,targets),false);
 }
+export function shovel(s:State,p:Cell):State{return targetBooster(s,'shovel',p);}
+export function shotTrace(s:State,target:Point):Trace{return s.armed==='beam'?traceBeam(s.grid,target):traceShot(s.grid,target);}
 export function fire(s:State,target:Point):State{
   if(s.phase!=='ready'||s.shots<=0||!s.current||!Number.isFinite(target.x)||!Number.isFinite(target.y))return s;
-  const trace=traceShot(s.grid,target);
+  const trace=shotTrace(s,target);
   // A special shot with no valid snap is cancelled, never consumes a booster.
-  if(s.armed&&!trace.cell)return s;
+  if(s.armed==='beam'?!beamCells(s.grid,trace).length:s.armed&&!trace.cell)return s;
   const special=s.armed;
   return {...s,phase:'flying',shots:s.shots-1,flight:{trace,type:s.current,special},armed:null,boosters:special?{...s.boosters,[special]:s.boosters[special]-1}:s.boosters};
 }
 export function settle(s:State):State{
   if(s.phase!=='flying'||!s.flight)return s;
   const {trace,type,special}=s.flight,cell=trace.cell;
+  if(special==='beam')return complete(s,removeCells(s.grid,beamCells(s.grid,trace)),false);
   if(!cell)return {...s,phase:'lost',flight:null,lastPopped:0,lastFallen:0};
   if(special==='bomb'){
     return complete(s,removeCells(s.grid,neighbors(s.grid,cell).map(key)),false);

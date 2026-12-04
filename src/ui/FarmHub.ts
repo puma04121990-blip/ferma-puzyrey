@@ -27,7 +27,7 @@ export class FarmHub {
   const shop=document.querySelector<HTMLElement>('#shop-cards')!;shop.replaceChildren();
   for(const id of BOOSTERS){
    const item=BOOSTER_CATALOG[id],card=this.card(item.name);card.append(this.image('booster_'+id,item.name),this.text(item.description),this.text('В наличии: '+c.inventory[id]+' / '+MAX_STOCK));
-   const b=this.button('Купить · '+item.price+' монет',c.coins<item.price||c.inventory[id]>=MAX_STOCK,()=>this.update(buyBooster(this.read(),id)));
+   const b=this.button(totalStars(c)<item.stars?'Откроется за '+item.stars+' звёзд':'Купить · '+item.price+' монет',c.coins<item.price||c.inventory[id]>=MAX_STOCK||totalStars(c)<item.stars,()=>this.update(buyBooster(this.read(),id)));
    b.dataset.buy=id;card.append(b);shop.append(card);
   }
   const farm=document.querySelector<HTMLElement>('#farm-cards')!;farm.replaceChildren();

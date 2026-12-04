@@ -190,6 +190,27 @@
       "role": "cosmetic",
       "width": 128,
       "height": 128
+    },
+    {
+      "file": "booster_tractor.svg",
+      "type": "svg",
+      "role": "booster",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "booster_beam.svg",
+      "type": "svg",
+      "role": "booster",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "booster_harvest.svg",
+      "type": "svg",
+      "role": "booster",
+      "width": 128,
+      "height": 128
     }
   ]
 }

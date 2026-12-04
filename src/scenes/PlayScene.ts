@@ -3,10 +3,12 @@ import {center,fieldWidth,pointAt,R,shooter,traceShot} from '../core/trajectory.
 import type {Point} from '../core/trajectory.ts';
 import type {MatchType} from '../core/grid.ts';
 import {LEVELS,ZONES} from '../levels/levels.ts';
-import {start,swap,fire,settle,arm,shovel} from '../gameplay/session.ts';
-import type {State} from '../gameplay/session.ts';
+import {start,swap,fire,settle,arm,targetBooster,shotTrace} from '../gameplay/session.ts';
+import type {State,TargetBooster,Special} from '../gameplay/session.ts';
 import {begin,claim,totalStars,unlocked,consumeBooster} from '../meta/campaign.ts';
 import {objectiveText} from '../gameplay/objectives.ts';
+import {BOOSTERS,BOOSTER_CATALOG} from '../meta/inventory.ts';
+import type {Booster} from '../meta/inventory.ts';
 import {CROPS,skinTexture} from '../meta/farm.ts';
 import {FarmHub} from '../ui/FarmHub.ts';
 import type {Screen} from '../ui/FarmHub.ts';
@@ -22,7 +24,7 @@ export class PlayScene extends Phaser.Scene{
   private pointerId:number|null=null;
   private travel=0;
   private paused=false;
-  private shovelMode=false;
+  private targetMode:TargetBooster|null=null;
   private store=new CampaignStore();
   private campaign=this.store.load();
   private attempt=0;
@@ -37,7 +39,7 @@ export class PlayScene extends Phaser.Scene{
     for(const type of TYPES)this.load.svg('bubble_'+type,'./assets/bubble_'+type+'.svg',{width:128,height:128});
     for(const id of CROPS)this.load.svg('skin_'+id,'./assets/skin_'+id+'.svg',{width:128,height:128});
     this.load.svg('farm_field','./assets/farm_field.svg',{width:320,height:460});
-    for(const name of ['cannon_base','cannon_barrel','booster_bomb','booster_rainbow','obstacle_crate','obstacle_animal'])this.load.svg(name,'./assets/'+name+'.svg',{width:128,height:128});
+    for(const name of ['cannon_base','cannon_barrel','booster_bomb','booster_rainbow','booster_beam','obstacle_crate','obstacle_animal'])this.load.svg(name,'./assets/'+name+'.svg',{width:128,height:128});
   }
   create(){
     this.add.image(160,230,'farm_field').setDepth(-10);
@@ -57,6 +59,7 @@ export class PlayScene extends Phaser.Scene{
     this.graphics=this.add.graphics().setDepth(2);
     this.hub=new FarmHub(()=>this.campaign,(c:Campaign)=>{if(c!==this.campaign){this.campaign=c;this.state={...this.state,boosters:{...c.inventory}};this.storageOK=this.store.save(c);this.refresh();}},(screen:Screen)=>{
       this.pointerId=null;
+      if(screen!=='game'){this.targetMode=null;this.state=arm(this.state,null);}
       if(screen==='game'){this.scale.refresh();this.scale.updateBounds();requestAnimationFrame(()=>{this.scale.refresh();this.scale.updateBounds();this.drawBoard();});}
     });
     const navButtons=[...document.querySelectorAll<HTMLButtonElement>('[data-nav]')];
@@ -66,11 +69,15 @@ export class PlayScene extends Phaser.Scene{
     const retry=document.querySelector<HTMLButtonElement>('#retry')!;
     const next=document.querySelector<HTMLButtonElement>('#next')!;
     const pause=document.querySelector<HTMLButtonElement>('#pause')!;
-    const tools={shovel:document.querySelector<HTMLButtonElement>('#shovel')!,bomb:document.querySelector<HTMLButtonElement>('#bomb')!,rainbow:document.querySelector<HTMLButtonElement>('#rainbow')!};
-    const toggleShovel=()=>{this.shovelMode=!this.shovelMode;this.state=arm(this.state,null);this.pointerId=null;this.refresh();};
-    const toggleBomb=()=>{this.shovelMode=false;this.state=arm(this.state,'bomb');this.pointerId=null;this.refresh();};
-    const toggleRainbow=()=>{this.shovelMode=false;this.state=arm(this.state,'rainbow');this.pointerId=null;this.refresh();};
-    tools.shovel.addEventListener('click',toggleShovel);tools.bomb.addEventListener('click',toggleBomb);tools.rainbow.addEventListener('click',toggleRainbow);
+    const tools=BOOSTERS.map(id=>({id,button:document.querySelector<HTMLButtonElement>('#'+id)!}));
+    const toggle=(id:Booster)=>{
+      if(this.state.phase!=='ready'||this.paused||this.state.boosters[id]<=0)return;
+      if(id==='shovel'||id==='tractor'||id==='harvest'){
+        this.targetMode=this.targetMode===id?null:id;this.state=arm(this.state,null);
+      }else{this.targetMode=null;this.state=arm(this.state,id as Special);}
+      this.pointerId=null;this.refresh();
+    };
+    const toolHandlers=tools.map(({id,button})=>{const handler=()=>toggle(id);button.addEventListener('click',handler);return {button,handler};});
     const onSwap=()=>{if(!this.paused){this.state=swap(this.state);this.refresh();}};
     const onRetry=()=>this.resetLevel();
     const onNext=()=>{if(this.state.phase==='won'&&this.levelIndex<LEVELS.length-1){this.levelIndex++;this.resetLevel();}};
@@ -87,10 +94,10 @@ export class PlayScene extends Phaser.Scene{
       if(this.pointerId!==p.id)return;this.pointerId=null;
       if(this.paused||p.y>=shooter(this.state.grid).y-12||p.x<0||p.x>fieldWidth(this.state.grid)||p.y<0)return;
       this.target={x:p.x,y:p.y};
-      if(this.shovelMode){
+      if(this.targetMode){
         for(const k of this.state.grid.cells.keys()){
           const [row,col]=k.split(':').map(Number),pos=center({row,col});
-          if(Math.hypot(pos.x-p.x,pos.y-p.y)<=R){this.acceptAction(shovel(this.state,{row,col}));this.shovelMode=false;break;}
+          if(Math.hypot(pos.x-p.x,pos.y-p.y)<=R){const next=targetBooster(this.state,this.targetMode,{row,col});if(next!==this.state){this.acceptAction(next);this.targetMode=null;}break;}
         }
       }else{this.acceptAction(fire(this.state,this.target));this.travel=0;}
       this.refresh();
@@ -102,7 +109,7 @@ export class PlayScene extends Phaser.Scene{
       if(this.hub.current()!=='game'||e.repeat||this.paused||this.state.phase!=='ready')return;
       if(e.target instanceof HTMLElement&&['BUTTON','A','INPUT'].includes(e.target.tagName))return;
       if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();this.target={x:Math.max(-320,Math.min(640,this.target.x+(e.key==='ArrowLeft'?-15:15))),y:150};this.drawBoard();}
-      if(e.key===' '&&!this.shovelMode){e.preventDefault();this.acceptAction(fire(this.state,this.target));this.travel=0;this.refresh();}
+      if(e.key===' '&&!this.targetMode){e.preventDefault();this.acceptAction(fire(this.state,this.target));this.travel=0;this.refresh();}
     };
     swapBtn.addEventListener('click',onSwap);retry.addEventListener('click',onRetry);next.addEventListener('click',onNext);pause.addEventListener('click',onPause);
     this.input.on('pointerdown',onDown);this.input.on('pointermove',onMove);this.input.on('pointerup',onUp);this.input.on('pointerupoutside',cancel);
@@ -110,7 +117,7 @@ export class PlayScene extends Phaser.Scene{
     this.game.canvas.addEventListener('touchcancel',cancel);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{
       for(const b of navButtons)b.removeEventListener('click',onNav);
-      tools.shovel.removeEventListener('click',toggleShovel);tools.bomb.removeEventListener('click',toggleBomb);tools.rainbow.removeEventListener('click',toggleRainbow);
+      for(const {button,handler} of toolHandlers)button.removeEventListener('click',handler);
       swapBtn.removeEventListener('click',onSwap);retry.removeEventListener('click',onRetry);next.removeEventListener('click',onNext);pause.removeEventListener('click',onPause);
       this.input.off('pointerdown',onDown);this.input.off('pointermove',onMove);this.input.off('pointerup',onUp);this.input.off('pointerupoutside',cancel);
       window.removeEventListener('scroll',updateBounds,true);
@@ -130,7 +137,7 @@ export class PlayScene extends Phaser.Scene{
     this.state=next;
   }
   private newAttempt(){const a=begin(this.campaign);this.campaign=a.campaign;this.attempt=a.attempt;this.storageOK=this.store.save(this.campaign);}
-  private resetLevel(){this.state=start(LEVELS[this.levelIndex]);this.newAttempt();this.travel=0;this.pointerId=null;this.paused=false;this.shovelMode=false;this.target={x:160,y:150};this.refresh();}
+  private resetLevel(){this.state=start(LEVELS[this.levelIndex],this.campaign.inventory);this.newAttempt();this.travel=0;this.pointerId=null;this.paused=false;this.targetMode=null;this.target={x:160,y:150};this.refresh();}
   update(_time:number,delta:number){
     if(this.paused||this.state.phase!=='flying'||!this.state.flight)return;
     this.travel+=Math.min(delta,50)*0.75;
@@ -149,11 +156,11 @@ export class PlayScene extends Phaser.Scene{
     const g=this.graphics,s=this.state;g.clear();this.used=0;
     g.lineStyle(2,0xffd782,.6).lineBetween(0,center({row:9,col:0}).y+R,320,center({row:9,col:0}).y+R);
     for(const [k,b] of s.grid.cells){const [row,col]=k.split(':').map(Number);const p=center({row,col});if(b.obstacle)this.sprite(p.x,p.y,'obstacle_'+b.obstacle,R-1);else this.bubble(p.x,p.y,b.type);if(b.ice){g.fillStyle(0x9fe5ff,.22).fillCircle(p.x,p.y,R-1);g.lineStyle(3,0xc8f3ff,1).strokeCircle(p.x,p.y,R-2);g.lineStyle(1,0xffffff,.9).lineBetween(p.x-10,p.y-12,p.x+9,p.y+9);}}
-    if(s.phase==='ready'&&!this.paused&&!this.shovelMode){
-      const trace=traceShot(s.grid,this.target);
+    if(s.phase==='ready'&&!this.paused&&!this.targetMode){
+      const trace=shotTrace(s,this.target);
       g.fillStyle(0xfff0a8,.9);
       for(let d=12;d<trace.length;d+=14){const p=pointAt(trace,d);g.fillCircle(p.x,p.y,2.7);}
-      if(trace.cell){const p=center(trace.cell);g.lineStyle(2,0xffef99,.8).strokeCircle(p.x,p.y,R-2);}
+      if(trace.cell&&s.armed!=='beam'){const p=center(trace.cell);g.lineStyle(2,0xffef99,.8).strokeCircle(p.x,p.y,R-2);}
     }
     const p=shooter(s.grid);
     if(s.phase==='ready'&&!this.paused){const dx=this.target.x-p.x,dy=Math.min(-1,this.target.y-p.y);this.cannon.setRotation(Math.max(-1.35,Math.min(1.35,Math.atan2(dx,-dy))));}
@@ -173,14 +180,14 @@ export class PlayScene extends Phaser.Scene{
     document.querySelector<HTMLElement>('#stats')!.textContent='Выстрелы: '+s.shots+' · Очки: '+s.score+' · Осталось: '+s.grid.cells.size;
     document.querySelector<HTMLElement>('#objective')!.textContent=objectiveText(s.level.objective,s.grid,s.progress);
     const message=this.paused?'Пауза':s.phase==='won'?'Уровень пройден! '+'★'.repeat(s.stars)+'☆'.repeat(3-s.stars):s.phase==='lost'?'Попробуйте ещё раз.':s.phase==='flying'?'Выстрел…':s.lastPopped?'Совпало: '+s.lastPopped+' · Упало: '+s.lastFallen+' · Комбо ×'+s.combo:'Прицельтесь и отпустите. '+objectiveText(s.level.objective,s.grid,s.progress);
-    document.querySelector<HTMLElement>('#status')!.textContent=!this.paused&&s.phase==='ready'?(this.shovelMode?'Лопата: выберите пузырь. Повторный тап по кнопке отменяет.':s.armed==='bomb'?'Тыква: прицельтесь для взрыва соседних пузырей.':s.armed==='rainbow'?'Радуга: примет цвет пузыря при попадании.':message):message;
-    for(const id of ['shovel','bomb','rainbow'] as const){
+    document.querySelector<HTMLElement>('#status')!.textContent=!this.paused&&s.phase==='ready'?(this.targetMode?({shovel:'Выберите пузырь',tractor:'Выберите пузырь в нужном ряду',harvest:'Выберите овощ нужного цвета'}[this.targetMode])+'. Повторный тап по кнопке отменяет.':s.armed==='bomb'?'Тыква: прицельтесь для взрыва соседних пузырей.':s.armed==='rainbow'?'Радуга: примет цвет пузыря при попадании.':s.armed==='beam'?'Солнечный луч: прицельтесь сквозь пузыри.':message):message;
+    for(const id of BOOSTERS){
       const b=document.querySelector<HTMLButtonElement>('#'+id)!;
       b.disabled=s.phase!=='ready'||this.paused||s.boosters[id]<=0;
-      b.setAttribute('aria-pressed',String(id==='shovel'?this.shovelMode:s.armed===id));
-      b.querySelector('span')!.textContent=({shovel:'Лопата',bomb:'Тыква-бомба',rainbow:'Радуга'}[id])+' · '+s.boosters[id];
+      b.setAttribute('aria-pressed',String(this.targetMode===id||s.armed===id));
+      b.querySelector('span')!.textContent=({shovel:'Лопата',bomb:'Тыква',rainbow:'Радуга',tractor:'Трактор',beam:'Луч',harvest:'Сбор'}[id])+' · '+s.boosters[id];
     }
-    const swapBtn=document.querySelector<HTMLButtonElement>('#swap')!;swapBtn.disabled=s.phase!=='ready'||this.paused||!s.next||!!s.armed||this.shovelMode;swapBtn.textContent='Обмен: '+(s.next?NAMES[s.next]:'—');
+    const swapBtn=document.querySelector<HTMLButtonElement>('#swap')!;swapBtn.disabled=s.phase!=='ready'||this.paused||!s.next||!!s.armed||!!this.targetMode;swapBtn.textContent='Обмен: '+(s.next?NAMES[s.next]:'—');
     document.querySelector<HTMLButtonElement>('#retry')!.disabled=s.phase==='flying';
     document.querySelector<HTMLButtonElement>('#next')!.disabled=s.phase!=='won'||this.levelIndex===LEVELS.length-1;
     const pause=document.querySelector<HTMLButtonElement>('#pause')!;pause.disabled=s.phase==='won'||s.phase==='lost';pause.textContent=this.paused?'Продолжить':'Пауза';

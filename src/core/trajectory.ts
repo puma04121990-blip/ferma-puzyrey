@@ -59,3 +59,21 @@ export function pointAt(trace:Trace,offset:number):Point {
   }
   return trace.points[trace.points.length-1];
 }
+
+// A beam ignores bubble collision but uses the same wall/ceiling geometry.
+export function traceBeam(g:Grid,target:Point):Trace{
+ return traceShot({...g,cells:new Map()},target);
+}
+export function beamCells(g:Grid,trace:Trace):string[]{
+ const hits:string[]=[];
+ for(const k of g.cells.keys()){
+  const [row,col]=k.split(':').map(Number),p=center({row,col});
+  for(let i=1;i<trace.points.length;i++){
+   const a=trace.points[i-1],b=trace.points[i],dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;
+   if(d<EPS)continue;
+   const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/d));
+   if(distance(p,{x:a.x+t*dx,y:a.y+t*dy})<=R+EPS){hits.push(k);break;}
+  }
+ }
+ return hits;
+}

@@ -64,13 +64,13 @@ export function selectCorn(c:Campaign,selected:boolean):Campaign{return selectSk
 export function buyBooster(c:Campaign,id:Booster):Campaign{
  if(!BOOSTERS.includes(id))return c;
  const price=BOOSTER_CATALOG[id].price;
- if(c.coins<price||c.inventory[id]>=MAX_STOCK)return c;
+ if(c.coins<price||c.inventory[id]>=MAX_STOCK||totalStars(c)<BOOSTER_CATALOG[id].stars)return c;
  return {...c,revision:c.revision+1,coins:c.coins-price,inventory:{...c.inventory,[id]:c.inventory[id]+1}};
 }
 // One accepted game action can spend at most one charge. The caller must pass the
 // current campaign and the exact inventory of the resulting pure game state.
 export function consumeBooster(c:Campaign,attempt:number,after:Inventory):Campaign{
- if(attempt!==c.nextAttempt-1||attempt<=c.lastClaimed||!parseInventory(after))return c;
+ if(attempt!==c.nextAttempt-1||attempt<=c.lastClaimed||!parseInventory(after)||!BOOSTERS.every(id=>Number.isSafeInteger(after[id])))return c;
  let spent=0;
  for(const id of BOOSTERS){const delta=c.inventory[id]-after[id];if(delta<0||delta>1)return c;spent+=delta;}
  if(spent!==1)return c;

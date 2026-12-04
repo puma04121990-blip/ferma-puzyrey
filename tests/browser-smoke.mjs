@@ -102,6 +102,18 @@ try{
  await page.reload();await page.locator('.hero button').click();
  assert.match(await page.locator('#shovel').innerText(),/· 1/);
  console.log('Shop loop passed: buy, spend, retry, reload.');
+ await page.locator('.bottom-nav [data-nav="shop"]').click();
+ await page.locator('[data-buy="tractor"]').click();
+ assert.match(await page.locator('#wallet').innerText(),/Монеты 125/);
+ await page.locator('.bottom-nav [data-nav="home"]').click();await page.locator('.hero button').click();
+ assert.match(await page.locator('#tractor').innerText(),/· 1/);
+ await page.locator('#tractor').click();await canvas.scrollIntoViewIfNeeded();await page.waitForTimeout(300);
+ const tractorBox=await canvas.boundingBox();assert.ok(tractorBox);
+ await page.touchscreen.tap(tractorBox.x+tractorBox.width*20/320,tractorBox.y+tractorBox.height*20/460);
+ await page.waitForFunction(()=>document.querySelector('#tractor').textContent.includes('· 0'));
+ await page.locator('#retry').click();
+ assert.match(await page.locator('#tractor').innerText(),/· 0/);
+ console.log('Tractor purchase, use and retry passed.');
  for(const [width,height] of [[320,568],[360,640],[430,932],[844,390],[1280,720]]){
   await page.setViewportSize({width,height});await page.waitForTimeout(200);
   const layout=await page.evaluate(()=>({w:innerWidth,scrollW:document.documentElement.scrollWidth,game:document.querySelector('#game').getBoundingClientRect().toJSON(),controls:document.querySelector('.controls').getBoundingClientRect().toJSON()}));
