@@ -14,3 +14,7 @@ footer { font-size: .85rem; padding: 6px 0; }
 a { color: #36592b; }
 
 #stats { font-weight: 650; } 
+
+.boosters { grid-column:1/-1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.boosters button { background:#79512e; font-size:.8rem; }
+.boosters button[aria-pressed=true] { outline:3px solid #e5b42c; background:#955d15; }

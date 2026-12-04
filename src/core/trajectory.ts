@@ -1,7 +1,7 @@
 import {key,neighbors,valid} from './grid.ts';
 import type {Cell,Grid} from './grid.ts';
 export type Point=Readonly<{x:number;y:number}>;
-export type Trace=Readonly<{points:Point[];cell:Cell|null;length:number}>;
+export type Trace=Readonly<{points:Point[];cell:Cell|null;hit:Cell|null;length:number}>;
 export const R=20, STEP_Y=Math.sqrt(3)*R, EPS=1e-6;
 export const fieldWidth=(g:Grid)=>g.width*R*2;
 export const center=(p:Cell):Point=>({x:R+2*R*p.col+(p.row%2)*R,y:R+p.row*STEP_Y});
@@ -20,7 +20,7 @@ export function traceShot(g:Grid,target:Point):Trace {
   let pos=shooter(g),dir=aim(pos,target),length=0;
   const points:Point[]=[pos]; const left=R,right=fieldWidth(g)-R;
   const occupied=[...g.cells.keys()].map(k=>{const [row,col]=k.split(':').map(Number);return {row,col};});
-  const result=(cell:Cell|null):Trace=>({points,cell,length});
+  const result=(cell:Cell|null,hit:Cell|null=null):Trace=>({points,cell,hit,length});
   for(let i=0;i<32;i++){
     const wall=dir.x>EPS?(right-pos.x)/dir.x:dir.x<-EPS?(left-pos.x)/dir.x:Infinity;
     const roof=(R-pos.y)/dir.y;
@@ -39,7 +39,7 @@ export function traceShot(g:Grid,target:Point):Trace {
     if(hit){
       const cell=choose(g,neighbors(g,hit),end);
       // Do not teleport to a distant empty cell when the contact is blocked.
-      return result(cell&&distance(center(cell),end)<=R*2+EPS?cell:null);
+      return result(cell&&distance(center(cell),end)<=R*2+EPS?cell:null,hit);
     }
     if(roof<=wall+EPS){
       const candidates=Array.from({length:g.width},(_,col)=>({row:0,col}));

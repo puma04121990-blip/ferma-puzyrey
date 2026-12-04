@@ -37,6 +37,12 @@ export function resolveMatch(g: Grid, p: Cell): {grid: Grid; popped: string[]; f
   const b=g.cells.get(key(p)); if (!b) throw Error('Missing placed bubble');
   const group=connected(g,[p],q=>q.type===b.type);
   if (group.size<3) return {grid:g,popped:[],fallen:[]};
+  return removeCells(g,group);
+}
+// All removals use the same ceiling-connectivity pass.
+export function removeCells(g: Grid, selected: Iterable<string>): {grid: Grid; popped: string[]; fallen: string[]} {
+  const group=new Set([...selected].filter(k=>g.cells.has(k)));
+  if(!group.size)return {grid:g,popped:[],fallen:[]};
   const cells=new Map(g.cells); for(const k of group) cells.delete(k);
   const remaining={...g,cells};
   const anchored=connected(remaining,Array.from({length:g.width},(_,col)=>({row:0,col})),()=>true);
