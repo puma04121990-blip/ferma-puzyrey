@@ -211,6 +211,20 @@
       "role": "booster",
       "width": 128,
       "height": 128
+    },
+    {
+      "file": "obstacle_weed.svg",
+      "type": "svg",
+      "role": "obstacle",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "obstacle_weed_damaged.svg",
+      "type": "svg",
+      "role": "obstacle",
+      "width": 128,
+      "height": 128
     }
   ]
 }

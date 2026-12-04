@@ -39,7 +39,7 @@ export class PlayScene extends Phaser.Scene{
     for(const type of TYPES)this.load.svg('bubble_'+type,'./assets/bubble_'+type+'.svg',{width:128,height:128});
     for(const id of CROPS)this.load.svg('skin_'+id,'./assets/skin_'+id+'.svg',{width:128,height:128});
     this.load.svg('farm_field','./assets/farm_field.svg',{width:320,height:460});
-    for(const name of ['cannon_base','cannon_barrel','booster_bomb','booster_rainbow','booster_beam','obstacle_crate','obstacle_animal'])this.load.svg(name,'./assets/'+name+'.svg',{width:128,height:128});
+    for(const name of ['cannon_base','cannon_barrel','booster_bomb','booster_rainbow','booster_beam','obstacle_crate','obstacle_animal','obstacle_weed','obstacle_weed_damaged'])this.load.svg(name,'./assets/'+name+'.svg',{width:128,height:128});
   }
   create(){
     this.add.image(160,230,'farm_field').setDepth(-10);
@@ -155,7 +155,7 @@ export class PlayScene extends Phaser.Scene{
   private drawBoard(){
     const g=this.graphics,s=this.state;g.clear();this.used=0;
     g.lineStyle(2,0xffd782,.6).lineBetween(0,center({row:9,col:0}).y+R,320,center({row:9,col:0}).y+R);
-    for(const [k,b] of s.grid.cells){const [row,col]=k.split(':').map(Number);const p=center({row,col});if(b.obstacle)this.sprite(p.x,p.y,'obstacle_'+b.obstacle,R-1);else this.bubble(p.x,p.y,b.type);if(b.ice){g.fillStyle(0x9fe5ff,.22).fillCircle(p.x,p.y,R-1);g.lineStyle(3,0xc8f3ff,1).strokeCircle(p.x,p.y,R-2);g.lineStyle(1,0xffffff,.9).lineBetween(p.x-10,p.y-12,p.x+9,p.y+9);}}
+    for(const [k,b] of s.grid.cells){const [row,col]=k.split(':').map(Number);const p=center({row,col});if(b.obstacle)this.sprite(p.x,p.y,'obstacle_'+b.obstacle+(b.obstacle==='weed'&&b.weedHp===1?'_damaged':''),R-1);else this.bubble(p.x,p.y,b.type);if(b.ice){g.fillStyle(0x9fe5ff,.22).fillCircle(p.x,p.y,R-1);g.lineStyle(3,0xc8f3ff,1).strokeCircle(p.x,p.y,R-2);g.lineStyle(1,0xffffff,.9).lineBetween(p.x-10,p.y-12,p.x+9,p.y+9);}}
     if(s.phase==='ready'&&!this.paused&&!this.targetMode){
       const trace=shotTrace(s,this.target);
       g.fillStyle(0xfff0a8,.9);

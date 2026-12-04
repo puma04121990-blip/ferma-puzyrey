@@ -1,6 +1,6 @@
 import {makeGrid} from '../core/grid.ts';
 import type {Cell,Bubble,Grid,MatchType} from '../core/grid.ts';
-export type Objective=Readonly<{kind:'clear'}|{kind:'collect';type:MatchType;count:number}|{kind:'ice'|'crate'|'animal';count:number}>;
+export type Objective=Readonly<{kind:'clear'}|{kind:'collect';type:MatchType;count:number}|{kind:'ice'|'crate'|'animal'|'weed';count:number}>;
 export type Level=Readonly<{id:number;name:string;shots:number;seed:number;layout:readonly string[];starThresholds:readonly [number,number];objective?:Objective;zone?:number}>;
 const types:Record<string,MatchType>={R:'red',G:'green',Y:'yellow',O:'orange',P:'purple'};
 export const LEVELS:readonly Level[]=[
@@ -33,15 +33,35 @@ export const LEVELS:readonly Level[]=[
  {id:27,zone:3,name:'Утренний иней',shots:13,seed:27,layout:['RRgGYYoO','RR.G.YO','..CCpP..','..GGPP.'],objective:{kind:'ice',count:3},starThresholds:[230,390]},
  {id:28,zone:3,name:'Зелёный лабиринт',shots:14,seed:28,layout:['GGRRYYGG','GGRRYGG','..GGCC..','..GG...','...PP...'],objective:{kind:'collect',type:'green',count:10},starThresholds:[220,410]},
  {id:29,zone:3,name:'Спасение в саду',shots:16,seed:29,layout:['RRAAGGYY','RRCGGYY','OOCCAA..','OO.PP..','..PPAA..'],objective:{kind:'animal',count:6},starThresholds:[280,480]},
- {id:30,zone:3,name:'Большой праздник сада',shots:19,seed:30,layout:['RRCGYYOO','RRAGYOO','..GGPP..','..GGPP.','...YY...','...RR..'],starThresholds:[450,750]}
+ {id:30,zone:3,name:'Большой праздник сада',shots:19,seed:30,layout:['RRCGYYOO','RRAGYOO','..GGPP..','..GGPP.','...YY...','...RR..'],starThresholds:[450,750]},
+ {id:31,zone:4,name:"Заросшая тропинка",shots:10,seed:31,layout:["RRWGG.YY","RR.G.YY"] ,objective:{kind:'weed',count:1},starThresholds:[150,260]},
+ {id:32,zone:4,name:"Старые грядки",shots:12,seed:32,layout:["RRWGGWYY","RRGGGYY","..OO....","..OO..."] ,objective:{kind:'weed',count:2},starThresholds:[190,340]},
+ {id:33,zone:4,name:"Забытый амбар",shots:13,seed:33,layout:["RRCGYYOO","RRWGYOO","..GGCC..","..GG..."] ,objective:{kind:'crate',count:3},starThresholds:[220,400]},
+ {id:34,zone:4,name:"Колючая изгородь",shots:14,seed:34,layout:["RRGGYYPP","RRWYYPP","..WWGG..","..GG..."] ,objective:{kind:'weed',count:3},starThresholds:[250,450]},
+ {id:35,zone:4,name:"Спасение у амбара",shots:14,seed:35,layout:["RRAAGGYY","RRWGGYY","OOCCAA..","OO.PP..","..PP...."] ,objective:{kind:'animal',count:4},starThresholds:[250,460]},
+ {id:36,zone:4,name:"Сорняки и ящики",shots:16,seed:36,layout:["RRWGGWYY","RRCGGYY","..OOCC..","..OOPP.","...PP..."],starThresholds:[420,710]},
+ {id:37,zone:4,name:"Скрытый урожай",shots:15,seed:37,layout:["PPRRGGPP","PPRWGPP","..PPYY..","..PPYY.","...OO..."],objective:{kind:'collect',type:'purple',count:10},starThresholds:[270,480]},
+ {id:38,zone:4,name:"Дикие заросли",shots:16,seed:38,layout:["RRWGGWYY","RRWGGYY","OO..WW..","OO..GG.","...GG..."] ,objective:{kind:'weed',count:5},starThresholds:[300,520]},
+ {id:39,zone:4,name:"Последние цыплята",shots:17,seed:39,layout:["RRAAGGYY","RRWGGYY","OOCCAA..","OO.PP..","..PPAA.."] ,objective:{kind:'animal',count:6},starThresholds:[340,600]},
+ {id:40,zone:4,name:"Возвращение фермы",shots:19,seed:40,layout:["RRWGGWYY","RRCGGYY","..OOAA..","..OOPP.","...PP...","...RR.."],starThresholds:[480,800]},
+ {id:41,zone:5,name:"Первый снег",shots:12,seed:41,layout:["RRgGYYoO","RR.G.YO","..PP....","..PP..."] ,objective:{kind:'ice',count:2},starThresholds:[190,340]},
+ {id:42,zone:5,name:"Ледяные ветви",shots:13,seed:42,layout:["RRgGYYpP","RRGYYPP","OO..gG..","OO..GG."] ,objective:{kind:'ice',count:3},starThresholds:[240,430]},
+ {id:43,zone:5,name:"Зимние запасы",shots:15,seed:43,layout:["RRCCYYGG","RR.YYGG","OOCCpP..","OO.PP..","..GG...."] ,objective:{kind:'crate',count:4},starThresholds:[280,490]},
+ {id:44,zone:5,name:"Морозный урожай",shots:15,seed:44,layout:["YYrRGGYY","YYRRGYY","..yYCC..","..YY...","...PP..."],objective:{kind:'collect',type:'yellow',count:10},starThresholds:[280,500]},
+ {id:45,zone:5,name:"Снежные цыплята",shots:16,seed:45,layout:["RRAAgGYY","RRCGGYY","OOCCAA..","OO.pP..","..PP...."] ,objective:{kind:'animal',count:4},starThresholds:[300,530]},
+ {id:46,zone:5,name:"Ледяной лабиринт",shots:17,seed:46,layout:["RRgGYYpP","RRGYYPP","OoCCgG..","OO.GG..","...yY..."] ,objective:{kind:'ice',count:5},starThresholds:[350,620]},
+ {id:47,zone:5,name:"Замёрзшие сорняки",shots:17,seed:47,layout:["RRWGGWYY","RRgGGYY","OO..WW..","OO..GG.","...pP..."] ,objective:{kind:'weed',count:4},starThresholds:[360,640]},
+ {id:48,zone:5,name:"Зимняя мозаика",shots:18,seed:48,layout:["RRgGYYpP","RRGYYPP","OOCCGG..","OO.GG..","...yY...","...RR.."],starThresholds:[500,850]},
+ {id:49,zone:5,name:"Спасение в долине",shots:18,seed:49,layout:["RRAAgGYY","RRWGGYY","OOCCAA..","OO.pP..","..PPAA..","...YY.."] ,objective:{kind:'animal',count:6},starThresholds:[380,680]},
+ {id:50,zone:5,name:"Большой зимний праздник",shots:22,seed:50,layout:["RRWGGWYY","RRCgGYY","..OOAA..","..OOPP.","...pP...","...YY..","...RR..."],starThresholds:[600,1000]}
 ];
-export const ZONES=[{id:1,name:'Деревенский огород'},{id:2,name:'Кукурузные поля'},{id:3,name:'Фруктовый сад'}] as const;
+export const ZONES=[{id:1,name:'Деревенский огород'},{id:2,name:'Кукурузные поля'},{id:3,name:'Фруктовый сад'},{id:4,name:'Заброшенная ферма'},{id:5,name:'Морозная долина'}] as const;
 export function levelGrid(level:Level):Grid{
   if(!Number.isSafeInteger(level.id)||level.id<1||!Number.isSafeInteger(level.shots)||level.shots<1||level.layout.length>9||level.starThresholds[0]<0||level.starThresholds[0]>level.starThresholds[1])throw Error('Invalid level configuration');
   const entries:[Cell,Bubble][]=[];
   level.layout.forEach((row,r)=>{
     if(row.length>8-r%2)throw Error('Invalid level row');
-    [...row].forEach((ch,c)=>{if(ch==='.')return;if(ch==='C'||ch==='A'){entries.push([{row:r,col:c},{type:'red',obstacle:ch==='C'?'crate':'animal'}]);return;}const type=types[ch.toUpperCase()];if(!type)throw Error('Invalid level type');entries.push([{row:r,col:c},ch===ch.toLowerCase()?{type,ice:true}:{type}]);});
+    [...row].forEach((ch,c)=>{if(ch==='.')return;if(ch==='W'){entries.push([{row:r,col:c},{type:'red',obstacle:'weed',weedHp:2}]);return;}if(ch==='C'||ch==='A'){entries.push([{row:r,col:c},{type:'red',obstacle:ch==='C'?'crate':'animal'}]);return;}const type=types[ch.toUpperCase()];if(!type)throw Error('Invalid level type');entries.push([{row:r,col:c},ch===ch.toLowerCase()?{type,ice:true}:{type}]);});
   });
   const objective=level.objective??{kind:'clear'};
   if(!entries.length)throw Error('Empty level');

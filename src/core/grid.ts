@@ -1,6 +1,6 @@
 export type MatchType = 'red' | 'orange' | 'green' | 'yellow' | 'purple';
 export type Cell = Readonly<{ row: number; col: number }>;
-export type Bubble = Readonly<{ type: MatchType; ice?: true; obstacle?: 'crate'|'animal' }>;
+export type Bubble = Readonly<{ type: MatchType; ice?: true; obstacle?: 'crate'|'animal'|'weed'; weedHp?: 1|2 }>;
 export type Grid = Readonly<{ width: number; height: number; cells: ReadonlyMap<string, Bubble> }>;
 export const key = ({row, col}: Cell): string => `${row}:${col}`;
 export function valid(g: Grid, p: Cell): boolean {
@@ -45,9 +45,13 @@ export function removeCells(g: Grid, selected: Iterable<string>): {grid: Grid; p
   if(!group.size)return {grid:g,popped:[],fallen:[]};
   const cells=new Map(g.cells);
   // React to the original removal only: no recursive obstacle explosion.
+  const damagedWeeds=new Set<string>();
   for(const k of [...group]){const [row,col]=k.split(':').map(Number);for(const n of neighbors(g,{row,col})){
     const nk=key(n),b=cells.get(nk);if(!b||group.has(nk))continue;
-    if(b.obstacle)group.add(nk);else if(b.ice)cells.set(nk,{type:b.type});
+    if(b.obstacle==='weed'){
+      if(damagedWeeds.has(nk))continue;damagedWeeds.add(nk);
+      if((b.weedHp??2)>1)cells.set(nk,{...b,weedHp:1});else group.add(nk);
+    }else if(b.obstacle)group.add(nk);else if(b.ice)cells.set(nk,{type:b.type});
   }}
   // The connectivity pass below also frees obstacles detached from the ceiling.
   for(const k of group) cells.delete(k);
