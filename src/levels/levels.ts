@@ -23,9 +23,19 @@ export const LEVELS:readonly Level[]=[
  {id:17,zone:2,name:'После заморозков',shots:15,seed:17,layout:['RRgGYYoO','RR.G.YO','..CC....','..GG...'],objective:{kind:'ice',count:2},starThresholds:[200,330]},
  {id:18,zone:2,name:'Фиолетовый урожай',shots:16,seed:18,layout:['PPRRGGYY','PPRRGYY','..PPCC..','..PP...'],objective:{kind:'collect',type:'purple',count:7},starThresholds:[220,380]},
  {id:19,zone:2,name:'Спасательная команда',shots:16,seed:19,layout:['RRAAGGYY','RRCGGYY','..OOAA..','..OO...'],objective:{kind:'animal',count:4},starThresholds:[240,400]},
- {id:20,zone:2,name:'Большая ярмарка',shots:20,seed:20,layout:['RRCGYYOO','RRAGYOO','..GGPP..','..GGPP.','...YY...'],starThresholds:[360,580]}
+ {id:20,zone:2,name:'Большая ярмарка',shots:20,seed:20,layout:['RRCGYYOO','RRAGYOO','..GGPP..','..GGPP.','...YY...'],starThresholds:[360,580]},
+ {id:21,zone:3,name:'Сад на рассвете',shots:13,seed:21,layout:['RRGGYYPP','RRGYYPP','OO..GG..','OO..GG.'],starThresholds:[300,540]},
+ {id:22,zone:3,name:'Клубничные ряды',shots:11,seed:22,layout:['RRGGYYRR','RRGYYRR','..RRCC..','..RR...'],objective:{kind:'collect',type:'red',count:10},starThresholds:[170,350]},
+ {id:23,zone:3,name:'Цыплята под ветвями',shots:13,seed:23,layout:['RRAAGGYY','RRCGGYY','..OOAA..','..OO...','...PP...'],objective:{kind:'animal',count:4},starThresholds:[180,350]},
+ {id:24,zone:3,name:'Садовые запасы',shots:14,seed:24,layout:['RRCCYYGG','RR.YYGG','OOCCPP..','OO.PP..','..GG....'],objective:{kind:'crate',count:4},starThresholds:[250,430]},
+ {id:25,zone:3,name:'Сливовый склон',shots:14,seed:25,layout:['PPRRGGPP','PPRRGPP','..PPYY..','..PPYY.','...OO...'],objective:{kind:'collect',type:'purple',count:10},starThresholds:[220,400]},
+ {id:26,zone:3,name:'Мозаика сада',shots:16,seed:26,layout:['RRGGYYPP','RRGYYPP','OOCCGG..','OO.GG..','...YY...'],starThresholds:[390,660]},
+ {id:27,zone:3,name:'Утренний иней',shots:13,seed:27,layout:['RRgGYYoO','RR.G.YO','..CCpP..','..GGPP.'],objective:{kind:'ice',count:3},starThresholds:[230,390]},
+ {id:28,zone:3,name:'Зелёный лабиринт',shots:14,seed:28,layout:['GGRRYYGG','GGRRYGG','..GGCC..','..GG...','...PP...'],objective:{kind:'collect',type:'green',count:10},starThresholds:[220,410]},
+ {id:29,zone:3,name:'Спасение в саду',shots:16,seed:29,layout:['RRAAGGYY','RRCGGYY','OOCCAA..','OO.PP..','..PPAA..'],objective:{kind:'animal',count:6},starThresholds:[280,480]},
+ {id:30,zone:3,name:'Большой праздник сада',shots:19,seed:30,layout:['RRCGYYOO','RRAGYOO','..GGPP..','..GGPP.','...YY...','...RR..'],starThresholds:[450,750]}
 ];
-export const ZONES=[{id:1,name:'Деревенский огород'},{id:2,name:'Кукурузные поля'}] as const;
+export const ZONES=[{id:1,name:'Деревенский огород'},{id:2,name:'Кукурузные поля'},{id:3,name:'Фруктовый сад'}] as const;
 export function levelGrid(level:Level):Grid{
   if(!Number.isSafeInteger(level.id)||level.id<1||!Number.isSafeInteger(level.shots)||level.shots<1||level.layout.length>9||level.starThresholds[0]<0||level.starThresholds[0]>level.starThresholds[1])throw Error('Invalid level configuration');
   const entries:[Cell,Bubble][]=[];

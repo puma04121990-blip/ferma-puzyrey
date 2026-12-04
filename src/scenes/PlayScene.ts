@@ -7,6 +7,7 @@ import {start,swap,fire,settle,arm,shovel} from '../gameplay/session.ts';
 import type {State} from '../gameplay/session.ts';
 import {begin,claim,totalStars,unlocked,consumeBooster} from '../meta/campaign.ts';
 import {objectiveText} from '../gameplay/objectives.ts';
+import {CROPS,skinTexture} from '../meta/farm.ts';
 import {FarmHub} from '../ui/FarmHub.ts';
 import type {Screen} from '../ui/FarmHub.ts';
 import type {Campaign} from '../meta/campaign.ts';
@@ -34,7 +35,7 @@ export class PlayScene extends Phaser.Scene{
   constructor(){super('play');}
   preload(){
     for(const type of TYPES)this.load.svg('bubble_'+type,'./assets/bubble_'+type+'.svg',{width:128,height:128});
-    this.load.svg('skin_corn','./assets/skin_corn.svg',{width:128,height:128});
+    for(const id of CROPS)this.load.svg('skin_'+id,'./assets/skin_'+id+'.svg',{width:128,height:128});
     this.load.svg('farm_field','./assets/farm_field.svg',{width:320,height:460});
     for(const name of ['cannon_base','cannon_barrel','booster_bomb','booster_rainbow','obstacle_crate','obstacle_animal'])this.load.svg(name,'./assets/'+name+'.svg',{width:128,height:128});
   }
@@ -140,7 +141,7 @@ export class PlayScene extends Phaser.Scene{
     let s=this.sprites[this.used];if(!s){s=this.add.image(x,y,texture).setDepth(1);this.sprites.push(s);}
     this.used++;s.setTexture(texture).setPosition(x,y).setDisplaySize(r*2,r*2).setVisible(true);
   }
-  private bubble(x:number,y:number,type:MatchType,r=R-1){this.sprite(x,y,type==='yellow'&&this.campaign.farm.cornSelected?'skin_corn':'bubble_'+type,r);}
+  private bubble(x:number,y:number,type:MatchType,r=R-1){this.sprite(x,y,skinTexture(this.campaign.farm,type),r);}
   private projectile(x:number,y:number,type:MatchType,special:string|null){
     if(special)this.sprite(x,y,'booster_'+special,R-1);else this.bubble(x,y,type);
   }

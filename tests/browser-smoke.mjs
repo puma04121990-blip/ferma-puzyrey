@@ -49,7 +49,7 @@ try{
  await page.locator('#farm-cards article').first().getByRole('button',{name:'Улучшить'}).click();
  assert.match(await page.locator('#farm-cards article').first().innerText(),/2\/3/);
  await page.locator('.bottom-nav [data-nav="crops"]').click();
- await page.getByRole('button',{name:'Посадить',exact:true}).click();
+ await page.locator('#crop-card article').first().getByRole('button',{name:'Посадить',exact:true}).click();
  assert.match(await page.locator('#crop-card').innerText(),/0 из 2/);
  await page.locator('.bottom-nav [data-nav="home"]').click();
  await page.locator('.hero button').click();
@@ -73,11 +73,11 @@ try{
  assert.match(await page.locator('#crop-card').innerText(),/2 из 2/);
  await page.getByRole('button',{name:'Собрать урожай',exact:true}).click();
  await page.getByRole('button',{name:'Открыть коллекцию',exact:true}).click();
- await page.locator('#skin-cards article').nth(1).getByRole('button',{name:'Выбрать',exact:true}).click();
- assert.match(await page.locator('#skin-cards article').nth(1).innerText(),/Используется/);
+ await page.locator('[data-skin="corn"]').getByRole('button',{name:'Выбрать',exact:true}).click();
+ assert.match(await page.locator('[data-skin="corn"]').innerText(),/Используется/);
  await page.reload();
  await page.locator('.bottom-nav [data-nav="collection"]').click();
- assert.match(await page.locator('#skin-cards article').nth(1).innerText(),/Используется/);
+ assert.match(await page.locator('[data-skin="corn"]').innerText(),/Используется/);
  assert.match(await page.locator('#wallet').innerText(),/Монеты 240 · Звёзды 9 · Семена 20/);
  await page.locator('.bottom-nav [data-nav="home"]').click();
  await page.locator('.hero button').click();

@@ -1,5 +1,6 @@
-import {emptyFarm,parseFarm,upgradeCost,PLANT_COST,GROW_WINS,BUILDINGS} from './farm.ts';
-import type {FarmData,Building} from './farm.ts';
+import {emptyFarm,parseFarm,upgradeCost,CROPS,CROP_CATALOG,BUILDINGS} from './farm.ts';
+import type {FarmData,Building,CropId} from './farm.ts';
+import type {MatchType} from '../core/grid.ts';
 import {BOOSTERS,BOOSTER_CATALOG,MAX_STOCK,starterInventory,parseInventory} from './inventory.ts';
 import type {Inventory,Booster} from './inventory.ts';
 export type Result=Readonly<{stars:number;score:number}>;
@@ -31,7 +32,7 @@ export function claim(c:Campaign,attempt:number,id:number,stars:number,score:num
  const old=c.best[String(id)];
  const crop=c.farm.crop;
  // A distinct completed level counts once per sowing, even on a replay.
- const farm=crop&&crop.wins.length<GROW_WINS&&!crop.wins.includes(id)?{...c.farm,crop:{...crop,wins:[...crop.wins,id]}}:c.farm;
+ const farm=crop&&crop.wins.length<CROP_CATALOG[crop.id].wins&&!crop.wins.includes(id)?{...c.farm,crop:{...crop,wins:[...crop.wins,id]}}:c.farm;
  return {...c,revision:c.revision+1,lastClaimed:attempt,farm,best:{...c.best,[id]:{stars:Math.max(stars,old?.stars??0),score:Math.max(score,old?.score??0)}},coins:c.coins+(old?20:100),seeds:c.seeds+(old?0:10)};
 }
 
@@ -41,18 +42,24 @@ export function upgrade(c:Campaign,id:Building):Campaign{
  if(!cost||c.coins<cost.coins||totalStars(c)<cost.stars)return c;
  return {...c,revision:c.revision+1,coins:c.coins-cost.coins,farm:{...c.farm,buildings:{...c.farm.buildings,[id]:stage+1}}};
 }
-export function plant(c:Campaign):Campaign{
- if(c.farm.crop||c.farm.cornOwned||c.seeds<PLANT_COST)return c;
- return {...c,revision:c.revision+1,seeds:c.seeds-PLANT_COST,farm:{...c.farm,crop:{id:'corn',wins:[]}}};
+export function plant(c:Campaign,id:CropId='corn'):Campaign{
+ if(!CROPS.includes(id)||c.farm.crop||c.farm.owned.includes(id))return c;
+ const spec=CROP_CATALOG[id];
+ if(c.seeds<spec.cost||totalStars(c)<spec.stars)return c;
+ return {...c,revision:c.revision+1,seeds:c.seeds-spec.cost,farm:{...c.farm,crop:{id,wins:[]}}};
 }
 export function harvest(c:Campaign):Campaign{
- if(!c.farm.crop||c.farm.crop.wins.length<GROW_WINS||c.farm.cornOwned)return c;
- return {...c,revision:c.revision+1,farm:{...c.farm,crop:null,cornOwned:true}};
+ const crop=c.farm.crop;
+ if(!crop||crop.wins.length<CROP_CATALOG[crop.id].wins||c.farm.owned.includes(crop.id))return c;
+ return {...c,revision:c.revision+1,farm:{...c.farm,crop:null,owned:[...c.farm.owned,crop.id]}};
 }
-export function selectCorn(c:Campaign,selected:boolean):Campaign{
- if((selected&&!c.farm.cornOwned)||selected===c.farm.cornSelected)return c;
- return {...c,revision:c.revision+1,farm:{...c.farm,cornSelected:selected}};
+export function selectSkin(c:Campaign,type:MatchType,id:CropId|null):Campaign{
+ if(id!==null&&(!CROPS.includes(id)||!c.farm.owned.includes(id)||CROP_CATALOG[id].type!==type))return c;
+ if((c.farm.selected[type]??null)===id)return c;
+ const selected={...c.farm.selected};if(id===null)delete selected[type];else selected[type]=id;
+ return {...c,revision:c.revision+1,farm:{...c.farm,selected}};
 }
+export function selectCorn(c:Campaign,selected:boolean):Campaign{return selectSkin(c,'yellow',selected?'corn':null);}
 
 export function buyBooster(c:Campaign,id:Booster):Campaign{
  if(!BOOSTERS.includes(id))return c;

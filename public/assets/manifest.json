@@ -162,6 +162,34 @@
       "role": "obstacle",
       "width": 128,
       "height": 128
+    },
+    {
+      "file": "skin_strawberry.svg",
+      "type": "svg",
+      "role": "cosmetic",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "skin_pumpkin.svg",
+      "type": "svg",
+      "role": "cosmetic",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "skin_cucumber.svg",
+      "type": "svg",
+      "role": "cosmetic",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "skin_plum.svg",
+      "type": "svg",
+      "role": "cosmetic",
+      "width": 128,
+      "height": 128
     }
   ]
 }

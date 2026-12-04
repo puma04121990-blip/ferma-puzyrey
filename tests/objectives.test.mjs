@@ -6,7 +6,7 @@ import {freshProgress,advanceProgress,objectiveMet} from '../src/gameplay/object
 import {center} from '../src/core/trajectory.ts';
 import {LEVELS,levelGrid} from '../src/levels/levels.ts';
 const p=(row,col)=>({row,col});
-test('20 levels have contiguous IDs and valid objective configurations',()=>{assert.equal(LEVELS.length,20);for(const [i,l] of LEVELS.entries()){assert.equal(l.id,i+1);assert.ok(levelGrid(l).cells.size);}});
+test('30 levels have contiguous IDs and valid objective configurations',()=>{assert.equal(LEVELS.length,30);for(const [i,l] of LEVELS.entries()){assert.equal(l.id,i+1);assert.ok(levelGrid(l).cells.size);}});
 test('frozen bubble is excluded from normal match; adjacent removal thaws it',()=>{
  const g=makeGrid(8,10,[[p(0,0),{type:'red'}],[p(0,1),{type:'red'}],[p(0,2),{type:'red',ice:true}]]);
  assert.equal(resolveMatch(g,p(0,1)).popped.length,0);
