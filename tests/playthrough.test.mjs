@@ -31,6 +31,7 @@ function solve(level){
 for(const level of LEVELS)test('level '+level.id+' is winnable without boosters or ads',()=>{
  const solved=solve(level);assert.ok(solved,'No solution found within search budget');
  let state=start(level);for(const move of solved.moves){if(move.swapped)state=swap(state);state=settle(fire(state,move));}
+ if([9,11,13,18,33].includes(level.id))assert.ok(solved.moves.length>=2,'redesigned level still has a sampled one-shot win');
  assert.equal(state.phase,'won');assert.ok(state.shots>=0);assert.equal(state.boosters.shovel,1);assert.equal(state.boosters.bomb,1);assert.equal(state.boosters.rainbow,1);
  console.log('Level',level.id,'solution:',JSON.stringify(solved.moves),'stars',state.stars);
 });

@@ -1,3 +1,4 @@
+import {assetUrl} from '../assets/catalog.ts';
 import {BUILDINGS,BUILDING_NAMES,upgradeCost,CROPS,CROP_CATALOG,BASE_SKINS} from '../meta/farm.ts';
 import type {MatchType} from '../core/grid.ts';
 import type {Building} from '../meta/farm.ts';
@@ -20,7 +21,7 @@ export class FarmHub {
  private button(text:string,disabled:boolean,action:()=>void){
   const b=document.createElement('button');b.type='button';b.textContent=text;b.disabled=disabled;b.onclick=action;return b;
  }
- private image(name:string,alt:string){const img=document.createElement('img');img.src='./assets/'+name+'.svg';img.alt=alt;return img;}
+ private image(name:string,alt:string){const img=document.createElement('img');img.src=assetUrl(name);img.alt=alt;return img;}
  private card(title:string){const el=document.createElement('article');el.className='farm-card';const h=document.createElement('h3');h.textContent=title;el.append(h);return el;}
  private text(value:string){const p=document.createElement('p');p.textContent=value;return p;}
  render(){
