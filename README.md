@@ -1,3 +1,20 @@
+# Ферма Пузырей 2.0 — рабочая ветка
+Новая версия Bubble Shooter. Это технический прототип, не production.
+Начни с [AGENTS.md](AGENTS.md), [мастер-промпта](MASTER_PROMPT.md), [статуса](docs/STATUS.md) и [ТЗ](docs/TECH_SPEC.md).
+## Запуск (Node 22.12+)
+Пока новый lockfile не получен: npm install; после его фиксации — npm ci.
+```sh
+npm run dev
+npm run typecheck
+npm test
+npm run build
+npm run preview
+```
+Выход сборки build-v2/ (не build/); main и legacy-v1 не менять. CI проверяет код и сохраняет preview/lockfile в артефактах, не публикует сайт. Не запускать workflow_dispatch старого Pages на этой ветке. Технический экран демонстрирует матч и падение, не стрельбу.
+Ссылки на официальные версии: https://phaser.io/download/release/v3.90.0 ; https://vite.dev/releases ; https://v7.vite.dev/guide/migration ; https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-9.html .
+## Прежняя версия (историческая справка)
+Существующие адреса и инструкции ниже относятся к версии 1.1, а не к новому прототипу.
+
 # Ферма Пузырей
 
 HTML5-игра (аркада / головоломка «собери группу») для **VK Mini Apps / VK Games**.

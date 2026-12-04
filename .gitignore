@@ -22,3 +22,6 @@ Thumbs.db
 
 # OS
 Desktop.ini
+
+# Isolated remake output (not production)
+build-v2/
