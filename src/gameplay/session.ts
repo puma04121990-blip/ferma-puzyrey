@@ -4,11 +4,13 @@ import {traceShot} from '../core/trajectory.ts';
 import type {Point,Trace} from '../core/trajectory.ts';
 import {levelGrid} from '../levels/levels.ts';
 import type {Level} from '../levels/levels.ts';
+import {freshProgress,advanceProgress,objectiveMet} from './objectives.ts';
+import type {Progress} from './objectives.ts';
 export type Phase='ready'|'flying'|'won'|'lost';
 export type Booster='shovel'|'bomb'|'rainbow';
 export type Special=Exclude<Booster,'shovel'>;
 export type Flight=Readonly<{trace:Trace;type:MatchType;special:Special|null}>;
-export type State=Readonly<{level:Level;grid:Grid;phase:Phase;shots:number;score:number;combo:number;stars:number;current:MatchType|null;next:MatchType|null;seed:number;flight:Flight|null;lastPopped:number;lastFallen:number;boosters:Readonly<Record<Booster,number>>;armed:Special|null}>;
+export type State=Readonly<{level:Level;grid:Grid;phase:Phase;shots:number;score:number;combo:number;stars:number;current:MatchType|null;next:MatchType|null;seed:number;flight:Flight|null;lastPopped:number;lastFallen:number;boosters:Readonly<Record<Booster,number>>;armed:Special|null;progress:Progress}>;
 function palette(grid:Grid):MatchType[]{return [...new Set([...grid.cells.values()].map(b=>b.type))].sort();}
 function pick(grid:Grid,seed:number):[MatchType|null,number]{
   const colors=palette(grid),n=(Math.imul(seed,1664525)+1013904223)>>>0;
@@ -17,7 +19,7 @@ function pick(grid:Grid,seed:number):[MatchType|null,number]{
 export function start(level:Level):State{
   const grid=levelGrid(level),[current,a]=pick(grid,level.seed),[next,b]=pick(grid,a);
   // Temporary per-attempt test inventory, not persistent economy.
-  return {level,grid,phase:grid.cells.size?'ready':'won',shots:level.shots,score:0,combo:0,stars:grid.cells.size?0:1,current,next,seed:b,flight:null,lastPopped:0,lastFallen:0,boosters:{shovel:1,bomb:1,rainbow:1},armed:null};
+  return {level,grid,phase:grid.cells.size?'ready':'won',shots:level.shots,score:0,combo:0,stars:grid.cells.size?0:1,current,next,seed:b,flight:null,lastPopped:0,lastFallen:0,boosters:{shovel:1,bomb:1,rainbow:1},armed:null,progress:freshProgress()};
 }
 export function swap(s:State):State{
   return s.phase==='ready'&&s.current&&s.next&&!s.armed?{...s,current:s.next,next:s.current}:s;
@@ -29,15 +31,17 @@ export function arm(s:State,special:Special|null):State{
 function complete(s:State,r:ReturnType<typeof resolveMatch>,advanceQueue:boolean):State{
   const combo=r.popped.length?Math.min(4,s.combo+1):0;
   const score=s.score+(r.popped.length*10+r.fallen.length*20)*Math.max(1,combo);
-  const won=r.grid.cells.size===0;
-  const lost=!won&&(s.shots===0||[...r.grid.cells.keys()].some(k=>Number(k.split(':')[0])>=r.grid.height-1));
+  // Count removed board cells, not freshly fired projectiles; thawed ice also counts.
+  const progress=advanceProgress(s.progress,s.grid,r.grid);
+  const won=objectiveMet(s.level.objective,r.grid,progress);
+  const lost=!won&&(r.grid.cells.size===0||s.shots===0||[...r.grid.cells.keys()].some(k=>Number(k.split(':')[0])>=r.grid.height-1));
   const finalScore=score+(won?s.shots*10:0);
   const stars=won?(finalScore>=s.level.starThresholds[1]?3:finalScore>=s.level.starThresholds[0]?2:1):0;
   let seed=s.seed,current=advanceQueue?s.next:s.current,next=advanceQueue?null:s.next;
   const colors=palette(r.grid);
   if(!current||!colors.includes(current))[current,seed]=pick(r.grid,seed);
   if(!next||!colors.includes(next))[next,seed]=pick(r.grid,seed);
-  return {...s,grid:r.grid,phase:won?'won':lost?'lost':'ready',score:finalScore,combo,stars,current,next,seed,flight:null,armed:null,lastPopped:r.popped.length,lastFallen:r.fallen.length};
+  return {...s,progress,grid:r.grid,phase:won?'won':lost?'lost':'ready',score:finalScore,combo,stars,current,next,seed,flight:null,armed:null,lastPopped:r.popped.length,lastFallen:r.fallen.length};
 }
 export function shovel(s:State,p:Cell):State{
   if(s.phase!=='ready'||s.boosters.shovel<=0||!valid(s.grid,p)||!s.grid.cells.has(key(p)))return s;

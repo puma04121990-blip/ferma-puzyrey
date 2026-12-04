@@ -18,7 +18,7 @@ function solve(level){
      const r=settle(f),moves=[...item.moves,{swapped,x,y}];
      if(r.phase==='won')return {state:r,moves};
      if(r.phase!=='ready')continue;
-     const signature=JSON.stringify([[...r.grid.cells].sort(),r.current,r.next,r.seed,r.combo]);
+     const signature=JSON.stringify([[...r.grid.cells].sort(),r.current,r.next,r.seed,r.combo,r.progress]);
      const prior=candidates.get(signature);if(!prior||prior.state.score<r.score)candidates.set(signature,{state:r,moves});
     }
    }

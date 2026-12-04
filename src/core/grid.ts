@@ -1,6 +1,6 @@
 export type MatchType = 'red' | 'orange' | 'green' | 'yellow' | 'purple';
 export type Cell = Readonly<{ row: number; col: number }>;
-export type Bubble = Readonly<{ type: MatchType }>;
+export type Bubble = Readonly<{ type: MatchType; ice?: true }>;
 export type Grid = Readonly<{ width: number; height: number; cells: ReadonlyMap<string, Bubble> }>;
 export const key = ({row, col}: Cell): string => `${row}:${col}`;
 export function valid(g: Grid, p: Cell): boolean {
@@ -35,7 +35,7 @@ export function connected(g: Grid, starts: readonly Cell[], accept: (b: Bubble)=
 }
 export function resolveMatch(g: Grid, p: Cell): {grid: Grid; popped: string[]; fallen: string[]} {
   const b=g.cells.get(key(p)); if (!b) throw Error('Missing placed bubble');
-  const group=connected(g,[p],q=>q.type===b.type);
+  const group=connected(g,[p],q=>q.type===b.type&&!q.ice);
   if (group.size<3) return {grid:g,popped:[],fallen:[]};
   return removeCells(g,group);
 }
@@ -43,7 +43,10 @@ export function resolveMatch(g: Grid, p: Cell): {grid: Grid; popped: string[]; f
 export function removeCells(g: Grid, selected: Iterable<string>): {grid: Grid; popped: string[]; fallen: string[]} {
   const group=new Set([...selected].filter(k=>g.cells.has(k)));
   if(!group.size)return {grid:g,popped:[],fallen:[]};
-  const cells=new Map(g.cells); for(const k of group) cells.delete(k);
+  const cells=new Map(g.cells);
+  // Removing a neighbor melts one ice shell; the thawed bubble stays until matched or detached.
+  for(const k of group){const [row,col]=k.split(':').map(Number);for(const n of neighbors(g,{row,col})){const nk=key(n),b=cells.get(nk);if(b?.ice&&!group.has(nk))cells.set(nk,{type:b.type});}}
+  for(const k of group) cells.delete(k);
   const remaining={...g,cells};
   const anchored=connected(remaining,Array.from({length:g.width},(_,col)=>({row:0,col})),()=>true);
   const fallen=[...cells.keys()].filter(k=>!anchored.has(k)); for(const k of fallen) cells.delete(k);

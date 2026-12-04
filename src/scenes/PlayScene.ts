@@ -6,6 +6,7 @@ import {LEVELS} from '../levels/levels.ts';
 import {start,swap,fire,settle,arm,shovel} from '../gameplay/session.ts';
 import type {State} from '../gameplay/session.ts';
 import {begin,claim,totalStars,unlocked} from '../meta/campaign.ts';
+import {objectiveText} from '../gameplay/objectives.ts';
 import {FarmHub} from '../ui/FarmHub.ts';
 import type {Screen} from '../ui/FarmHub.ts';
 import type {Campaign} from '../meta/campaign.ts';
@@ -134,7 +135,7 @@ export class PlayScene extends Phaser.Scene{
   private drawBoard(){
     const g=this.graphics,s=this.state;g.clear();this.used=0;
     g.lineStyle(2,0xffd782,.6).lineBetween(0,center({row:9,col:0}).y+R,320,center({row:9,col:0}).y+R);
-    for(const [k,b] of s.grid.cells){const [row,col]=k.split(':').map(Number);const p=center({row,col});this.bubble(p.x,p.y,b.type);}
+    for(const [k,b] of s.grid.cells){const [row,col]=k.split(':').map(Number);const p=center({row,col});this.bubble(p.x,p.y,b.type);if(b.ice){g.fillStyle(0x9fe5ff,.22).fillCircle(p.x,p.y,R-1);g.lineStyle(3,0xc8f3ff,1).strokeCircle(p.x,p.y,R-2);g.lineStyle(1,0xffffff,.9).lineBetween(p.x-10,p.y-12,p.x+9,p.y+9);}}
     if(s.phase==='ready'&&!this.paused&&!this.shovelMode){
       const trace=traceShot(s.grid,this.target);
       g.fillStyle(0xfff0a8,.9);
@@ -156,7 +157,8 @@ export class PlayScene extends Phaser.Scene{
     this.mapButtons.forEach((b,i)=>{const l=LEVELS[i],best=this.campaign.best[String(l.id)];b.disabled=!unlocked(this.campaign,l.id)||s.phase==='flying';b.setAttribute('aria-current',i===this.levelIndex?'true':'false');b.textContent=l.id+' '+(best?'★'.repeat(best.stars)+'☆'.repeat(3-best.stars):unlocked(this.campaign,l.id)?'Играть':'Закрыт');});
     document.querySelector<HTMLElement>('#level')!.textContent='Уровень '+s.level.id+' — '+s.level.name;
     document.querySelector<HTMLElement>('#stats')!.textContent='Выстрелы: '+s.shots+' · Очки: '+s.score+' · Осталось: '+s.grid.cells.size;
-    const message=this.paused?'Пауза':s.phase==='won'?'Уровень пройден! '+'★'.repeat(s.stars)+'☆'.repeat(3-s.stars):s.phase==='lost'?'Попробуйте ещё раз.':s.phase==='flying'?'Выстрел…':s.lastPopped?'Совпало: '+s.lastPopped+' · Упало: '+s.lastFallen+' · Комбо ×'+s.combo:'Цель: очистить поле. Прицельтесь и отпустите.';
+    document.querySelector<HTMLElement>('#objective')!.textContent=objectiveText(s.level.objective,s.grid,s.progress);
+    const message=this.paused?'Пауза':s.phase==='won'?'Уровень пройден! '+'★'.repeat(s.stars)+'☆'.repeat(3-s.stars):s.phase==='lost'?'Попробуйте ещё раз.':s.phase==='flying'?'Выстрел…':s.lastPopped?'Совпало: '+s.lastPopped+' · Упало: '+s.lastFallen+' · Комбо ×'+s.combo:'Прицельтесь и отпустите. '+objectiveText(s.level.objective,s.grid,s.progress);
     document.querySelector<HTMLElement>('#status')!.textContent=!this.paused&&s.phase==='ready'?(this.shovelMode?'Лопата: выберите пузырь. Повторный тап по кнопке отменяет.':s.armed==='bomb'?'Тыква: прицельтесь для взрыва соседних пузырей.':s.armed==='rainbow'?'Радуга: примет цвет пузыря при попадании.':message):message;
     for(const id of ['shovel','bomb','rainbow'] as const){
       const b=document.querySelector<HTMLButtonElement>('#'+id)!;
