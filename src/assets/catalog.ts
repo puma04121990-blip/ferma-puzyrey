@@ -1,6 +1,49 @@
 // Stable logical IDs; physical files may change without changing collider or gameplay.
 export type Asset=Readonly<{file:string;type:'svg'|'png'|'webp';width:number;height:number;quality:'prototype'|'approved'}>;
 const prototype:Readonly<Record<string,Asset>>={
+
+  "field_zone_1": {
+    "file": "farm_field.svg",
+    "type": "svg",
+    "width": 320,
+    "height": 460,
+    "quality": "prototype"
+  },
+  "field_zone_2": {
+    "file": "farm_field.svg",
+    "type": "svg",
+    "width": 320,
+    "height": 460,
+    "quality": "prototype"
+  },
+  "field_zone_3": {
+    "file": "farm_field.svg",
+    "type": "svg",
+    "width": 320,
+    "height": 460,
+    "quality": "prototype"
+  },
+  "field_zone_4": {
+    "file": "farm_field.svg",
+    "type": "svg",
+    "width": 320,
+    "height": 460,
+    "quality": "prototype"
+  },
+  "field_zone_5": {
+    "file": "farm_field.svg",
+    "type": "svg",
+    "width": 320,
+    "height": 460,
+    "quality": "prototype"
+  },
+  "ice_overlay": {
+    "file": "ice_overlay.svg",
+    "type": "svg",
+    "width": 256,
+    "height": 256,
+    "quality": "prototype"
+  },
   "bubble_red": {
     "file": "bubble_red.svg",
     "type": "svg",
@@ -228,6 +271,42 @@ const prototype:Readonly<Record<string,Asset>>={
 };
 // Populate only after the actual binary exists and is visually approved.
 export const ART_OVERRIDES:Readonly<Partial<Record<string,Asset>>>=Object.freeze({
+
+  "field_zone_1": {
+    "file": "field_zone_1.webp",
+    "type": "webp",
+    "width": 480,
+    "height": 690,
+    "quality": "approved"
+  },
+  "field_zone_2": {
+    "file": "field_zone_2.webp",
+    "type": "webp",
+    "width": 480,
+    "height": 690,
+    "quality": "approved"
+  },
+  "field_zone_3": {
+    "file": "field_zone_3.webp",
+    "type": "webp",
+    "width": 480,
+    "height": 690,
+    "quality": "approved"
+  },
+  "field_zone_4": {
+    "file": "field_zone_4.webp",
+    "type": "webp",
+    "width": 480,
+    "height": 690,
+    "quality": "approved"
+  },
+  "field_zone_5": {
+    "file": "field_zone_5.webp",
+    "type": "webp",
+    "width": 480,
+    "height": 690,
+    "quality": "approved"
+  },
   "bubble_red": {
     "file": "bubble_red.webp",
     "type": "webp",
@@ -388,3 +467,8 @@ export function asset(id:string):Asset{
 }
 export function assetUrl(id:string):string{return './assets/'+asset(id).file;}
 export const ASSET_IDS=Object.freeze(Object.keys(prototype));
+
+export const FIELD_IDS=Object.freeze(['field_zone_1','field_zone_2','field_zone_3','field_zone_4','field_zone_5'] as const);
+export function fieldAssetId(zone:number|undefined):typeof FIELD_IDS[number]{
+ return Number.isInteger(zone)&&zone!>=1&&zone!<=FIELD_IDS.length?FIELD_IDS[zone!-1]:FIELD_IDS[0];
+}

@@ -467,6 +467,70 @@
       "sha256": "3badbf442ae8db6de0e5090cf14c9eaa99d47622844030f299f9a38855b2cb21",
       "source": "e86955ae-ccbd-4a45-b164-dee98ef66f55",
       "quality": "approved"
+    },
+    {
+      "file": "field_zone_1.webp",
+      "type": "webp",
+      "role": "background",
+      "width": 480,
+      "height": 690,
+      "bytes": 31934,
+      "sha256": "1911c3f8300d373742a248ec7ddd07b870ca010053317ec19ff488ed67f30c9f",
+      "source": "ef1d6e2b-c592-469f-b463-a8a22424475b",
+      "quality": "approved"
+    },
+    {
+      "file": "field_zone_2.webp",
+      "type": "webp",
+      "role": "background",
+      "width": 480,
+      "height": 690,
+      "bytes": 33548,
+      "sha256": "1ac50cbcac998123b50a2ef881fbfc6c53f470a85487372b789a990e65396ec8",
+      "source": "ef1d6e2b-c592-469f-b463-a8a22424475b",
+      "quality": "approved"
+    },
+    {
+      "file": "field_zone_3.webp",
+      "type": "webp",
+      "role": "background",
+      "width": 480,
+      "height": 690,
+      "bytes": 33264,
+      "sha256": "63fbd7ddcb544f6aba123fdc01b0e317d980741820b083923ab3ffc3d9005b63",
+      "source": "ef1d6e2b-c592-469f-b463-a8a22424475b",
+      "quality": "approved"
+    },
+    {
+      "file": "field_zone_4.webp",
+      "type": "webp",
+      "role": "background",
+      "width": 480,
+      "height": 690,
+      "bytes": 41024,
+      "sha256": "8d0248e037dc35bcabcb8dbd219179b43e84f7fd98d1d40b59f52ead30ef0897",
+      "source": "ef1d6e2b-c592-469f-b463-a8a22424475b",
+      "quality": "approved"
+    },
+    {
+      "file": "field_zone_5.webp",
+      "type": "webp",
+      "role": "background",
+      "width": 480,
+      "height": 690,
+      "bytes": 30970,
+      "sha256": "3d4795b7c9213db474084c3abb02291c9d9fdd0fd1f0d1fda92e915631fa349c",
+      "source": "ef1d6e2b-c592-469f-b463-a8a22424475b",
+      "quality": "approved"
+    },
+    {
+      "file": "ice_overlay.svg",
+      "type": "svg",
+      "role": "overlay",
+      "width": 256,
+      "height": 256,
+      "source": "original authored vector overlay D26",
+      "quality": "prototype"
     }
   ]
 }

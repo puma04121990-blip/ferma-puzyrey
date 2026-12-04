@@ -10,7 +10,7 @@ import {objectiveText} from '../gameplay/objectives.ts';
 import {BOOSTERS,BOOSTER_CATALOG} from '../meta/inventory.ts';
 import type {Booster} from '../meta/inventory.ts';
 import {CROPS,skinTexture} from '../meta/farm.ts';
-import {asset,assetUrl} from '../assets/catalog.ts';
+import {asset,assetUrl,FIELD_IDS,fieldAssetId} from '../assets/catalog.ts';
 import {lessonFor} from '../ui/tutorial.ts';
 import {FarmHub} from '../ui/FarmHub.ts';
 import type {Screen} from '../ui/FarmHub.ts';
@@ -33,17 +33,20 @@ export class PlayScene extends Phaser.Scene{
   private storageOK=true;
   private sprites:Phaser.GameObjects.Image[]=[];
   private used=0;
+  private fieldBackground!:Phaser.GameObjects.Image;
   private cannon!:Phaser.GameObjects.Image;
   private mapButtons:HTMLButtonElement[]=[];
   private hub!:FarmHub;
   constructor(){super('play');}
   preload(){
-    const ids=[...TYPES.map(type=>'bubble_'+type),...CROPS.map(id=>'skin_'+id),'farm_field','cannon_base','cannon_barrel','booster_bomb','booster_rainbow','booster_beam','obstacle_crate','obstacle_animal','obstacle_weed','obstacle_weed_damaged'];
+    const ids=[...TYPES.map(type=>'bubble_'+type),...CROPS.map(id=>'skin_'+id),...FIELD_IDS,'ice_overlay','cannon_base','cannon_barrel','booster_bomb','booster_rainbow','booster_beam','obstacle_crate','obstacle_animal','obstacle_weed','obstacle_weed_damaged'];
     for(const id of ids){const a=asset(id);if(a.type==='svg')this.load.svg(id,assetUrl(id),{width:a.width,height:a.height});else this.load.image(id,assetUrl(id));}
   }
   create(){
     for(const id of BOOSTERS){const img=document.querySelector<HTMLImageElement>('#'+id+' img');if(img)img.src=assetUrl('booster_'+id);}
-    this.add.image(160,230,'farm_field').setDisplaySize(320,460).setDepth(-10);
+    this.fieldBackground=this.add.image(160,230,FIELD_IDS[0]).setDisplaySize(320,460).setDepth(-10);
+    // Slight darkening behind the grid increases readability against scenery.
+    this.add.rectangle(160,176,320,352,0x183e54,.12).setDepth(-9);
     this.add.image(160,430,'cannon_base').setDisplaySize(78,78);
     this.cannon=this.add.image(160,420,'cannon_barrel').setDisplaySize(60,60).setOrigin(.5,.69);
     this.levelIndex=Math.max(0,LEVELS.findIndex(l=>unlocked(this.campaign,l.id)&&!this.campaign.best[String(l.id)]));
@@ -145,9 +148,9 @@ export class PlayScene extends Phaser.Scene{
     if(this.travel>=this.state.flight.trace.length){this.state=settle(this.state);this.refresh();}
     else this.drawBoard();
   }
-  private sprite(x:number,y:number,texture:string,r:number){
+  private sprite(x:number,y:number,texture:string,r:number,depth=1){
     let s=this.sprites[this.used];if(!s){s=this.add.image(x,y,texture).setDepth(1);this.sprites.push(s);}
-    this.used++;s.setTexture(texture).setPosition(x,y).setDisplaySize(r*2,r*2).setVisible(true);
+    this.used++;s.setTexture(texture).setPosition(x,y).setDisplaySize(r*2,r*2).setDepth(depth).setVisible(true);
   }
   private bubble(x:number,y:number,type:MatchType,r=R-1){this.sprite(x,y,skinTexture(this.campaign.farm,type),r);}
   private projectile(x:number,y:number,type:MatchType,special:string|null){
@@ -156,7 +159,7 @@ export class PlayScene extends Phaser.Scene{
   private drawBoard(){
     const g=this.graphics,s=this.state;g.clear();this.used=0;
     g.lineStyle(2,0xffd782,.6).lineBetween(0,center({row:9,col:0}).y+R,320,center({row:9,col:0}).y+R);
-    for(const [k,b] of s.grid.cells){const [row,col]=k.split(':').map(Number);const p=center({row,col});if(b.obstacle)this.sprite(p.x,p.y,'obstacle_'+b.obstacle+(b.obstacle==='weed'&&b.weedHp===1?'_damaged':''),R-1);else this.bubble(p.x,p.y,b.type);if(b.ice){g.fillStyle(0x9fe5ff,.22).fillCircle(p.x,p.y,R-1);g.lineStyle(3,0xc8f3ff,1).strokeCircle(p.x,p.y,R-2);g.lineStyle(1,0xffffff,.9).lineBetween(p.x-10,p.y-12,p.x+9,p.y+9);}}
+    for(const [k,b] of s.grid.cells){const [row,col]=k.split(':').map(Number);const p=center({row,col});if(b.obstacle)this.sprite(p.x,p.y,'obstacle_'+b.obstacle+(b.obstacle==='weed'&&b.weedHp===1?'_damaged':''),R-1);else this.bubble(p.x,p.y,b.type);if(b.ice)this.sprite(p.x,p.y,'ice_overlay',R-1,1.5);}
     if(s.phase==='ready'&&!this.paused&&!this.targetMode){
       const trace=shotTrace(s,this.target);
       g.fillStyle(0xfff0a8,.9);
@@ -172,7 +175,7 @@ export class PlayScene extends Phaser.Scene{
     if(this.paused)g.fillStyle(0x000000,.4).fillRect(0,0,320,460);
   }
   private refresh(){
-    const s=this.state;if(s.phase==='won'){const next=claim(this.campaign,this.attempt,s.level.id,s.stars,s.score);if(next!==this.campaign){this.campaign=next;this.storageOK=this.store.save(next);}}this.drawBoard();
+    const s=this.state;const field=fieldAssetId(s.level.zone);if(this.fieldBackground.texture.key!==field)this.fieldBackground.setTexture(field).setDisplaySize(320,460);document.querySelector<HTMLElement>('#game')!.dataset.field=field;if(s.phase==='won'){const next=claim(this.campaign,this.attempt,s.level.id,s.stars,s.score);if(next!==this.campaign){this.campaign=next;this.storageOK=this.store.save(next);}}this.drawBoard();
     document.querySelector<HTMLElement>('#wallet')!.textContent='Монеты '+this.campaign.coins+' · Звёзды '+totalStars(this.campaign)+' · Семена '+this.campaign.seeds;
     document.querySelector<HTMLElement>('#save-state')!.textContent=this.storageOK?'Прогресс сохранён на устройстве':'Сохранение недоступно: прогресс только до закрытия страницы';
     this.mapButtons.forEach((b,i)=>{const l=LEVELS[i],best=this.campaign.best[String(l.id)];b.disabled=!unlocked(this.campaign,l.id)||s.phase==='flying';b.setAttribute('aria-current',i===this.levelIndex?'true':'false');b.textContent=l.id+' '+(best?'★'.repeat(best.stars)+'☆'.repeat(3-best.stars):unlocked(this.campaign,l.id)?'Играть':'Закрыт');});

@@ -139,6 +139,26 @@ try{
   assert.ok(layout.game.bottom<=layout.controls.top+1,'overlapping game and controls '+width);
   console.log('Viewport',width,height,'field',Math.round(layout.game.width),Math.round(layout.game.height));
  }
+ // Verify the live renderer can switch all five backgrounds and render a frozen board.
+ const zonePage=await context.newPage();
+ zonePage.on('pageerror',e=>errors.push(String(e)));
+ zonePage.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('/favicon.ico'))failed.push(r.url());});
+ await zonePage.goto(url);
+ await zonePage.evaluate(()=>{
+   const key='bubblefarm_v2_campaign',save=JSON.parse(localStorage.getItem(key));
+   for(let id=1;id<=49;id++)save.best[String(id)]={stars:3,score:300};
+   localStorage.setItem(key,JSON.stringify(save));
+ });
+ await zonePage.reload();
+ await zonePage.locator('.bottom-nav [data-nav="map"]').click();
+ for(const [id,zone] of [[7,1],[11,2],[21,3],[31,4],[41,5]]){
+   await zonePage.locator('#campaign button').nth(id-1).click();
+   await zonePage.waitForFunction(z=>document.querySelector('#game').dataset.field==='field_zone_'+z,zone);
+   await zonePage.locator('#game canvas').waitFor();
+   await zonePage.locator('.bottom-nav [data-nav="map"]').click();
+ }
+ await zonePage.close();
+ console.log('All five zone backgrounds selected and frozen boards rendered.');
  assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
  console.log('Browser smoke passed: assets, touch playthrough, saved progression, viewport overlap checks.');
 }finally{
