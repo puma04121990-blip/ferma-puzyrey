@@ -78,6 +78,76 @@
       "role": "booster",
       "width": 128,
       "height": 128
+    },
+    {
+      "file": "skin_corn.svg",
+      "type": "svg",
+      "role": "cosmetic",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "garden_1.svg",
+      "type": "svg",
+      "role": "building",
+      "width": 160,
+      "height": 128
+    },
+    {
+      "file": "garden_2.svg",
+      "type": "svg",
+      "role": "building",
+      "width": 160,
+      "height": 128
+    },
+    {
+      "file": "garden_3.svg",
+      "type": "svg",
+      "role": "building",
+      "width": 160,
+      "height": 128
+    },
+    {
+      "file": "barn_1.svg",
+      "type": "svg",
+      "role": "building",
+      "width": 160,
+      "height": 128
+    },
+    {
+      "file": "barn_2.svg",
+      "type": "svg",
+      "role": "building",
+      "width": 160,
+      "height": 128
+    },
+    {
+      "file": "barn_3.svg",
+      "type": "svg",
+      "role": "building",
+      "width": 160,
+      "height": 128
+    },
+    {
+      "file": "mill_1.svg",
+      "type": "svg",
+      "role": "building",
+      "width": 160,
+      "height": 128
+    },
+    {
+      "file": "mill_2.svg",
+      "type": "svg",
+      "role": "building",
+      "width": 160,
+      "height": 128
+    },
+    {
+      "file": "mill_3.svg",
+      "type": "svg",
+      "role": "building",
+      "width": 160,
+      "height": 128
     }
   ]
 }

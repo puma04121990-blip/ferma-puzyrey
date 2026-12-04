@@ -25,3 +25,26 @@ footer{font-size:.7rem;text-align:center;padding:2px 0}
 a{color:#4b4427}
 @media(max-height:650px){#game{max-height:49dvh}header h1{font-size:1.2rem}}
 @media(min-width:800px) and (min-height:700px){#game{max-height:66dvh}}
+
+[hidden]{display:none!important}
+h2{font-size:1.15rem;margin:5px 0;color:#75421e}h3{font-size:.92rem;margin:0}section[data-screen] > p{font-size:.8rem;margin:5px 0}
+.game-panel{display:grid;gap:6px;min-width:0}
+.level-hud{padding:4px 8px;background:#fff2cd;border:1px solid #b88949;border-radius:8px;text-align:center}
+.level-hud p{margin:2px 0;font-size:.78rem}
+.bottom-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.bottom-nav button{font-size:clamp(.65rem,2.4vw,.8rem);padding:3px}
+.bottom-nav button[aria-current=true]{background:linear-gradient(#e9aa4d,#b3722f);outline:2px solid #fff3a4}
+.hero{background:linear-gradient(#fff4d2cc,#fff4d244),url('./assets/farm_field.svg') center 65%/cover;border:2px solid #aa6d38;border-radius:14px;min-height:240px;padding:24px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.hero button{font-size:1rem;padding:10px 24px}.hero p{font-size:.9rem}
+.home-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.map-panel{background:url('./assets/farm_field.svg') center/cover;border:2px solid #a56d38;border-radius:14px;padding:12px;min-height:290px}
+.map-panel h2,.map-panel p{background:#fff3d4d9;border-radius:8px;padding:5px}
+#campaign{display:flex;flex-direction:column;align-items:center;gap:16px;padding:12px}
+#campaign button{min-width:92px;min-height:56px;border-radius:25px}#campaign button:nth-child(odd){transform:translateX(-22px)}#campaign button:nth-child(even){transform:translateX(22px)}
+.farm-grid,.skin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.farm-card{background:linear-gradient(#fff7df,#f0d398);border:2px solid #ac723b;border-radius:12px;padding:8px;display:grid;justify-items:center;gap:5px;text-align:center;min-width:0}
+.farm-card img{width:min(100%,160px);height:105px;object-fit:contain}
+.farm-card p{font-size:.75rem;margin:0}.farm-card button{width:100%}.farm-card progress{width:100%;accent-color:#69a83c}
+#game{max-height:53dvh}
+@media(max-height:650px){#game{max-height:42dvh}}
+@media(min-width:800px) and (min-height:700px){#game{max-height:61dvh}}

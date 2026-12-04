@@ -6,6 +6,9 @@ import {LEVELS} from '../levels/levels.ts';
 import {start,swap,fire,settle,arm,shovel} from '../gameplay/session.ts';
 import type {State} from '../gameplay/session.ts';
 import {begin,claim,totalStars,unlocked} from '../meta/campaign.ts';
+import {FarmHub} from '../ui/FarmHub.ts';
+import type {Screen} from '../ui/FarmHub.ts';
+import type {Campaign} from '../meta/campaign.ts';
 import {CampaignStore} from '../services/campaignStore.ts';
 const TYPES:MatchType[]=['red','green','yellow','purple','orange'];
 const NAMES:Record<MatchType,string>={red:'Красный',green:'Зелёный',yellow:'Жёлтый',purple:'Фиолетовый',orange:'Оранжевый'};
@@ -26,9 +29,11 @@ export class PlayScene extends Phaser.Scene{
   private used=0;
   private cannon!:Phaser.GameObjects.Image;
   private mapButtons:HTMLButtonElement[]=[];
+  private hub!:FarmHub;
   constructor(){super('play');}
   preload(){
     for(const type of TYPES)this.load.svg('bubble_'+type,'./assets/bubble_'+type+'.svg',{width:128,height:128});
+    this.load.svg('skin_corn','./assets/skin_corn.svg',{width:128,height:128});
     this.load.svg('farm_field','./assets/farm_field.svg',{width:320,height:460});
     for(const name of ['cannon_base','cannon_barrel','booster_bomb','booster_rainbow'])this.load.svg(name,'./assets/'+name+'.svg',{width:128,height:128});
   }
@@ -42,11 +47,18 @@ export class PlayScene extends Phaser.Scene{
     const map=document.querySelector<HTMLElement>('#campaign')!;
     map.replaceChildren();
     this.mapButtons=LEVELS.map((l,i)=>{
-      const b=document.createElement('button');b.type='button';b.addEventListener('click',()=>{if(!unlocked(this.campaign,l.id)||this.state.phase==='flying'||i===this.levelIndex)return;this.levelIndex=i;this.resetLevel();});
+      const b=document.createElement('button');b.type='button';b.addEventListener('click',()=>{if(!unlocked(this.campaign,l.id)||this.state.phase==='flying')return;this.hub.show('game');if(i!==this.levelIndex||this.state.phase==='won'||this.state.phase==='lost'){this.levelIndex=i;this.resetLevel();}});
       map.append(b);return b;
     });
 
     this.graphics=this.add.graphics().setDepth(2);
+    this.hub=new FarmHub(()=>this.campaign,(c:Campaign)=>{if(c!==this.campaign){this.campaign=c;this.storageOK=this.store.save(c);this.refresh();}},(screen:Screen)=>{
+      this.pointerId=null;
+      if(screen==='game')requestAnimationFrame(()=>{this.scale.refresh();this.drawBoard();});
+    });
+    const navButtons=[...document.querySelectorAll<HTMLButtonElement>('[data-nav]')];
+    const onNav=(e:Event)=>{if(this.state.phase==='flying')return;const b=e.currentTarget as HTMLButtonElement;this.hub.show(b.dataset.nav as Screen);};
+    for(const b of navButtons)b.addEventListener('click',onNav);
     const swapBtn=document.querySelector<HTMLButtonElement>('#swap')!;
     const retry=document.querySelector<HTMLButtonElement>('#retry')!;
     const next=document.querySelector<HTMLButtonElement>('#next')!;
@@ -61,7 +73,7 @@ export class PlayScene extends Phaser.Scene{
     const onNext=()=>{if(this.state.phase==='won'&&this.levelIndex<LEVELS.length-1){this.levelIndex++;this.resetLevel();}};
     const onPause=()=>{if(this.state.phase==='won'||this.state.phase==='lost')return;this.paused=!this.paused;this.pointerId=null;this.refresh();};
     const onDown=(p:Phaser.Input.Pointer)=>{
-      if(this.state.phase!=='ready'||this.paused||this.pointerId!==null||p.y>=shooter(this.state.grid).y-12)return;
+      if(this.hub.current()!=='game'||this.state.phase!=='ready'||this.paused||this.pointerId!==null||p.y>=shooter(this.state.grid).y-12)return;
       this.pointerId=p.id;this.target={x:p.x,y:p.y};this.drawBoard();
     };
     const onMove=(p:Phaser.Input.Pointer)=>{
@@ -82,7 +94,7 @@ export class PlayScene extends Phaser.Scene{
     };
     const cancel=()=>{this.pointerId=null;};
     const onKey=(e:KeyboardEvent)=>{
-      if(e.repeat||this.paused||this.state.phase!=='ready')return;
+      if(this.hub.current()!=='game'||e.repeat||this.paused||this.state.phase!=='ready')return;
       if(e.target instanceof HTMLElement&&['BUTTON','A','INPUT'].includes(e.target.tagName))return;
       if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();this.target={x:Math.max(-320,Math.min(640,this.target.x+(e.key==='ArrowLeft'?-15:15))),y:150};this.drawBoard();}
       if(e.key===' '&&!this.shovelMode){e.preventDefault();this.state=fire(this.state,this.target);this.travel=0;this.refresh();}
@@ -92,12 +104,13 @@ export class PlayScene extends Phaser.Scene{
     window.addEventListener('blur',cancel);window.addEventListener('keydown',onKey);
     this.game.canvas.addEventListener('touchcancel',cancel);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{
+      for(const b of navButtons)b.removeEventListener('click',onNav);
       tools.shovel.removeEventListener('click',toggleShovel);tools.bomb.removeEventListener('click',toggleBomb);tools.rainbow.removeEventListener('click',toggleRainbow);
       swapBtn.removeEventListener('click',onSwap);retry.removeEventListener('click',onRetry);next.removeEventListener('click',onNext);pause.removeEventListener('click',onPause);
       this.input.off('pointerdown',onDown);this.input.off('pointermove',onMove);this.input.off('pointerup',onUp);this.input.off('pointerupoutside',cancel);
       window.removeEventListener('blur',cancel);window.removeEventListener('keydown',onKey);this.game.canvas.removeEventListener('touchcancel',cancel);
     });
-    this.refresh();
+    this.refresh();this.hub.show('home');
   }
   private newAttempt(){const a=begin(this.campaign);this.campaign=a.campaign;this.attempt=a.attempt;this.storageOK=this.store.save(this.campaign);}
   private resetLevel(){this.state=start(LEVELS[this.levelIndex]);this.newAttempt();this.travel=0;this.pointerId=null;this.paused=false;this.shovelMode=false;this.target={x:160,y:150};this.refresh();}
@@ -111,7 +124,7 @@ export class PlayScene extends Phaser.Scene{
     let s=this.sprites[this.used];if(!s){s=this.add.image(x,y,texture).setDepth(1);this.sprites.push(s);}
     this.used++;s.setTexture(texture).setPosition(x,y).setDisplaySize(r*2,r*2).setVisible(true);
   }
-  private bubble(x:number,y:number,type:MatchType,r=R-1){this.sprite(x,y,'bubble_'+type,r);}
+  private bubble(x:number,y:number,type:MatchType,r=R-1){this.sprite(x,y,type==='yellow'&&this.campaign.farm.cornSelected?'skin_corn':'bubble_'+type,r);}
   private projectile(x:number,y:number,type:MatchType,special:string|null){
     if(special)this.sprite(x,y,'booster_'+special,R-1);else this.bubble(x,y,type);
   }
@@ -152,5 +165,6 @@ export class PlayScene extends Phaser.Scene{
     document.querySelector<HTMLButtonElement>('#retry')!.disabled=s.phase==='flying';
     document.querySelector<HTMLButtonElement>('#next')!.disabled=s.phase!=='won'||this.levelIndex===LEVELS.length-1;
     const pause=document.querySelector<HTMLButtonElement>('#pause')!;pause.disabled=s.phase==='won'||s.phase==='lost';pause.textContent=this.paused?'Продолжить':'Пауза';
+    this.hub.setBusy(s.phase==='flying');this.hub.render();
   }
 }

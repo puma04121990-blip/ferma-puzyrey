@@ -23,6 +23,7 @@ try{
  page.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('/favicon.ico'))failed.push(r.url());});
  const url='http://127.0.0.1:'+server.address().port+'/';
  await page.goto(url);
+ await page.locator('.hero button').click();
  await page.waitForFunction(()=>!document.querySelector('#swap').disabled);
  const canvas=page.locator('#game canvas');
  await canvas.waitFor();
@@ -30,14 +31,22 @@ try{
  // Known solution from the core playthrough test; nudge edge coordinates inside canvas.
  for(const x of [88,1,208]){
   const b=await canvas.boundingBox();assert.ok(b);
-  await page.touchscreen.tap(b.x+b.width*x/320,b.y+b.height/460);
+  await page.touchscreen.tap(b.x+b.width*x/320,b.y+b.height*2/460);
   await page.waitForFunction(()=>!document.querySelector('#retry').disabled);
  }
  assert.match(await page.locator('#status').innerText(),/Уровень пройден/);
  assert.match(await page.locator('#wallet').innerText(),/Монеты 100 · Звёзды 3 · Семена 10/);
- await page.reload();await page.waitForFunction(()=>!document.querySelector('#swap').disabled);
+ await page.reload();await page.locator('.hero button').click();await page.waitForFunction(()=>!document.querySelector('#swap').disabled);
  assert.match(await page.locator('#level').innerText(),/Уровень 2/);
  assert.match(await page.locator('#wallet').innerText(),/Монеты 100 · Звёзды 3 · Семена 10/);
+ await page.locator('.bottom-nav [data-nav="farm"]').click();
+ await page.locator('#farm-cards article').first().getByRole('button',{name:'Улучшить'}).click();
+ assert.match(await page.locator('#farm-cards article').first().innerText(),/2\/3/);
+ await page.locator('.bottom-nav [data-nav="crops"]').click();
+ await page.getByRole('button',{name:'Посадить',exact:true}).click();
+ assert.match(await page.locator('#crop-card').innerText(),/0 из 2/);
+ await page.locator('.bottom-nav [data-nav="home"]').click();
+ await page.locator('.hero button').click();
  for(const [width,height] of [[320,568],[360,640],[430,932],[844,390],[1280,720]]){
   await page.setViewportSize({width,height});await page.waitForTimeout(200);
   const layout=await page.evaluate(()=>({w:innerWidth,scrollW:document.documentElement.scrollWidth,game:document.querySelector('#game').getBoundingClientRect().toJSON(),controls:document.querySelector('.controls').getBoundingClientRect().toJSON()}));
