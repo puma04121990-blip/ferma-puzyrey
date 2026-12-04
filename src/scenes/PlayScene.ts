@@ -5,7 +5,9 @@ import type {MatchType} from '../core/grid.ts';
 import {LEVELS} from '../levels/levels.ts';
 import {start,swap,fire,settle,arm,shovel} from '../gameplay/session.ts';
 import type {State} from '../gameplay/session.ts';
-const COLORS:Record<MatchType,number>={red:0xd64736,green:0x62a944,yellow:0xe9ba2a,purple:0x9062bb,orange:0xee8b2c};
+import {begin,claim,totalStars,unlocked} from '../meta/campaign.ts';
+import {CampaignStore} from '../services/campaignStore.ts';
+const TYPES:MatchType[]=['red','green','yellow','purple','orange'];
 const NAMES:Record<MatchType,string>={red:'Красный',green:'Зелёный',yellow:'Жёлтый',purple:'Фиолетовый',orange:'Оранжевый'};
 export class PlayScene extends Phaser.Scene{
   private levelIndex=0;
@@ -16,9 +18,35 @@ export class PlayScene extends Phaser.Scene{
   private travel=0;
   private paused=false;
   private shovelMode=false;
+  private store=new CampaignStore();
+  private campaign=this.store.load();
+  private attempt=0;
+  private storageOK=true;
+  private sprites:Phaser.GameObjects.Image[]=[];
+  private used=0;
+  private cannon!:Phaser.GameObjects.Image;
+  private mapButtons:HTMLButtonElement[]=[];
   constructor(){super('play');}
+  preload(){
+    for(const type of TYPES)this.load.svg('bubble_'+type,'./assets/bubble_'+type+'.svg',{width:128,height:128});
+    this.load.svg('farm_field','./assets/farm_field.svg',{width:320,height:460});
+    for(const name of ['cannon_base','cannon_barrel','booster_bomb','booster_rainbow'])this.load.svg(name,'./assets/'+name+'.svg',{width:128,height:128});
+  }
   create(){
-    this.graphics=this.add.graphics();
+    this.add.image(160,230,'farm_field').setDepth(-10);
+    this.add.image(160,430,'cannon_base').setDisplaySize(78,78);
+    this.cannon=this.add.image(160,420,'cannon_barrel').setDisplaySize(60,60).setOrigin(.5,.69);
+    this.levelIndex=Math.max(0,LEVELS.findIndex(l=>unlocked(this.campaign,l.id)&&!this.campaign.best[String(l.id)]));
+    if(LEVELS.every(l=>this.campaign.best[String(l.id)]))this.levelIndex=LEVELS.length-1;
+    this.state=start(LEVELS[this.levelIndex]);this.newAttempt();
+    const map=document.querySelector<HTMLElement>('#campaign')!;
+    map.replaceChildren();
+    this.mapButtons=LEVELS.map((l,i)=>{
+      const b=document.createElement('button');b.type='button';b.addEventListener('click',()=>{if(!unlocked(this.campaign,l.id)||this.state.phase==='flying'||i===this.levelIndex)return;this.levelIndex=i;this.resetLevel();});
+      map.append(b);return b;
+    });
+
+    this.graphics=this.add.graphics().setDepth(2);
     const swapBtn=document.querySelector<HTMLButtonElement>('#swap')!;
     const retry=document.querySelector<HTMLButtonElement>('#retry')!;
     const next=document.querySelector<HTMLButtonElement>('#next')!;
@@ -71,20 +99,24 @@ export class PlayScene extends Phaser.Scene{
     });
     this.refresh();
   }
-  private resetLevel(){this.state=start(LEVELS[this.levelIndex]);this.travel=0;this.pointerId=null;this.paused=false;this.shovelMode=false;this.target={x:160,y:150};this.refresh();}
+  private newAttempt(){const a=begin(this.campaign);this.campaign=a.campaign;this.attempt=a.attempt;this.storageOK=this.store.save(this.campaign);}
+  private resetLevel(){this.state=start(LEVELS[this.levelIndex]);this.newAttempt();this.travel=0;this.pointerId=null;this.paused=false;this.shovelMode=false;this.target={x:160,y:150};this.refresh();}
   update(_time:number,delta:number){
     if(this.paused||this.state.phase!=='flying'||!this.state.flight)return;
     this.travel+=Math.min(delta,50)*0.75;
     if(this.travel>=this.state.flight.trace.length){this.state=settle(this.state);this.refresh();}
     else this.drawBoard();
   }
-  private bubble(x:number,y:number,type:MatchType,r=R-1){
-    const g=this.graphics;g.fillStyle(COLORS[type],1).fillCircle(x,y,r);
-    g.lineStyle(2,0xffffff,.8).strokeCircle(x,y,r);g.fillStyle(0xffffff,.45).fillCircle(x-r*.3,y-r*.35,r*.23);
+  private sprite(x:number,y:number,texture:string,r:number){
+    let s=this.sprites[this.used];if(!s){s=this.add.image(x,y,texture).setDepth(1);this.sprites.push(s);}
+    this.used++;s.setTexture(texture).setPosition(x,y).setDisplaySize(r*2,r*2).setVisible(true);
+  }
+  private bubble(x:number,y:number,type:MatchType,r=R-1){this.sprite(x,y,'bubble_'+type,r);}
+  private projectile(x:number,y:number,type:MatchType,special:string|null){
+    if(special)this.sprite(x,y,'booster_'+special,R-1);else this.bubble(x,y,type);
   }
   private drawBoard(){
-    const g=this.graphics,s=this.state;g.clear();
-    g.fillStyle(0x244d55,1).fillRect(0,0,320,460);
+    const g=this.graphics,s=this.state;g.clear();this.used=0;
     g.lineStyle(2,0xffd782,.6).lineBetween(0,center({row:9,col:0}).y+R,320,center({row:9,col:0}).y+R);
     for(const [k,b] of s.grid.cells){const [row,col]=k.split(':').map(Number);const p=center({row,col});this.bubble(p.x,p.y,b.type);}
     if(s.phase==='ready'&&!this.paused&&!this.shovelMode){
@@ -94,14 +126,18 @@ export class PlayScene extends Phaser.Scene{
       if(trace.cell){const p=center(trace.cell);g.lineStyle(2,0xffef99,.8).strokeCircle(p.x,p.y,R-2);}
     }
     const p=shooter(s.grid);
-    g.fillStyle(0x96623a,1).fillRoundedRect(p.x-28,p.y-25,56,62,12);
-    if(s.current&&s.phase!=='flying'){this.bubble(p.x,p.y,s.current);if(s.armed)g.lineStyle(4,s.armed==='bomb'?0xffa329:0xd9a5ff,1).strokeCircle(p.x,p.y,R+3);}
+    if(s.phase==='ready'&&!this.paused){const dx=this.target.x-p.x,dy=Math.min(-1,this.target.y-p.y);this.cannon.setRotation(Math.max(-1.35,Math.min(1.35,Math.atan2(dx,-dy))));}
+    if(s.current&&s.phase!=='flying'){this.projectile(p.x,p.y,s.current,s.armed);if(s.armed)g.lineStyle(4,s.armed==='bomb'?0xffa329:0xd9a5ff,1).strokeCircle(p.x,p.y,R+3);}
     if(s.next)this.bubble(p.x+62,p.y+5,s.next,15);
-    if(s.flight){const pos=pointAt(s.flight.trace,this.travel);this.bubble(pos.x,pos.y,s.flight.type);if(s.flight.special)g.lineStyle(4,s.flight.special==='bomb'?0xffa329:0xd9a5ff,1).strokeCircle(pos.x,pos.y,R+3);}
+    if(s.flight){const pos=pointAt(s.flight.trace,this.travel);this.projectile(pos.x,pos.y,s.flight.type,s.flight.special);if(s.flight.special)g.lineStyle(4,s.flight.special==='bomb'?0xffa329:0xd9a5ff,1).strokeCircle(pos.x,pos.y,R+3);}
+    for(let i=this.used;i<this.sprites.length;i++)this.sprites[i].setVisible(false);
     if(this.paused)g.fillStyle(0x000000,.4).fillRect(0,0,320,460);
   }
   private refresh(){
-    const s=this.state;this.drawBoard();
+    const s=this.state;if(s.phase==='won'){const next=claim(this.campaign,this.attempt,s.level.id,s.stars,s.score);if(next!==this.campaign){this.campaign=next;this.storageOK=this.store.save(next);}}this.drawBoard();
+    document.querySelector<HTMLElement>('#wallet')!.textContent='Монеты '+this.campaign.coins+' · Звёзды '+totalStars(this.campaign)+' · Семена '+this.campaign.seeds;
+    document.querySelector<HTMLElement>('#save-state')!.textContent=this.storageOK?'Прогресс сохранён на устройстве':'Сохранение недоступно: прогресс только до закрытия страницы';
+    this.mapButtons.forEach((b,i)=>{const l=LEVELS[i],best=this.campaign.best[String(l.id)];b.disabled=!unlocked(this.campaign,l.id)||s.phase==='flying';b.setAttribute('aria-current',i===this.levelIndex?'true':'false');b.textContent=l.id+' '+(best?'★'.repeat(best.stars)+'☆'.repeat(3-best.stars):unlocked(this.campaign,l.id)?'Играть':'Закрыт');});
     document.querySelector<HTMLElement>('#level')!.textContent='Уровень '+s.level.id+' — '+s.level.name;
     document.querySelector<HTMLElement>('#stats')!.textContent='Выстрелы: '+s.shots+' · Очки: '+s.score+' · Осталось: '+s.grid.cells.size;
     const message=this.paused?'Пауза':s.phase==='won'?'Уровень пройден! '+'★'.repeat(s.stars)+'☆'.repeat(3-s.stars):s.phase==='lost'?'Попробуйте ещё раз.':s.phase==='flying'?'Выстрел…':s.lastPopped?'Совпало: '+s.lastPopped+' · Упало: '+s.lastFallen+' · Комбо ×'+s.combo:'Цель: очистить поле. Прицельтесь и отпустите.';
@@ -110,7 +146,7 @@ export class PlayScene extends Phaser.Scene{
       const b=document.querySelector<HTMLButtonElement>('#'+id)!;
       b.disabled=s.phase!=='ready'||this.paused||s.boosters[id]<=0;
       b.setAttribute('aria-pressed',String(id==='shovel'?this.shovelMode:s.armed===id));
-      b.textContent=({shovel:'Лопата',bomb:'Тыква-бомба',rainbow:'Радуга'}[id])+' · '+s.boosters[id];
+      b.querySelector('span')!.textContent=({shovel:'Лопата',bomb:'Тыква-бомба',rainbow:'Радуга'}[id])+' · '+s.boosters[id];
     }
     const swapBtn=document.querySelector<HTMLButtonElement>('#swap')!;swapBtn.disabled=s.phase!=='ready'||this.paused||!s.next||!!s.armed||this.shovelMode;swapBtn.textContent='Обмен: '+(s.next?NAMES[s.next]:'—');
     document.querySelector<HTMLButtonElement>('#retry')!.disabled=s.phase==='flying';

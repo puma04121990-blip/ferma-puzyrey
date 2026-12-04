@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "source": "Original vector assets authored in ChatGPT for Ferma Puzyrey v2; first art pass, not final concept-quality raster art",
+  "assets": [
+    {
+      "file": "bubble_red.svg",
+      "type": "svg",
+      "role": "bubble",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "bubble_orange.svg",
+      "type": "svg",
+      "role": "bubble",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "bubble_green.svg",
+      "type": "svg",
+      "role": "bubble",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "bubble_yellow.svg",
+      "type": "svg",
+      "role": "bubble",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "bubble_purple.svg",
+      "type": "svg",
+      "role": "bubble",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "cannon_base.svg",
+      "type": "svg",
+      "role": "shooter",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "cannon_barrel.svg",
+      "type": "svg",
+      "role": "shooter",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "farm_field.svg",
+      "type": "svg",
+      "role": "background",
+      "width": 320,
+      "height": 460
+    },
+    {
+      "file": "booster_shovel.svg",
+      "type": "svg",
+      "role": "booster",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "booster_bomb.svg",
+      "type": "svg",
+      "role": "booster",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "booster_rainbow.svg",
+      "type": "svg",
+      "role": "booster",
+      "width": 128,
+      "height": 128
+    }
+  ]
+}
