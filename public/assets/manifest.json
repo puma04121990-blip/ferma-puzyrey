@@ -280,6 +280,61 @@
       "source": "Original ChatGPT image generation ab373a6d-4b6b-4c5f-bb7f-2e5c8d635c0b; cropped and optimized, transparent alpha",
       "sha256": "5fba26b1c000d4dc11ed9798de1732436109db1e57da0501dba851b493b3d9f0",
       "bytes": 17368
+    },
+    {
+      "file": "skin_corn.webp",
+      "type": "webp",
+      "role": "cosmetic",
+      "width": 256,
+      "height": 256,
+      "quality": "approved",
+      "source": "Original ChatGPT image generation 8c4d8eb1-9413-4f1a-aeea-ef0dae7a6b66; cropped and optimized",
+      "bytes": 15100,
+      "sha256": "72dbee47025c7d5c45a9eb9740cdbfdb2b0646564ecd3d92a112d085fb9b122c"
+    },
+    {
+      "file": "skin_cucumber.webp",
+      "type": "webp",
+      "role": "cosmetic",
+      "width": 256,
+      "height": 256,
+      "quality": "approved",
+      "source": "Original ChatGPT image generation 8c4d8eb1-9413-4f1a-aeea-ef0dae7a6b66; cropped and optimized",
+      "bytes": 15048,
+      "sha256": "285be5c89ee247de87f4c728c129a90acd4d9f8b8271c2df4fc4212b563ec543"
+    },
+    {
+      "file": "skin_plum.webp",
+      "type": "webp",
+      "role": "cosmetic",
+      "width": 256,
+      "height": 256,
+      "quality": "approved",
+      "source": "Original ChatGPT image generation 8c4d8eb1-9413-4f1a-aeea-ef0dae7a6b66; cropped and optimized",
+      "bytes": 13266,
+      "sha256": "35b0eacba7f397f67b7dd99a9602020f230046c354b59b5d45f1fc052ab537f4"
+    },
+    {
+      "file": "skin_pumpkin.webp",
+      "type": "webp",
+      "role": "cosmetic",
+      "width": 256,
+      "height": 256,
+      "quality": "approved",
+      "source": "Original ChatGPT image generation 8c4d8eb1-9413-4f1a-aeea-ef0dae7a6b66; cropped and optimized",
+      "bytes": 14736,
+      "sha256": "429b11e19c50e061562082cf20153f6907abdae3db258f6096aa459a267dc5a9"
+    },
+    {
+      "file": "skin_strawberry.webp",
+      "type": "webp",
+      "role": "cosmetic",
+      "width": 256,
+      "height": 256,
+      "quality": "approved",
+      "source": "Original ChatGPT image generation 8c4d8eb1-9413-4f1a-aeea-ef0dae7a6b66; cropped and optimized",
+      "bytes": 16034,
+      "sha256": "2e273d48c9f7206cec0e586a2934ba5d48557ec5bcdafb59c2b8736f3da5cfd3"
     }
   ]
 }

@@ -262,6 +262,41 @@ export const ART_OVERRIDES:Readonly<Partial<Record<string,Asset>>>=Object.freeze
     "width": 256,
     "height": 256,
     "quality": "approved"
+  },
+  "skin_corn": {
+    "file": "skin_corn.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
+  },
+  "skin_cucumber": {
+    "file": "skin_cucumber.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
+  },
+  "skin_plum": {
+    "file": "skin_plum.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
+  },
+  "skin_pumpkin": {
+    "file": "skin_pumpkin.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
+  },
+  "skin_strawberry": {
+    "file": "skin_strawberry.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
   }
 });
 export function asset(id:string):Asset{

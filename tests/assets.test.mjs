@@ -22,3 +22,7 @@ test('every logical asset has a real file and matching metadata; no invented pro
 test('five main bubble IDs use original 256px WebP artwork',()=>{
  for(const color of ['red','green','yellow','orange','purple']){const a=asset('bubble_'+color);assert.equal(a.type,'webp');assert.equal(a.width,256);assert.equal(a.height,256);assert.equal(a.quality,'approved');}
 });
+
+test('all five alternative skin IDs use original 256px WebP artwork',()=>{
+ for(const id of ['corn','strawberry','pumpkin','cucumber','plum']){const a=asset('skin_'+id);assert.equal(a.type,'webp');assert.equal(a.width,256);assert.equal(a.height,256);assert.equal(a.quality,'approved');}
+});
