@@ -23,10 +23,14 @@ try{
  page.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('/favicon.ico'))failed.push(r.url());});
  const url='http://127.0.0.1:'+server.address().port+'/';
  await page.goto(url);
+ await page.locator('[data-nav="help"]').click();
+ assert.match(await page.locator('[data-screen="help"]').innerText(),/Сорняки/);
+ await page.locator('[data-screen="help"] [data-nav="home"]').click();
  await page.locator('.hero button').click();
  await page.waitForFunction(()=>!document.querySelector('#swap').disabled);
  const canvas=page.locator('#game canvas');
  await canvas.waitFor();
+ assert.match(await page.locator('#status').innerText(),/Три одинаковых/);
  await page.screenshot({path:'browser-mobile.png',fullPage:true});
  // Known solution from the core playthrough test; nudge edge coordinates inside canvas.
  await canvas.scrollIntoViewIfNeeded();
@@ -36,7 +40,7 @@ try{
   const b=await canvas.boundingBox();assert.ok(b&&b.width>100&&b.height>100);
   const targetX=160+(x-160)*380/420;
   await page.touchscreen.tap(b.x+b.width*targetX/320,b.y+b.height*40/460);
-  await page.waitForFunction(n=>document.querySelector('#stats').textContent.includes('Выстрелы: '+n+' ·'),11-i);
+  await page.waitForFunction(n=>document.querySelector('#stats').textContent.includes('Выстрелы: '+n+' ·'),8-i);
   await page.waitForFunction(()=>!document.querySelector('#retry').disabled);
   console.log('Shot',i+1,await page.locator('#stats').innerText(),await page.locator('#status').innerText());
  }
@@ -66,9 +70,9 @@ try{
   }
   assert.match(await page.locator('#status').innerText(),/Уровень пройден/);
  }
- await completeLevel([160,0,208,40],16);
+ await completeLevel([160,0,208,40],10);
  await page.locator('#next').click();
- await completeLevel([0,216,184,32],22);
+ await completeLevel([0,216,184,32],10);
  await page.locator('.bottom-nav [data-nav="crops"]').click();
  assert.match(await page.locator('#crop-card').innerText(),/2 из 2/);
  await page.getByRole('button',{name:'Собрать урожай',exact:true}).click();

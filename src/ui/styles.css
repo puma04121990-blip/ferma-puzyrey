@@ -58,3 +58,5 @@ h2{font-size:1.15rem;margin:5px 0;color:#75421e}h3{font-size:.92rem;margin:0}sec
 .boosters{grid-template-columns:repeat(3,minmax(0,1fr))}.boosters button{min-width:0}.boosters img{width:26px;height:26px}@media(min-width:480px){.boosters{grid-template-columns:repeat(6,minmax(0,1fr))}.boosters button{flex-direction:column;gap:1px}}
 
 .home-links [data-nav=rewards],#reward-summary{grid-column:1/-1}#reward-summary{margin:0;text-align:center;font-size:.78rem}#daily-reward{margin-bottom:10px}#achievement-cards .farm-card{align-content:start}#achievement-cards progress{height:12px}
+
+.home-links [data-nav=help]{grid-column:1/-1}.help-panel{background:#fff2cd;border:2px solid #ad7945;border-radius:12px;padding:12px;line-height:1.45}.help-panel h3{margin:8px 0 3px}.help-panel p{font-size:.85rem;margin:0 0 12px}.help-panel button{width:100%}#status{line-height:1.3}

@@ -10,6 +10,7 @@ import {objectiveText} from '../gameplay/objectives.ts';
 import {BOOSTERS,BOOSTER_CATALOG} from '../meta/inventory.ts';
 import type {Booster} from '../meta/inventory.ts';
 import {CROPS,skinTexture} from '../meta/farm.ts';
+import {lessonFor} from '../ui/tutorial.ts';
 import {FarmHub} from '../ui/FarmHub.ts';
 import type {Screen} from '../ui/FarmHub.ts';
 import type {Campaign} from '../meta/campaign.ts';
@@ -179,7 +180,7 @@ export class PlayScene extends Phaser.Scene{
     document.querySelector<HTMLElement>('#zone')!.textContent=ZONES.find(z=>z.id===(s.level.zone??1))?.name??'';
     document.querySelector<HTMLElement>('#stats')!.textContent='Выстрелы: '+s.shots+' · Очки: '+s.score+' · Осталось: '+s.grid.cells.size;
     document.querySelector<HTMLElement>('#objective')!.textContent=objectiveText(s.level.objective,s.grid,s.progress);
-    const message=this.paused?'Пауза':s.phase==='won'?'Уровень пройден! '+'★'.repeat(s.stars)+'☆'.repeat(3-s.stars):s.phase==='lost'?'Попробуйте ещё раз.':s.phase==='flying'?'Выстрел…':s.lastPopped?'Совпало: '+s.lastPopped+' · Упало: '+s.lastFallen+' · Комбо ×'+s.combo:'Прицельтесь и отпустите. '+objectiveText(s.level.objective,s.grid,s.progress);
+    const message=this.paused?'Пауза':s.phase==='won'?'Уровень пройден! '+'★'.repeat(s.stars)+'☆'.repeat(3-s.stars):s.phase==='lost'?'Попробуйте ещё раз.':s.phase==='flying'?'Выстрел…':s.lastPopped?'Совпало: '+s.lastPopped+' · Упало: '+s.lastFallen+' · Комбо ×'+s.combo:(lessonFor(s.level.id,!this.campaign.best[String(s.level.id)],s.shots===s.level.shots)??'Прицельтесь и отпустите. '+objectiveText(s.level.objective,s.grid,s.progress));
     document.querySelector<HTMLElement>('#status')!.textContent=!this.paused&&s.phase==='ready'?(this.targetMode?({shovel:'Выберите пузырь',tractor:'Выберите пузырь в нужном ряду',harvest:'Выберите овощ нужного цвета'}[this.targetMode])+'. Повторный тап по кнопке отменяет.':s.armed==='bomb'?'Тыква: прицельтесь для взрыва соседних пузырей.':s.armed==='rainbow'?'Радуга: примет цвет пузыря при попадании.':s.armed==='beam'?'Солнечный луч: прицельтесь сквозь пузыри.':message):message;
     for(const id of BOOSTERS){
       const b=document.querySelector<HTMLButtonElement>('#'+id)!;
