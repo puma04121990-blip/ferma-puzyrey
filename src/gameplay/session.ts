@@ -11,7 +11,7 @@ export type Booster='shovel'|'bomb'|'rainbow';
 export type Special=Exclude<Booster,'shovel'>;
 export type Flight=Readonly<{trace:Trace;type:MatchType;special:Special|null}>;
 export type State=Readonly<{level:Level;grid:Grid;phase:Phase;shots:number;score:number;combo:number;stars:number;current:MatchType|null;next:MatchType|null;seed:number;flight:Flight|null;lastPopped:number;lastFallen:number;boosters:Readonly<Record<Booster,number>>;armed:Special|null;progress:Progress}>;
-function palette(grid:Grid):MatchType[]{return [...new Set([...grid.cells.values()].map(b=>b.type))].sort();}
+function palette(grid:Grid):MatchType[]{const colors=[...new Set([...grid.cells.values()].filter(b=>!b.obstacle).map(b=>b.type))].sort();return colors.length||!grid.cells.size?colors:['red'];}
 function pick(grid:Grid,seed:number):[MatchType|null,number]{
   const colors=palette(grid),n=(Math.imul(seed,1664525)+1013904223)>>>0;
   return [colors.length?colors[n%colors.length]:null,n];
@@ -62,7 +62,8 @@ export function settle(s:State):State{
   if(special==='bomb'){
     return complete(s,removeCells(s.grid,neighbors(s.grid,cell).map(key)),false);
   }
-  const matchType=special==='rainbow'&&trace.hit?s.grid.cells.get(key(trace.hit))?.type??type:type;
+  const hit=trace.hit?s.grid.cells.get(key(trace.hit)):undefined;
+  const matchType=special==='rainbow'&&hit&&!hit.obstacle?hit.type:type;
   const r=resolveMatch(place(s.grid,cell,{type:matchType}),cell);
   return complete(s,r,special===null);
 }

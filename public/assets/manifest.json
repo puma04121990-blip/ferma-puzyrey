@@ -148,6 +148,20 @@
       "role": "building",
       "width": 160,
       "height": 128
+    },
+    {
+      "file": "obstacle_crate.svg",
+      "type": "svg",
+      "role": "obstacle",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "obstacle_animal.svg",
+      "type": "svg",
+      "role": "obstacle",
+      "width": 128,
+      "height": 128
     }
   ]
 }

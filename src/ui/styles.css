@@ -50,3 +50,5 @@ h2{font-size:1.15rem;margin:5px 0;color:#75421e}h3{font-size:.92rem;margin:0}sec
 @media(min-width:800px) and (min-height:700px){#game{max-height:61dvh}}
 
 #objective{color:#75421e;font-weight:800}#campaign{max-height:58dvh;overflow-y:auto;scrollbar-width:thin}#campaign button{flex-shrink:0}
+
+.zone-heading{width:100%;text-align:center;background:#fff2cd;padding:7px;border-radius:8px;flex-shrink:0}#zone{font-size:.68rem;color:#78522e}

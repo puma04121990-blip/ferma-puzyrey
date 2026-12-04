@@ -4,7 +4,7 @@ import {start,swap,fire,settle} from '../src/gameplay/session.ts';
 import {LEVELS,levelGrid} from '../src/levels/levels.ts';
 import {center} from '../src/core/trajectory.ts';
 test('all campaign levels load deterministically',()=>{
- assert.equal(LEVELS.length,10);for(const l of LEVELS){assert.ok(levelGrid(l).cells.size>0);assert.deepEqual(start(l),start(l));}
+ assert.equal(LEVELS.length,20);for(const l of LEVELS){assert.ok(levelGrid(l).cells.size>0);assert.deepEqual(start(l),start(l));}
 });
 test('swap is free and fire spends exactly one shot',()=>{
  const s=start(LEVELS[0]),sw=swap(s);assert.equal(sw.current,s.next);assert.equal(sw.shots,s.shots);

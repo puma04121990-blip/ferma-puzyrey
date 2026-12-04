@@ -3,9 +3,9 @@
 <body><main id="app">
 <header><h1>Ферма Пузырей</h1><p id="wallet" class="wallet"></p></header>
 <section data-screen="home" class="home-panel" hidden><div class="hero"><h2>Твоя история урожая</h2><p>Лопай пузыри, выращивай урожай и развивай ферму!</p><button data-nav="game">Играть / Продолжить</button></div><div class="home-links"><button data-nav="map">Кампания</button><button data-nav="farm">Моя ферма</button><button data-nav="crops">Урожай</button><button data-nav="collection">Коллекция</button></div></section>
-<section data-screen="map" class="map-panel" hidden><h2>Деревенский огород</h2><p>10 уровней · собери звёзды и открой новые цели</p><nav id="campaign" aria-label="Уровни кампании"></nav></section>
+<section data-screen="map" class="map-panel" hidden><h2>Карта кампании</h2><p>20 уровней · 2 территории · собери звёзды</p><nav id="campaign" aria-label="Уровни кампании"></nav></section>
 <section data-screen="game" class="game-panel">
-<div class="level-hud"><p id="level">Игровой прототип</p><p id="stats" aria-live="polite"></p><p id="objective"></p></div>
+<div class="level-hud"><p id="zone"></p><p id="level">Игровой прототип</p><p id="stats" aria-live="polite"></p><p id="objective"></p></div>
 <section id="game" aria-label="Поле Bubble Shooter. Прицельтесь пальцем или мышью; отпустите для выстрела."></section>
 <section class="controls"><div class="boosters" aria-label="Бустеры"><button id="shovel" disabled><img src="./assets/booster_shovel.svg" alt=""><span>Лопата</span></button><button id="bomb" disabled><img src="./assets/booster_bomb.svg" alt=""><span>Тыква-бомба</span></button><button id="rainbow" disabled><img src="./assets/booster_rainbow.svg" alt=""><span>Радуга</span></button></div><button id="swap" disabled>Обмен</button><button id="pause" disabled>Пауза</button><button id="retry" disabled>Повторить</button><button id="next" disabled>Дальше</button><p id="status" role="status">Загрузка движка…</p></section>
 </section>

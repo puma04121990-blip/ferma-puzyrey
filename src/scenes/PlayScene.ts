@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import {center,fieldWidth,pointAt,R,shooter,traceShot} from '../core/trajectory.ts';
 import type {Point} from '../core/trajectory.ts';
 import type {MatchType} from '../core/grid.ts';
-import {LEVELS} from '../levels/levels.ts';
+import {LEVELS,ZONES} from '../levels/levels.ts';
 import {start,swap,fire,settle,arm,shovel} from '../gameplay/session.ts';
 import type {State} from '../gameplay/session.ts';
 import {begin,claim,totalStars,unlocked} from '../meta/campaign.ts';
@@ -36,7 +36,7 @@ export class PlayScene extends Phaser.Scene{
     for(const type of TYPES)this.load.svg('bubble_'+type,'./assets/bubble_'+type+'.svg',{width:128,height:128});
     this.load.svg('skin_corn','./assets/skin_corn.svg',{width:128,height:128});
     this.load.svg('farm_field','./assets/farm_field.svg',{width:320,height:460});
-    for(const name of ['cannon_base','cannon_barrel','booster_bomb','booster_rainbow'])this.load.svg(name,'./assets/'+name+'.svg',{width:128,height:128});
+    for(const name of ['cannon_base','cannon_barrel','booster_bomb','booster_rainbow','obstacle_crate','obstacle_animal'])this.load.svg(name,'./assets/'+name+'.svg',{width:128,height:128});
   }
   create(){
     this.add.image(160,230,'farm_field').setDepth(-10);
@@ -48,6 +48,7 @@ export class PlayScene extends Phaser.Scene{
     const map=document.querySelector<HTMLElement>('#campaign')!;
     map.replaceChildren();
     this.mapButtons=LEVELS.map((l,i)=>{
+      if(i===0||(l.zone??1)!==(LEVELS[i-1].zone??1)){const h=document.createElement('h3');h.className='zone-heading';h.textContent=ZONES.find(z=>z.id===(l.zone??1))?.name??'';map.append(h);}
       const b=document.createElement('button');b.type='button';b.addEventListener('click',()=>{if(!unlocked(this.campaign,l.id)||this.state.phase==='flying')return;this.hub.show('game');if(i!==this.levelIndex||this.state.phase==='won'||this.state.phase==='lost'){this.levelIndex=i;this.resetLevel();}});
       map.append(b);return b;
     });
@@ -135,7 +136,7 @@ export class PlayScene extends Phaser.Scene{
   private drawBoard(){
     const g=this.graphics,s=this.state;g.clear();this.used=0;
     g.lineStyle(2,0xffd782,.6).lineBetween(0,center({row:9,col:0}).y+R,320,center({row:9,col:0}).y+R);
-    for(const [k,b] of s.grid.cells){const [row,col]=k.split(':').map(Number);const p=center({row,col});this.bubble(p.x,p.y,b.type);if(b.ice){g.fillStyle(0x9fe5ff,.22).fillCircle(p.x,p.y,R-1);g.lineStyle(3,0xc8f3ff,1).strokeCircle(p.x,p.y,R-2);g.lineStyle(1,0xffffff,.9).lineBetween(p.x-10,p.y-12,p.x+9,p.y+9);}}
+    for(const [k,b] of s.grid.cells){const [row,col]=k.split(':').map(Number);const p=center({row,col});if(b.obstacle)this.sprite(p.x,p.y,'obstacle_'+b.obstacle,R-1);else this.bubble(p.x,p.y,b.type);if(b.ice){g.fillStyle(0x9fe5ff,.22).fillCircle(p.x,p.y,R-1);g.lineStyle(3,0xc8f3ff,1).strokeCircle(p.x,p.y,R-2);g.lineStyle(1,0xffffff,.9).lineBetween(p.x-10,p.y-12,p.x+9,p.y+9);}}
     if(s.phase==='ready'&&!this.paused&&!this.shovelMode){
       const trace=traceShot(s.grid,this.target);
       g.fillStyle(0xfff0a8,.9);
@@ -156,6 +157,7 @@ export class PlayScene extends Phaser.Scene{
     document.querySelector<HTMLElement>('#save-state')!.textContent=this.storageOK?'Прогресс сохранён на устройстве':'Сохранение недоступно: прогресс только до закрытия страницы';
     this.mapButtons.forEach((b,i)=>{const l=LEVELS[i],best=this.campaign.best[String(l.id)];b.disabled=!unlocked(this.campaign,l.id)||s.phase==='flying';b.setAttribute('aria-current',i===this.levelIndex?'true':'false');b.textContent=l.id+' '+(best?'★'.repeat(best.stars)+'☆'.repeat(3-best.stars):unlocked(this.campaign,l.id)?'Играть':'Закрыт');});
     document.querySelector<HTMLElement>('#level')!.textContent='Уровень '+s.level.id+' — '+s.level.name;
+    document.querySelector<HTMLElement>('#zone')!.textContent=ZONES.find(z=>z.id===(s.level.zone??1))?.name??'';
     document.querySelector<HTMLElement>('#stats')!.textContent='Выстрелы: '+s.shots+' · Очки: '+s.score+' · Осталось: '+s.grid.cells.size;
     document.querySelector<HTMLElement>('#objective')!.textContent=objectiveText(s.level.objective,s.grid,s.progress);
     const message=this.paused?'Пауза':s.phase==='won'?'Уровень пройден! '+'★'.repeat(s.stars)+'☆'.repeat(3-s.stars):s.phase==='lost'?'Попробуйте ещё раз.':s.phase==='flying'?'Выстрел…':s.lastPopped?'Совпало: '+s.lastPopped+' · Упало: '+s.lastFallen+' · Комбо ×'+s.combo:'Прицельтесь и отпустите. '+objectiveText(s.level.objective,s.grid,s.progress);
