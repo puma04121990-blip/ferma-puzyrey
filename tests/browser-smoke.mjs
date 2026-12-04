@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,extname,sep} from 'node:path';
+const root=resolve('build-v2');
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png','.webp':'image/webp'};
+const server=createServer(async(req,res)=>{
+ try{
+  const path=resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname==='/'
+   ?'/index.html':new URL(req.url,'http://localhost').pathname));
+  if(!path.startsWith(root+sep)){res.writeHead(403).end();return;}
+  const bytes=await readFile(path);res.writeHead(200,{'Content-Type':mime[extname(path)]??'application/octet-stream'}).end(bytes);
+ }catch{res.writeHead(404).end();}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+let browser;
+try{
+ browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,hasTouch:true,isMobile:true});
+ const page=await context.newPage(),errors=[],failed=[];
+ page.on('pageerror',e=>errors.push(String(e)));
+ page.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('/favicon.ico'))failed.push(r.url());});
+ const url='http://127.0.0.1:'+server.address().port+'/';
+ await page.goto(url);
+ await page.waitForFunction(()=>!document.querySelector('#swap').disabled);
+ const canvas=page.locator('#game canvas');
+ await canvas.waitFor();
+ await page.screenshot({path:'browser-mobile.png',fullPage:true});
+ // Known solution from the core playthrough test; nudge edge coordinates inside canvas.
+ for(const x of [88,1,208]){
+  const b=await canvas.boundingBox();assert.ok(b);
+  await page.touchscreen.tap(b.x+b.width*x/320,b.y+b.height/460);
+  await page.waitForFunction(()=>!document.querySelector('#retry').disabled);
+ }
+ assert.match(await page.locator('#status').innerText(),/Уровень пройден/);
+ assert.match(await page.locator('#wallet').innerText(),/Монеты 100 · Звёзды 3 · Семена 10/);
+ await page.reload();await page.waitForFunction(()=>!document.querySelector('#swap').disabled);
+ assert.match(await page.locator('#level').innerText(),/Уровень 2/);
+ assert.match(await page.locator('#wallet').innerText(),/Монеты 100 · Звёзды 3 · Семена 10/);
+ for(const [width,height] of [[320,568],[360,640],[430,932],[844,390],[1280,720]]){
+  await page.setViewportSize({width,height});await page.waitForTimeout(200);
+  const layout=await page.evaluate(()=>({w:innerWidth,scrollW:document.documentElement.scrollWidth,game:document.querySelector('#game').getBoundingClientRect().toJSON(),controls:document.querySelector('.controls').getBoundingClientRect().toJSON()}));
+  assert.ok(layout.scrollW<=layout.w+1,'horizontal overflow '+width);
+  assert.ok(layout.game.bottom<=layout.controls.top+1,'overlapping game and controls '+width);
+  console.log('Viewport',width,height,'field',Math.round(layout.game.width),Math.round(layout.game.height));
+ }
+ assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
+ console.log('Browser smoke passed: assets, touch playthrough, saved progression, viewport overlap checks.');
+}finally{
+ await browser?.close();
+ await new Promise(r=>server.close(r));
+}

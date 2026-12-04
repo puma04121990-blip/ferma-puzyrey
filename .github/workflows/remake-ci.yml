@@ -20,6 +20,21 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Record generated lockfile for reproducible commit
+        if: ${{ success() }}
+        run: |
+          node -e "const s=require('fs').readFileSync('package-lock.json').toString('base64');for(let i=0;i<s.length;i+=1000)console.log('LOCK_CHUNK '+i+' '+s.slice(i,i+1000))"
+      - name: Install browser smoke tooling (not runtime dependencies)
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - run: node tests/browser-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: remake-v2-browser
+          path: browser-mobile.png
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: remake-v2-preview
