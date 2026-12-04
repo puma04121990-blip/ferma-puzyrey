@@ -29,10 +29,16 @@ try{
  await canvas.waitFor();
  await page.screenshot({path:'browser-mobile.png',fullPage:true});
  // Known solution from the core playthrough test; nudge edge coordinates inside canvas.
- for(const x of [88,1,208]){
-  const b=await canvas.boundingBox();assert.ok(b);
-  await page.touchscreen.tap(b.x+b.width*x/320,b.y+b.height*2/460);
+ await canvas.scrollIntoViewIfNeeded();
+ await page.waitForTimeout(300);
+ // Equivalent ray directions to the known solution, but target inside the canvas.
+ for(const [i,x] of [88,0,208].entries()){
+  const b=await canvas.boundingBox();assert.ok(b&&b.width>100&&b.height>100);
+  const targetX=160+(x-160)*380/420;
+  await page.touchscreen.tap(b.x+b.width*targetX/320,b.y+b.height*40/460);
+  await page.waitForFunction(n=>document.querySelector('#stats').textContent.includes('Выстрелы: '+n+' ·'),11-i);
   await page.waitForFunction(()=>!document.querySelector('#retry').disabled);
+  console.log('Shot',i+1,await page.locator('#stats').innerText(),await page.locator('#status').innerText());
  }
  assert.match(await page.locator('#status').innerText(),/Уровень пройден/);
  assert.match(await page.locator('#wallet').innerText(),/Монеты 100 · Звёзды 3 · Семена 10/);

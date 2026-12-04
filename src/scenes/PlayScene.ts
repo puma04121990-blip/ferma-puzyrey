@@ -54,7 +54,7 @@ export class PlayScene extends Phaser.Scene{
     this.graphics=this.add.graphics().setDepth(2);
     this.hub=new FarmHub(()=>this.campaign,(c:Campaign)=>{if(c!==this.campaign){this.campaign=c;this.storageOK=this.store.save(c);this.refresh();}},(screen:Screen)=>{
       this.pointerId=null;
-      if(screen==='game')requestAnimationFrame(()=>{this.scale.refresh();this.drawBoard();});
+      if(screen==='game'){this.scale.refresh();this.scale.updateBounds();requestAnimationFrame(()=>{this.scale.refresh();this.scale.updateBounds();this.drawBoard();});}
     });
     const navButtons=[...document.querySelectorAll<HTMLButtonElement>('[data-nav]')];
     const onNav=(e:Event)=>{if(this.state.phase==='flying')return;const b=e.currentTarget as HTMLButtonElement;this.hub.show(b.dataset.nav as Screen);};
@@ -93,6 +93,8 @@ export class PlayScene extends Phaser.Scene{
       this.refresh();
     };
     const cancel=()=>{this.pointerId=null;};
+    const updateBounds=()=>this.scale.updateBounds();
+    window.addEventListener('scroll',updateBounds,{passive:true,capture:true});
     const onKey=(e:KeyboardEvent)=>{
       if(this.hub.current()!=='game'||e.repeat||this.paused||this.state.phase!=='ready')return;
       if(e.target instanceof HTMLElement&&['BUTTON','A','INPUT'].includes(e.target.tagName))return;
@@ -108,6 +110,7 @@ export class PlayScene extends Phaser.Scene{
       tools.shovel.removeEventListener('click',toggleShovel);tools.bomb.removeEventListener('click',toggleBomb);tools.rainbow.removeEventListener('click',toggleRainbow);
       swapBtn.removeEventListener('click',onSwap);retry.removeEventListener('click',onRetry);next.removeEventListener('click',onNext);pause.removeEventListener('click',onPause);
       this.input.off('pointerdown',onDown);this.input.off('pointermove',onMove);this.input.off('pointerup',onUp);this.input.off('pointerupoutside',cancel);
+      window.removeEventListener('scroll',updateBounds,true);
       window.removeEventListener('blur',cancel);window.removeEventListener('keydown',onKey);this.game.canvas.removeEventListener('touchcancel',cancel);
     });
     this.refresh();this.hub.show('home');
