@@ -3,8 +3,9 @@ import type {MatchType} from '../core/grid.ts';
 import type {Building} from '../meta/farm.ts';
 import {BOOSTERS,BOOSTER_CATALOG,MAX_STOCK} from '../meta/inventory.ts';
 import {upgrade,plant,harvest,selectSkin,totalStars,buyBooster} from '../meta/campaign.ts';
+import {ACHIEVEMENTS,DAILY_REWARD,localDay,dailyAvailable,claimDaily,claimAchievement,achievementProgress} from '../meta/rewards.ts';
 import type {Campaign} from '../meta/campaign.ts';
-export type Screen='home'|'map'|'game'|'farm'|'crops'|'collection'|'shop';
+export type Screen='home'|'map'|'game'|'farm'|'crops'|'collection'|'shop'|'rewards';
 export class FarmHub {
  private screen:Screen='home';
  constructor(private read:()=>Campaign,private update:(c:Campaign)=>void,private onScreen:(s:Screen)=>void){}
@@ -24,6 +25,22 @@ export class FarmHub {
  private text(value:string){const p=document.createElement('p');p.textContent=value;return p;}
  render(){
   const c=this.read(),f=c.farm;
+  const daily=document.querySelector<HTMLElement>('#daily-reward')!;daily.replaceChildren();
+  const day=localDay(),available=dailyAvailable(c,day),gift=this.card('Ежедневный подарок');
+  gift.append(this.text('+'+DAILY_REWARD.coins+' монет · +'+DAILY_REWARD.seeds+' семян'),this.text(available?'Доступен сегодня. Пропуски не штрафуются.':'Следующий подарок — в новый календарный день.'));
+  const giftButton=this.button(available?'Забрать подарок':'Получено',!available,()=>this.update(claimDaily(this.read(),localDay())));
+  giftButton.id='claim-daily';gift.append(giftButton);daily.append(gift);
+  const achievements=document.querySelector<HTMLElement>('#achievement-cards')!;achievements.replaceChildren();
+  for(const a of ACHIEVEMENTS){
+   const el=this.card(a.name),n=Math.min(a.target,achievementProgress(c,a.id)),claimed=c.rewards.claimed.includes(a.id);
+   const p=document.createElement('progress');p.max=a.target;p.value=n;p.setAttribute('aria-label',a.description);
+   const b=this.button(claimed?'Получено':n>=a.target?'Забрать награду':'В процессе',claimed||n<a.target,()=>this.update(claimAchievement(this.read(),a.id)));
+   b.dataset.achievement=a.id;
+   el.append(this.text(a.description),p,this.text(n+' / '+a.target),this.text('+'+a.coins+' монет · +'+a.seeds+' семян'),b);
+   achievements.append(el);
+  }
+  document.querySelector<HTMLElement>('#reward-summary')!.textContent='Достижения: '+c.rewards.claimed.length+' / '+ACHIEVEMENTS.length+(available?' · подарок доступен':'');
+
   const shop=document.querySelector<HTMLElement>('#shop-cards')!;shop.replaceChildren();
   for(const id of BOOSTERS){
    const item=BOOSTER_CATALOG[id],card=this.card(item.name);card.append(this.image('booster_'+id,item.name),this.text(item.description),this.text('В наличии: '+c.inventory[id]+' / '+MAX_STOCK));

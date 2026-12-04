@@ -3,10 +3,12 @@ import type {FarmData,Building,CropId} from './farm.ts';
 import type {MatchType} from '../core/grid.ts';
 import {BOOSTERS,BOOSTER_CATALOG,MAX_STOCK,starterInventory,parseInventory} from './inventory.ts';
 import type {Inventory,Booster} from './inventory.ts';
+import {emptyRewards,parseRewards} from './rewards.ts';
+import type {Rewards} from './rewards.ts';
 export type Result=Readonly<{stars:number;score:number}>;
-export type Campaign=Readonly<{schemaVersion:1;revision:number;nextAttempt:number;lastClaimed:number;best:Readonly<Record<string,Result>>;coins:number;seeds:number;farm:FarmData;inventory:Inventory}>;
+export type Campaign=Readonly<{schemaVersion:1;revision:number;nextAttempt:number;lastClaimed:number;best:Readonly<Record<string,Result>>;coins:number;seeds:number;farm:FarmData;inventory:Inventory;rewards:Rewards}>;
 const integer=(n:unknown,min=0)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=min;
-export function fresh():Campaign{return {schemaVersion:1,revision:0,nextAttempt:1,lastClaimed:0,best:{},coins:0,seeds:0,farm:emptyFarm(),inventory:starterInventory()};}
+export function fresh():Campaign{return {schemaVersion:1,revision:0,nextAttempt:1,lastClaimed:0,best:{},coins:0,seeds:0,farm:emptyFarm(),inventory:starterInventory(),rewards:emptyRewards()};}
 export function decode(raw:string|null):Campaign|null{
  if(raw===null)return fresh();
  try{
@@ -18,8 +20,8 @@ export function decode(raw:string|null):Campaign|null{
    const r=v as Result;if(!integer(r.stars,1)||r.stars>3||!integer(r.score))return null;
    best[id]={stars:r.stars,score:r.score};
   }
-  const farm=parseFarm(x.farm),inventory=parseInventory(x.inventory);if(!farm||!inventory)return null;
-  return {schemaVersion:1,revision:x.revision,nextAttempt:x.nextAttempt,lastClaimed:x.lastClaimed,best,coins:x.coins,seeds:x.seeds,farm,inventory};
+  const farm=parseFarm(x.farm),inventory=parseInventory(x.inventory);const rewards=parseRewards(x.rewards);if(!farm||!inventory||!rewards)return null;
+  return {schemaVersion:1,revision:x.revision,nextAttempt:x.nextAttempt,lastClaimed:x.lastClaimed,best,coins:x.coins,seeds:x.seeds,farm,inventory,rewards};
  }catch{return null;}
 }
 export function totalStars(c:Campaign):number{return Object.values(c.best).reduce((n,r)=>n+r.stars,0);}

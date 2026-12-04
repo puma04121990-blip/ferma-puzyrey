@@ -114,6 +114,19 @@ try{
  await page.locator('#retry').click();
  assert.match(await page.locator('#tractor').innerText(),/· 0/);
  console.log('Tractor purchase, use and retry passed.');
+ await page.locator('.bottom-nav [data-nav="home"]').click();
+ await page.locator('[data-nav="rewards"]').click();
+ const balance=async()=>Number((await page.locator('#wallet').innerText()).match(/Монеты (\d+)/)[1]);
+ const before=await balance();
+ await page.locator('#claim-daily').click();assert.equal(await balance(),before+30);
+ assert.equal(await page.locator('#claim-daily').isDisabled(),true);
+ await page.locator('[data-achievement="first_win"]').click();assert.equal(await balance(),before+80);
+ await page.reload();await page.locator('[data-nav="rewards"]').click();
+ assert.equal(await balance(),before+80);
+ assert.equal(await page.locator('#claim-daily').isDisabled(),true);
+ assert.equal(await page.locator('[data-achievement="first_win"]').isDisabled(),true);
+ await page.locator('.bottom-nav [data-nav="home"]').click();await page.locator('.hero button').click();
+ console.log('Rewards passed: daily claim, achievement claim, duplicate prevention and reload.');
  for(const [width,height] of [[320,568],[360,640],[430,932],[844,390],[1280,720]]){
   await page.setViewportSize({width,height});await page.waitForTimeout(200);
   const layout=await page.evaluate(()=>({w:innerWidth,scrollW:document.documentElement.scrollWidth,game:document.querySelector('#game').getBoundingClientRect().toJSON(),controls:document.querySelector('.controls').getBoundingClientRect().toJSON()}));
