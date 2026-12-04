@@ -28,6 +28,7 @@ try{
  await page.locator('[data-screen="help"] [data-nav="home"]').click();
  await page.locator('.hero button').click();
  await page.waitForFunction(()=>!document.querySelector('#swap').disabled);
+ for(const color of ['red','green','yellow','orange','purple']){const url='/assets/bubble_'+color+'.webp';assert.ok(await page.evaluate(async path=>{const r=await fetch('.'+path);if(!r.ok)return false;const b=await createImageBitmap(await r.blob());const ok=b.width===256&&b.height===256;b.close();return ok;},url),'WebP '+color);}
  const canvas=page.locator('#game canvas');
  await canvas.waitFor();
  assert.match(await page.locator('#status').innerText(),/Три одинаковых/);

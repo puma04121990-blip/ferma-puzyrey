@@ -227,7 +227,43 @@ const prototype:Readonly<Record<string,Asset>>={
   }
 };
 // Populate only after the actual binary exists and is visually approved.
-export const ART_OVERRIDES:Readonly<Partial<Record<string,Asset>>>=Object.freeze({});
+export const ART_OVERRIDES:Readonly<Partial<Record<string,Asset>>>=Object.freeze({
+  "bubble_red": {
+    "file": "bubble_red.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
+  },
+  "bubble_green": {
+    "file": "bubble_green.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
+  },
+  "bubble_yellow": {
+    "file": "bubble_yellow.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
+  },
+  "bubble_orange": {
+    "file": "bubble_orange.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
+  },
+  "bubble_purple": {
+    "file": "bubble_purple.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
+  }
+});
 export function asset(id:string):Asset{
  const a=ART_OVERRIDES[id]??prototype[id];if(!a)throw Error('Unknown asset '+id);return a;
 }

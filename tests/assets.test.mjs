@@ -1,17 +1,24 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync,existsSync} from 'node:fs';
 import {asset,assetUrl,ASSET_IDS,ART_OVERRIDES} from '../src/assets/catalog.ts';
 const manifest=JSON.parse(readFileSync(new URL('../public/assets/manifest.json',import.meta.url),'utf8'));
 test('every logical asset has a real file and matching metadata; no invented production assets',()=>{
- assert.equal(ASSET_IDS.length,manifest.assets.length);
+ assert.equal(new Set(manifest.assets.map(a=>a.file)).size,manifest.assets.length);
+ for(const a of manifest.assets){assert.ok(existsSync(new URL('../public/assets/'+a.file,import.meta.url)));}
  for(const id of ASSET_IDS){
   const a=asset(id),entry=manifest.assets.find(x=>x.file===a.file);
   assert.ok(entry,'manifest '+id);assert.equal(entry.width,a.width);assert.equal(entry.height,a.height);
   assert.ok(existsSync(new URL('../public/assets/'+a.file,import.meta.url)),'file '+id);
+  if(a.type==='webp'){const b=readFileSync(new URL('../public/assets/'+a.file,import.meta.url));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');assert.equal(b.length,entry.bytes);assert.equal(createHash('sha256').update(b).digest('hex'),entry.sha256);}
   assert.equal(assetUrl(id),'./assets/'+a.file);
   assert.ok(a.type==='svg'||a.type==='png'||a.type==='webp');
  }
  for(const id of Object.keys(ART_OVERRIDES))assert.ok(ASSET_IDS.includes(id));
  assert.throws(()=>asset('missing'));
+});
+
+test('five main bubble IDs use original 256px WebP artwork',()=>{
+ for(const color of ['red','green','yellow','orange','purple']){const a=asset('bubble_'+color);assert.equal(a.type,'webp');assert.equal(a.width,256);assert.equal(a.height,256);assert.equal(a.quality,'approved');}
 });

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "Original vector assets authored in ChatGPT for Ferma Puzyrey v2; first art pass, not final concept-quality raster art",
+  "source": "Original artwork for Ferma Puzyrey v2. SVG prototype fallbacks and first approved-in-development raster bubble pack; final release art acceptance pending.",
   "assets": [
     {
       "file": "bubble_red.svg",
@@ -225,6 +225,61 @@
       "role": "obstacle",
       "width": 128,
       "height": 128
+    },
+    {
+      "file": "bubble_red.webp",
+      "type": "webp",
+      "role": "bubble",
+      "width": 256,
+      "height": 256,
+      "quality": "approved",
+      "source": "Original ChatGPT image generation ab373a6d-4b6b-4c5f-bb7f-2e5c8d635c0b; cropped and optimized, transparent alpha",
+      "sha256": "8d2769b9df9679a0b90f82304782b1a65a2dae434f346ba31b9d399f3818798b",
+      "bytes": 15712
+    },
+    {
+      "file": "bubble_green.webp",
+      "type": "webp",
+      "role": "bubble",
+      "width": 256,
+      "height": 256,
+      "quality": "approved",
+      "source": "Original ChatGPT image generation ab373a6d-4b6b-4c5f-bb7f-2e5c8d635c0b; cropped and optimized, transparent alpha",
+      "sha256": "10a021e89e653f3eb57dbb4b356dbeb84e69c79aeb86e9495e275addd3eafbdc",
+      "bytes": 16134
+    },
+    {
+      "file": "bubble_yellow.webp",
+      "type": "webp",
+      "role": "bubble",
+      "width": 256,
+      "height": 256,
+      "quality": "approved",
+      "source": "Original ChatGPT image generation ab373a6d-4b6b-4c5f-bb7f-2e5c8d635c0b; cropped and optimized, transparent alpha",
+      "sha256": "5457b7596ecb13c00f8f9d527911aa3f2f6cda1e71e73097aa4663a2ed1ea085",
+      "bytes": 15442
+    },
+    {
+      "file": "bubble_orange.webp",
+      "type": "webp",
+      "role": "bubble",
+      "width": 256,
+      "height": 256,
+      "quality": "approved",
+      "source": "Original ChatGPT image generation ab373a6d-4b6b-4c5f-bb7f-2e5c8d635c0b; cropped and optimized, transparent alpha",
+      "sha256": "54e1a1066eec72fa73107a177eca9bd9340886923418e7433d3fd7a9c492f36d",
+      "bytes": 18846
+    },
+    {
+      "file": "bubble_purple.webp",
+      "type": "webp",
+      "role": "bubble",
+      "width": 256,
+      "height": 256,
+      "quality": "approved",
+      "source": "Original ChatGPT image generation ab373a6d-4b6b-4c5f-bb7f-2e5c8d635c0b; cropped and optimized, transparent alpha",
+      "sha256": "5fba26b1c000d4dc11ed9798de1732436109db1e57da0501dba851b493b3d9f0",
+      "bytes": 17368
     }
   ]
 }
