@@ -53,6 +53,38 @@ try{
  assert.match(await page.locator('#crop-card').innerText(),/0 из 2/);
  await page.locator('.bottom-nav [data-nav="home"]').click();
  await page.locator('.hero button').click();
+ // Continue the real gameplay loop after planting, then harvest and select the cosmetic.
+ async function completeLevel(targets,initialShots){
+  await canvas.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  for(const [i,x] of targets.entries()){
+   const b=await canvas.boundingBox();assert.ok(b&&b.width>100&&b.height>100);
+   const targetX=160+(x-160)*380/420;
+   await page.touchscreen.tap(b.x+b.width*targetX/320,b.y+b.height*40/460);
+   await page.waitForFunction(n=>document.querySelector('#stats').textContent.includes('Выстрелы: '+n+' ·'),initialShots-i-1);
+   await page.waitForFunction(()=>!document.querySelector('#retry').disabled);
+  }
+  assert.match(await page.locator('#status').innerText(),/Уровень пройден/);
+ }
+ await completeLevel([160,0,208,40],16);
+ await page.locator('#next').click();
+ await completeLevel([0,216,184,32],22);
+ await page.locator('.bottom-nav [data-nav="crops"]').click();
+ assert.match(await page.locator('#crop-card').innerText(),/2 из 2/);
+ await page.getByRole('button',{name:'Собрать урожай',exact:true}).click();
+ await page.getByRole('button',{name:'Открыть коллекцию',exact:true}).click();
+ await page.locator('#skin-cards article').nth(1).getByRole('button',{name:'Выбрать',exact:true}).click();
+ assert.match(await page.locator('#skin-cards article').nth(1).innerText(),/Используется/);
+ await page.reload();
+ await page.locator('.bottom-nav [data-nav="collection"]').click();
+ assert.match(await page.locator('#skin-cards article').nth(1).innerText(),/Используется/);
+ assert.match(await page.locator('#wallet').innerText(),/Монеты 240 · Звёзды 9 · Семена 20/);
+ await page.locator('.bottom-nav [data-nav="home"]').click();
+ await page.locator('.hero button').click();
+ assert.match(await page.locator('#level').innerText(),/Уровень 4/);
+ await page.locator('#game canvas').waitFor();
+ await page.screenshot({path:'browser-mobile.png',fullPage:true});
+ console.log('Full farm loop passed: two wins, harvest, cosmetic selection, reload.');
  for(const [width,height] of [[320,568],[360,640],[430,932],[844,390],[1280,720]]){
   await page.setViewportSize({width,height});await page.waitForTimeout(200);
   const layout=await page.evaluate(()=>({w:innerWidth,scrollW:document.documentElement.scrollWidth,game:document.querySelector('#game').getBoundingClientRect().toJSON(),controls:document.querySelector('.controls').getBoundingClientRect().toJSON()}));
