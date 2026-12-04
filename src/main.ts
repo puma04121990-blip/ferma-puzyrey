@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
-import {DemoScene} from './scenes/DemoScene.ts';
+import {PlayScene} from './scenes/PlayScene.ts';
 import './ui/styles.css';
 const status=document.querySelector<HTMLElement>('#status')!;
 try {
   const game=new Phaser.Game({
-    type:Phaser.AUTO,parent:'game',backgroundColor:'#c1e4ac',
-    scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH,width:356,height:445},
-    scene:[DemoScene],audio:{noAudio:true}
+    type:Phaser.AUTO,parent:'game',backgroundColor:'#244d55',
+    scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH,width:320,height:460},
+    scene:[PlayScene],audio:{noAudio:true}
   });
   const visibility=()=>{if(document.hidden)game.loop.sleep();else game.loop.wake();};
   document.addEventListener('visibilitychange',visibility);
