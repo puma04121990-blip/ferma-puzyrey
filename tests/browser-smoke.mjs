@@ -85,6 +85,23 @@ try{
  await page.locator('#game canvas').waitFor();
  await page.screenshot({path:'browser-mobile.png',fullPage:true});
  console.log('Full farm loop passed: two wins, harvest, cosmetic selection, reload.');
+ await page.locator('.bottom-nav [data-nav="shop"]').click();
+ await page.locator('[data-buy="shovel"]').click();
+ assert.match(await page.locator('#wallet').innerText(),/Монеты 200/);
+ assert.match(await page.locator('#shop-cards article').first().innerText(),/В наличии: 2/);
+ await page.reload();await page.locator('.hero button').click();
+ assert.match(await page.locator('#shovel').innerText(),/2/);
+ await canvas.scrollIntoViewIfNeeded();
+ await page.locator('#shovel').click();await canvas.scrollIntoViewIfNeeded();
+ await page.waitForTimeout(300);
+ const box=await canvas.boundingBox();assert.ok(box);
+ await page.touchscreen.tap(box.x+box.width*20/320,box.y+box.height*20/460);
+ await page.waitForFunction(()=>document.querySelector('#shovel').textContent.includes('· 1'));
+ await page.locator('#retry').click();
+ assert.match(await page.locator('#shovel').innerText(),/· 1/);
+ await page.reload();await page.locator('.hero button').click();
+ assert.match(await page.locator('#shovel').innerText(),/· 1/);
+ console.log('Shop loop passed: buy, spend, retry, reload.');
  for(const [width,height] of [[320,568],[360,640],[430,932],[844,390],[1280,720]]){
   await page.setViewportSize({width,height});await page.waitForTimeout(200);
   const layout=await page.evaluate(()=>({w:innerWidth,scrollW:document.documentElement.scrollWidth,game:document.querySelector('#game').getBoundingClientRect().toJSON(),controls:document.querySelector('.controls').getBoundingClientRect().toJSON()}));

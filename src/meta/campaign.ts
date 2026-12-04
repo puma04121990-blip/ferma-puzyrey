@@ -1,9 +1,11 @@
 import {emptyFarm,parseFarm,upgradeCost,PLANT_COST,GROW_WINS,BUILDINGS} from './farm.ts';
 import type {FarmData,Building} from './farm.ts';
+import {BOOSTERS,BOOSTER_CATALOG,MAX_STOCK,starterInventory,parseInventory} from './inventory.ts';
+import type {Inventory,Booster} from './inventory.ts';
 export type Result=Readonly<{stars:number;score:number}>;
-export type Campaign=Readonly<{schemaVersion:1;revision:number;nextAttempt:number;lastClaimed:number;best:Readonly<Record<string,Result>>;coins:number;seeds:number;farm:FarmData}>;
+export type Campaign=Readonly<{schemaVersion:1;revision:number;nextAttempt:number;lastClaimed:number;best:Readonly<Record<string,Result>>;coins:number;seeds:number;farm:FarmData;inventory:Inventory}>;
 const integer=(n:unknown,min=0)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=min;
-export function fresh():Campaign{return {schemaVersion:1,revision:0,nextAttempt:1,lastClaimed:0,best:{},coins:0,seeds:0,farm:emptyFarm()};}
+export function fresh():Campaign{return {schemaVersion:1,revision:0,nextAttempt:1,lastClaimed:0,best:{},coins:0,seeds:0,farm:emptyFarm(),inventory:starterInventory()};}
 export function decode(raw:string|null):Campaign|null{
  if(raw===null)return fresh();
  try{
@@ -15,8 +17,8 @@ export function decode(raw:string|null):Campaign|null{
    const r=v as Result;if(!integer(r.stars,1)||r.stars>3||!integer(r.score))return null;
    best[id]={stars:r.stars,score:r.score};
   }
-  const farm=parseFarm(x.farm);if(!farm)return null;
-  return {schemaVersion:1,revision:x.revision,nextAttempt:x.nextAttempt,lastClaimed:x.lastClaimed,best,coins:x.coins,seeds:x.seeds,farm};
+  const farm=parseFarm(x.farm),inventory=parseInventory(x.inventory);if(!farm||!inventory)return null;
+  return {schemaVersion:1,revision:x.revision,nextAttempt:x.nextAttempt,lastClaimed:x.lastClaimed,best,coins:x.coins,seeds:x.seeds,farm,inventory};
  }catch{return null;}
 }
 export function totalStars(c:Campaign):number{return Object.values(c.best).reduce((n,r)=>n+r.stars,0);}
@@ -50,4 +52,20 @@ export function harvest(c:Campaign):Campaign{
 export function selectCorn(c:Campaign,selected:boolean):Campaign{
  if((selected&&!c.farm.cornOwned)||selected===c.farm.cornSelected)return c;
  return {...c,revision:c.revision+1,farm:{...c.farm,cornSelected:selected}};
+}
+
+export function buyBooster(c:Campaign,id:Booster):Campaign{
+ if(!BOOSTERS.includes(id))return c;
+ const price=BOOSTER_CATALOG[id].price;
+ if(c.coins<price||c.inventory[id]>=MAX_STOCK)return c;
+ return {...c,revision:c.revision+1,coins:c.coins-price,inventory:{...c.inventory,[id]:c.inventory[id]+1}};
+}
+// One accepted game action can spend at most one charge. The caller must pass the
+// current campaign and the exact inventory of the resulting pure game state.
+export function consumeBooster(c:Campaign,attempt:number,after:Inventory):Campaign{
+ if(attempt!==c.nextAttempt-1||attempt<=c.lastClaimed||!parseInventory(after))return c;
+ let spent=0;
+ for(const id of BOOSTERS){const delta=c.inventory[id]-after[id];if(delta<0||delta>1)return c;spent+=delta;}
+ if(spent!==1)return c;
+ return {...c,revision:c.revision+1,inventory:{...after}};
 }

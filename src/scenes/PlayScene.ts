@@ -5,7 +5,7 @@ import type {MatchType} from '../core/grid.ts';
 import {LEVELS,ZONES} from '../levels/levels.ts';
 import {start,swap,fire,settle,arm,shovel} from '../gameplay/session.ts';
 import type {State} from '../gameplay/session.ts';
-import {begin,claim,totalStars,unlocked} from '../meta/campaign.ts';
+import {begin,claim,totalStars,unlocked,consumeBooster} from '../meta/campaign.ts';
 import {objectiveText} from '../gameplay/objectives.ts';
 import {FarmHub} from '../ui/FarmHub.ts';
 import type {Screen} from '../ui/FarmHub.ts';
@@ -44,7 +44,7 @@ export class PlayScene extends Phaser.Scene{
     this.cannon=this.add.image(160,420,'cannon_barrel').setDisplaySize(60,60).setOrigin(.5,.69);
     this.levelIndex=Math.max(0,LEVELS.findIndex(l=>unlocked(this.campaign,l.id)&&!this.campaign.best[String(l.id)]));
     if(LEVELS.every(l=>this.campaign.best[String(l.id)]))this.levelIndex=LEVELS.length-1;
-    this.state=start(LEVELS[this.levelIndex]);this.newAttempt();
+    this.state=start(LEVELS[this.levelIndex],this.campaign.inventory);this.newAttempt();
     const map=document.querySelector<HTMLElement>('#campaign')!;
     map.replaceChildren();
     this.mapButtons=LEVELS.map((l,i)=>{
@@ -54,7 +54,7 @@ export class PlayScene extends Phaser.Scene{
     });
 
     this.graphics=this.add.graphics().setDepth(2);
-    this.hub=new FarmHub(()=>this.campaign,(c:Campaign)=>{if(c!==this.campaign){this.campaign=c;this.storageOK=this.store.save(c);this.refresh();}},(screen:Screen)=>{
+    this.hub=new FarmHub(()=>this.campaign,(c:Campaign)=>{if(c!==this.campaign){this.campaign=c;this.state={...this.state,boosters:{...c.inventory}};this.storageOK=this.store.save(c);this.refresh();}},(screen:Screen)=>{
       this.pointerId=null;
       if(screen==='game'){this.scale.refresh();this.scale.updateBounds();requestAnimationFrame(()=>{this.scale.refresh();this.scale.updateBounds();this.drawBoard();});}
     });
@@ -89,9 +89,9 @@ export class PlayScene extends Phaser.Scene{
       if(this.shovelMode){
         for(const k of this.state.grid.cells.keys()){
           const [row,col]=k.split(':').map(Number),pos=center({row,col});
-          if(Math.hypot(pos.x-p.x,pos.y-p.y)<=R){this.state=shovel(this.state,{row,col});this.shovelMode=false;break;}
+          if(Math.hypot(pos.x-p.x,pos.y-p.y)<=R){this.acceptAction(shovel(this.state,{row,col}));this.shovelMode=false;break;}
         }
-      }else{this.state=fire(this.state,this.target);this.travel=0;}
+      }else{this.acceptAction(fire(this.state,this.target));this.travel=0;}
       this.refresh();
     };
     const cancel=()=>{this.pointerId=null;};
@@ -101,7 +101,7 @@ export class PlayScene extends Phaser.Scene{
       if(this.hub.current()!=='game'||e.repeat||this.paused||this.state.phase!=='ready')return;
       if(e.target instanceof HTMLElement&&['BUTTON','A','INPUT'].includes(e.target.tagName))return;
       if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();this.target={x:Math.max(-320,Math.min(640,this.target.x+(e.key==='ArrowLeft'?-15:15))),y:150};this.drawBoard();}
-      if(e.key===' '&&!this.shovelMode){e.preventDefault();this.state=fire(this.state,this.target);this.travel=0;this.refresh();}
+      if(e.key===' '&&!this.shovelMode){e.preventDefault();this.acceptAction(fire(this.state,this.target));this.travel=0;this.refresh();}
     };
     swapBtn.addEventListener('click',onSwap);retry.addEventListener('click',onRetry);next.addEventListener('click',onNext);pause.addEventListener('click',onPause);
     this.input.on('pointerdown',onDown);this.input.on('pointermove',onMove);this.input.on('pointerup',onUp);this.input.on('pointerupoutside',cancel);
@@ -116,6 +116,17 @@ export class PlayScene extends Phaser.Scene{
       window.removeEventListener('blur',cancel);window.removeEventListener('keydown',onKey);this.game.canvas.removeEventListener('touchcancel',cancel);
     });
     this.refresh();this.hub.show('home');
+  }
+  private acceptAction(next:State){
+    if(next===this.state)return;
+    const spent=Object.keys(next.boosters).some(k=>next.boosters[k as keyof typeof next.boosters]!==this.state.boosters[k as keyof typeof next.boosters]);
+    if(spent){
+      const c=consumeBooster(this.campaign,this.attempt,next.boosters);
+      if(c===this.campaign)return;
+      // Debit immediately on accepted launch/action, never during aiming or settlement.
+      this.campaign=c;this.storageOK=this.store.save(c);
+    }
+    this.state=next;
   }
   private newAttempt(){const a=begin(this.campaign);this.campaign=a.campaign;this.attempt=a.attempt;this.storageOK=this.store.save(this.campaign);}
   private resetLevel(){this.state=start(LEVELS[this.levelIndex]);this.newAttempt();this.travel=0;this.pointerId=null;this.paused=false;this.shovelMode=false;this.target={x:160,y:150};this.refresh();}

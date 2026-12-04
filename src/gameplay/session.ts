@@ -7,7 +7,9 @@ import type {Level} from '../levels/levels.ts';
 import {freshProgress,advanceProgress,objectiveMet} from './objectives.ts';
 import type {Progress} from './objectives.ts';
 export type Phase='ready'|'flying'|'won'|'lost';
-export type Booster='shovel'|'bomb'|'rainbow';
+import {starterInventory} from '../meta/inventory.ts';
+import type {Booster,Inventory} from '../meta/inventory.ts';
+export type {Booster} from '../meta/inventory.ts';
 export type Special=Exclude<Booster,'shovel'>;
 export type Flight=Readonly<{trace:Trace;type:MatchType;special:Special|null}>;
 export type State=Readonly<{level:Level;grid:Grid;phase:Phase;shots:number;score:number;combo:number;stars:number;current:MatchType|null;next:MatchType|null;seed:number;flight:Flight|null;lastPopped:number;lastFallen:number;boosters:Readonly<Record<Booster,number>>;armed:Special|null;progress:Progress}>;
@@ -16,10 +18,10 @@ function pick(grid:Grid,seed:number):[MatchType|null,number]{
   const colors=palette(grid),n=(Math.imul(seed,1664525)+1013904223)>>>0;
   return [colors.length?colors[n%colors.length]:null,n];
 }
-export function start(level:Level):State{
+export function start(level:Level,inventory:Inventory=starterInventory()):State{
   const grid=levelGrid(level),[current,a]=pick(grid,level.seed),[next,b]=pick(grid,a);
-  // Temporary per-attempt test inventory, not persistent economy.
-  return {level,grid,phase:grid.cells.size?'ready':'won',shots:level.shots,score:0,combo:0,stars:grid.cells.size?0:1,current,next,seed:b,flight:null,lastPopped:0,lastFallen:0,boosters:{shovel:1,bomb:1,rainbow:1},armed:null,progress:freshProgress()};
+  // Pure test callers may use starter inventory; production passes saved stock.
+  return {level,grid,phase:grid.cells.size?'ready':'won',shots:level.shots,score:0,combo:0,stars:grid.cells.size?0:1,current,next,seed:b,flight:null,lastPopped:0,lastFallen:0,boosters:{...inventory},armed:null,progress:freshProgress()};
 }
 export function swap(s:State):State{
   return s.phase==='ready'&&s.current&&s.next&&!s.armed?{...s,current:s.next,next:s.current}:s;

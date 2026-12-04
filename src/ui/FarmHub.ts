@@ -1,8 +1,9 @@
 import {BUILDINGS,BUILDING_NAMES,upgradeCost,GROW_WINS,PLANT_COST} from '../meta/farm.ts';
 import type {Building} from '../meta/farm.ts';
-import {upgrade,plant,harvest,selectCorn,totalStars} from '../meta/campaign.ts';
+import {BOOSTERS,BOOSTER_CATALOG,MAX_STOCK} from '../meta/inventory.ts';
+import {upgrade,plant,harvest,selectCorn,totalStars,buyBooster} from '../meta/campaign.ts';
 import type {Campaign} from '../meta/campaign.ts';
-export type Screen='home'|'map'|'game'|'farm'|'crops'|'collection';
+export type Screen='home'|'map'|'game'|'farm'|'crops'|'collection'|'shop';
 export class FarmHub {
  private screen:Screen='home';
  constructor(private read:()=>Campaign,private update:(c:Campaign)=>void,private onScreen:(s:Screen)=>void){}
@@ -22,6 +23,12 @@ export class FarmHub {
  private text(value:string){const p=document.createElement('p');p.textContent=value;return p;}
  render(){
   const c=this.read(),f=c.farm;
+  const shop=document.querySelector<HTMLElement>('#shop-cards')!;shop.replaceChildren();
+  for(const id of BOOSTERS){
+   const item=BOOSTER_CATALOG[id],card=this.card(item.name);card.append(this.image('booster_'+id,item.name),this.text(item.description),this.text('В наличии: '+c.inventory[id]+' / '+MAX_STOCK));
+   const b=this.button('Купить · '+item.price+' монет',c.coins<item.price||c.inventory[id]>=MAX_STOCK,()=>this.update(buyBooster(this.read(),id)));
+   b.dataset.buy=id;card.append(b);shop.append(card);
+  }
   const farm=document.querySelector<HTMLElement>('#farm-cards')!;farm.replaceChildren();
   for(const id of BUILDINGS){
    const stage=f.buildings[id],cost=upgradeCost(id,stage),el=this.card(BUILDING_NAMES[id]+' · '+stage+'/3');
