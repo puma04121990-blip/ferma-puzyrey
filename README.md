@@ -2,7 +2,7 @@
 Новая версия Bubble Shooter. Это технический прототип, не production.
 Начни с [AGENTS.md](AGENTS.md), [мастер-промпта](MASTER_PROMPT.md), [статуса](docs/STATUS.md) и [ТЗ](docs/TECH_SPEC.md).
 ## Запуск (Node 22.12+)
-Пока новый lockfile не получен: npm install; после его фиксации — npm ci.
+Установка зависимостей: npm ci (lockfile закреплён).
 ```sh
 npm run dev
 npm run typecheck
