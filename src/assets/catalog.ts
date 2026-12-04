@@ -311,6 +311,76 @@ export const ART_OVERRIDES:Readonly<Partial<Record<string,Asset>>>=Object.freeze
     "width": 256,
     "height": 256,
     "quality": "approved"
+  },
+  "obstacle_crate": {
+    "file": "obstacle_crate.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
+  },
+  "obstacle_animal": {
+    "file": "obstacle_animal.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
+  },
+  "obstacle_weed": {
+    "file": "obstacle_weed.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
+  },
+  "obstacle_weed_damaged": {
+    "file": "obstacle_weed_damaged.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
+  },
+  "booster_shovel": {
+    "file": "booster_shovel.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
+  },
+  "booster_bomb": {
+    "file": "booster_bomb.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
+  },
+  "booster_rainbow": {
+    "file": "booster_rainbow.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
+  },
+  "booster_tractor": {
+    "file": "booster_tractor.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
+  },
+  "booster_beam": {
+    "file": "booster_beam.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
+  },
+  "booster_harvest": {
+    "file": "booster_harvest.webp",
+    "type": "webp",
+    "width": 256,
+    "height": 256,
+    "quality": "approved"
   }
 });
 export function asset(id:string):Asset{

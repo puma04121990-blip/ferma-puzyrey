@@ -357,6 +357,116 @@
       "sha256": "c582b3cc8d73018a0812567b947574989fb2b3cb6f36a03ddf73e59b30c30b26",
       "source": "25cddd8a-5491-4994-8009-89188d4efad3",
       "quality": "approved"
+    },
+    {
+      "file": "obstacle_crate.webp",
+      "type": "webp",
+      "role": "obstacle",
+      "width": 256,
+      "height": 256,
+      "bytes": 14482,
+      "sha256": "1e48dc9a91dee0b1000cf2107fdf4e7c64b5372c6aecc18973dc27de0e520284",
+      "source": "e86955ae-ccbd-4a45-b164-dee98ef66f55",
+      "quality": "approved"
+    },
+    {
+      "file": "obstacle_animal.webp",
+      "type": "webp",
+      "role": "obstacle",
+      "width": 256,
+      "height": 256,
+      "bytes": 17618,
+      "sha256": "be71a6e1abdb4fd9f3337ef9a9feb77271826ab5f4ef1c5550fd77ba6804cc60",
+      "source": "e86955ae-ccbd-4a45-b164-dee98ef66f55",
+      "quality": "approved"
+    },
+    {
+      "file": "obstacle_weed.webp",
+      "type": "webp",
+      "role": "obstacle",
+      "width": 256,
+      "height": 256,
+      "bytes": 25258,
+      "sha256": "2fb99172bd2546356d45bba3e7ecc381b9b5b64ee10415a2b9e21a3c1824a688",
+      "source": "e86955ae-ccbd-4a45-b164-dee98ef66f55",
+      "quality": "approved"
+    },
+    {
+      "file": "obstacle_weed_damaged.webp",
+      "type": "webp",
+      "role": "obstacle",
+      "width": 256,
+      "height": 256,
+      "bytes": 24956,
+      "sha256": "dc781386320e000cd0f14d28af1e423dc26335b19f44b98e6e8da0022262801d",
+      "source": "e86955ae-ccbd-4a45-b164-dee98ef66f55",
+      "quality": "approved"
+    },
+    {
+      "file": "booster_shovel.webp",
+      "type": "webp",
+      "role": "booster",
+      "width": 256,
+      "height": 256,
+      "bytes": 16984,
+      "sha256": "ecab5e68ccef71b8b4480cb0ffc2fc6fab6aa7e1a36333aedfbbc802950ba4cb",
+      "source": "e86955ae-ccbd-4a45-b164-dee98ef66f55",
+      "quality": "approved"
+    },
+    {
+      "file": "booster_bomb.webp",
+      "type": "webp",
+      "role": "booster",
+      "width": 256,
+      "height": 256,
+      "bytes": 16942,
+      "sha256": "452c0868f7adf9b348fc77ac4bac4f23dad4ac72c48484cf94ffe45554c82034",
+      "source": "e86955ae-ccbd-4a45-b164-dee98ef66f55",
+      "quality": "approved"
+    },
+    {
+      "file": "booster_rainbow.webp",
+      "type": "webp",
+      "role": "booster",
+      "width": 256,
+      "height": 256,
+      "bytes": 18646,
+      "sha256": "875742fb29aca968b90ab25dde5bbc839c7d4b5c6ed7add6289e358df7a84927",
+      "source": "e86955ae-ccbd-4a45-b164-dee98ef66f55",
+      "quality": "approved"
+    },
+    {
+      "file": "booster_tractor.webp",
+      "type": "webp",
+      "role": "booster",
+      "width": 256,
+      "height": 256,
+      "bytes": 19496,
+      "sha256": "3d70e49aae164649cf769ca68e00cc98aa265053fdd667a87475b30ace6c7687",
+      "source": "e86955ae-ccbd-4a45-b164-dee98ef66f55",
+      "quality": "approved"
+    },
+    {
+      "file": "booster_beam.webp",
+      "type": "webp",
+      "role": "booster",
+      "width": 256,
+      "height": 256,
+      "bytes": 18274,
+      "sha256": "ca2e7726f9bcb861ef2dac37065802899d9dbd6872ca34a678a1ef2dea391eef",
+      "source": "e86955ae-ccbd-4a45-b164-dee98ef66f55",
+      "quality": "approved"
+    },
+    {
+      "file": "booster_harvest.webp",
+      "type": "webp",
+      "role": "booster",
+      "width": 256,
+      "height": 256,
+      "bytes": 19208,
+      "sha256": "3badbf442ae8db6de0e5090cf14c9eaa99d47622844030f299f9a38855b2cb21",
+      "source": "e86955ae-ccbd-4a45-b164-dee98ef66f55",
+      "quality": "approved"
     }
   ]
 }

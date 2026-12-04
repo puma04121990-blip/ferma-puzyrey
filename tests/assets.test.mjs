@@ -28,3 +28,5 @@ test('all five alternative skin IDs use original 256px WebP artwork',()=>{
 });
 
 test('cannon is assembled from two distinct transparent WebP textures',()=>{for(const id of ['cannon_base','cannon_barrel']){const a=asset(id);assert.equal(a.type,'webp');assert.equal(a.width,256);assert.equal(a.height,256);const b=readFileSync(new URL('../public/assets/'+a.file,import.meta.url));assert.equal(b.toString('ascii',12,16),'VP8X');assert.ok(b[20]&16,'alpha flag '+id);}});
+
+test('all six boosters and four obstacle states use transparent WebP art',()=>{for(const id of ["obstacle_crate","obstacle_animal","obstacle_weed","obstacle_weed_damaged","booster_shovel","booster_bomb","booster_rainbow","booster_tractor","booster_beam","booster_harvest"]){const a=asset(id);assert.equal(a.type,'webp');assert.equal(a.width,256);assert.equal(a.height,256);const b=readFileSync(new URL('../public/assets/'+a.file,import.meta.url));assert.equal(b.toString('ascii',12,16),'VP8X');assert.ok(b[20]&16,'alpha '+id);}});
