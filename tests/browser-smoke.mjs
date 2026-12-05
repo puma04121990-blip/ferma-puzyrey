@@ -64,6 +64,8 @@ try{
  await page.locator('.home-links [data-nav="map"]').click();
  assert.equal(await page.locator('#campaign .zone-card').count(),5,'five campaign regions');
  assert.equal(await page.locator('#campaign .level-node').count(),50,'fifty campaign levels');
+ const mapRows=await page.locator('#campaign .zone-card').first().locator('.level-node').evaluateAll(nodes=>new Set(nodes.map(n=>Math.round(n.getBoundingClientRect().top))).size);
+ assert.equal(mapRows,10,'each campaign zone must place its ten live level nodes on separate rows');
  await page.screenshot({path:'browser-map.png',fullPage:true});
  await page.locator('.bottom-nav [data-nav="home"]').click();
  await page.locator('[data-nav="help"]').click();
