@@ -421,6 +421,43 @@ try{
  console.log('UI2 short iframe passed',JSON.stringify(shortFrame));
 
 
+ // UI2 source review captures: mobile portrait viewport uses the same aspect
+ // ratio as the approved 941x1672 concepts; desktop map uses 16:9 like its
+ // approved 1672x941 concept. These are screenshots only, not game changes.
+ const referenceContext=await browser.newContext({viewport:{width:390,height:693},deviceScaleFactor:1,hasTouch:true,isMobile:true});
+ const referencePage=await referenceContext.newPage(),referenceErrors=[],referenceFailed=[];
+ referencePage.on('pageerror',e=>referenceErrors.push(String(e)));
+ referencePage.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('/favicon.ico'))referenceFailed.push(r.url());});
+ await referencePage.goto(url);
+ await referencePage.locator('.home-links img').first().waitFor();
+ await referencePage.waitForFunction(()=>document.querySelector('#app')?.dataset.activeScreen==='home');
+ await referencePage.screenshot({path:'reference-home-390x693.png',fullPage:false});
+ for(const screen of ['map','farm','crops','collection','shop','rewards']){
+  await referencePage.locator('.bottom-nav [data-nav="'+screen+'"]').click();
+  await referencePage.waitForFunction(s=>document.querySelector('#app')?.dataset.activeScreen===s,screen);
+  await referencePage.screenshot({path:'reference-'+screen+'-390x693.png',fullPage:false});
+ }
+ await referencePage.locator('.bottom-nav [data-nav="home"]').click();
+ await referencePage.waitForFunction(()=>document.querySelector('#app')?.dataset.activeScreen==='home');
+ await referencePage.locator('.hero button').click();
+ await referencePage.locator('#game canvas').waitFor();
+ await referencePage.locator('#game canvas').evaluate(el=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ await referencePage.screenshot({path:'reference-game-390x693.png',fullPage:false});
+ assert.deepEqual(referenceErrors,[]);assert.deepEqual(referenceFailed,[]);
+ await referenceContext.close();
+ const referenceDesktop=await browser.newContext({viewport:{width:1280,height:720},deviceScaleFactor:1});
+ const referenceDesktopPage=await referenceDesktop.newPage(),referenceDesktopErrors=[];
+ referenceDesktopPage.on('pageerror',e=>referenceDesktopErrors.push(String(e)));
+ await referenceDesktopPage.goto(url);
+ await referenceDesktopPage.locator('.home-links img').first().waitFor();
+ await referenceDesktopPage.locator('.home-links [data-nav="map"]').click();
+ await referenceDesktopPage.waitForFunction(()=>document.querySelector('#app')?.dataset.activeScreen==='map');
+ await referenceDesktopPage.screenshot({path:'reference-map-landscape-1280x720.png',fullPage:false});
+ assert.deepEqual(referenceDesktopErrors,[]);
+ await referenceDesktop.close();
+ console.log('Matched UI2 reference screenshots captured: portrait 390x693 and landscape map 1280x720.');
+
+
  assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
  await finishVkMedia();
  // Reduced-motion users should not receive decorative looping animations.
