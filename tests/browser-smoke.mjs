@@ -24,11 +24,14 @@ try{
  page.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('/favicon.ico'))failed.push(r.url());});
  const url='http://127.0.0.1:'+server.address().port+'/';
  const leaveGame=async()=>{
-  // After reload the HTML's initial screen attribute is "game" until Phaser
-  // mounts and FarmHub selects "home". Wait for actual state before clicking.
+  // The initial HTML advertises "game" until Phaser has mounted. A nav
+  // button can briefly have a layout box during that transition, then vanish
+  // when FarmHub selects home. Wait for the actual canvas or the settled home.
   await page.waitForFunction(()=>{
-   const app=document.querySelector('#app'),home=document.querySelector('.bottom-nav [data-nav="home"]');
-   return !!app&&(app.dataset.activeScreen!=='game'||!!home?.getClientRects().length);
+   const app=document.querySelector('#app'),canvas=document.querySelector('#game canvas');
+   const r=canvas?.getBoundingClientRect();
+   return !!app&&(app.dataset.activeScreen==='home'||
+    (app.dataset.activeScreen==='game'&&!!r&&r.width>100&&r.height>100));
   });
   if(await page.locator('#app').getAttribute('data-active-screen')==='game'){
    await page.locator('.bottom-nav [data-nav="home"]').click();
