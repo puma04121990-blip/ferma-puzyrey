@@ -8,5 +8,6 @@
   },
   "update_dev": true,
   "update_prod": false,
-  "noprompt": true
+  "noprompt": true,
+  "bundleFile": "./ferma-puzyrey-v2-preview.zip"
 }

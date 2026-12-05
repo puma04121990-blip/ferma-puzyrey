@@ -41,3 +41,6 @@ GitHub connector в текущем рабочем подключении не п
 ## Официальные источники
 - https://github.com/VKCOM/vk-miniapps-deploy — CLI, конфиг, MINI_APPS_ACCESS_TOKEN, MINI_APPS_ENVIRONMENT, update_dev / update_prod.
 - https://github.com/VKCOM/vk-miniapps-deploy/blob/master/index.js — реализация разделения environment и update flags.
+
+## D40.2 — проверенный ZIP вместо повторной упаковки
+После добавления владельцем секрета повтор job 145616170463 (run 47500938133, attempt 2) дошёл до CLI, но VK API вернул 15: Access denied: invalid file. Причина пока не установлена; это не подтверждает неправильный токен. Для исключения различий упаковки используем официальный config bundleFile (см. https://github.com/VKCOM/vk-miniapps-deploy/blob/2d5715e5aeacc73f9f93aa87257c16b1b7749328/index.js): скачать remake-v2-release-candidate из того же run, проверить SHA-256 и ZIP CRC, извлечь build-v2 для проверки endpoints, отправить оригинальный проверенный ZIP без повторной упаковки. DEV-only, токен не менять, production не затрагивать. Если ошибка повторится, уточнить ограничения VK/доступ к хостингу; не включать debug с токеном в публичном CI.

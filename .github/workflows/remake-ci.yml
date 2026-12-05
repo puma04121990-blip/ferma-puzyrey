@@ -30,6 +30,7 @@ jobs:
           const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
           if (cfg.app_id !== 54692985) throw new Error('Unexpected VK app_id');
           if (cfg.static_path !== 'build-v2') throw new Error('VK deploy must use build-v2');
+          if (cfg.bundleFile !== './ferma-puzyrey-v2-preview.zip') throw new Error('VK must use verified ZIP');
           if (cfg.update_dev !== true || cfg.update_prod !== false) throw new Error('VK deploy must explicitly target dev only');
           if (pkg.homepage !== './') throw new Error('VK deploy requires homepage ./');
           for (const endpoint of ['mobile', 'mvk', 'web']) {
@@ -91,13 +92,17 @@ jobs:
     steps:
       - name: Check out the exact tested commit
         uses: actions/checkout@v4
-      - name: Download the build artifact from the successful checks job
+      - name: Download the verified ZIP from the successful checks job
         uses: actions/download-artifact@v4
         with:
-          name: remake-v2-preview
-          path: build-v2
+          name: remake-v2-release-candidate
+          path: .
       - name: Verify deployment payload
         run: |
+          sha256sum --check preview-sha256.txt
+          unzip -tq ferma-puzyrey-v2-preview.zip
+          mkdir -p build-v2
+          unzip -q ferma-puzyrey-v2-preview.zip -d build-v2
           test -s build-v2/index.html
           test -s build-v2/terms.html
           test -s build-v2/privacy.html
