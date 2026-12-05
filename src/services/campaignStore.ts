@@ -18,7 +18,7 @@ export class CampaignStore{
  private label='';
  async prepare(){
   const bridge=browserBridge(),p=new URLSearchParams(location.search);
-  let embedded=false;try{embedded=!!bridge?.isEmbedded();}catch{}
+  let embedded=window.self!==window.top;try{embedded=embedded||!!bridge?.isEmbedded();}catch{}
   const requested=embedded&&p.get('vk_app_id')==='54692985'&&p.has('vk_platform');
   if(!requested)return;
   this.mode='guest';this.label='VK недоступен: временный прогресс, без записи в другие профили';
@@ -72,7 +72,8 @@ export class CampaignStore{
    const remote=await this.cloud.read();
    if(remote!==snapshot.base&&remote!==snapshot.raw){this.blocked=true;this.label='Конфликт сохранений VK: облачная запись остановлена';return;}
    if(remote!==snapshot.raw)await this.cloud.write(snapshot.raw);
-   this.cache={...this.cache,base:snapshot.raw};this.persistCache();
+   this.cache={...this.cache,base:snapshot.raw};
+   if(!this.persistCache()){this.blocked=true;this.label='VK сохранён, локальная копия недоступна';return;}
    this.label='Прогресс сохранён в VK';
   }catch{this.blocked=true;this.label='Ошибка синхронизации VK: локальная копия сохранена';}
   finally{this.busy=false;this.changed?.();if(!this.blocked&&this.cache.raw!==this.cache.base)this.enqueue();}

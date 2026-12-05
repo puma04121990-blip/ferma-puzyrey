@@ -215,6 +215,47 @@ try{
  }
  await zonePage.close();
  console.log('All five zone backgrounds selected and frozen boards rendered.');
+ // Only in CI: substitute an explicit fake SDK. This is not a real VK client.
+ const vkContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+ const vkPage=await vkContext.newPage();
+ vkPage.on('pageerror',e=>errors.push(String(e)));
+ const mock=`window.vkBridge={isEmbedded:()=>true,async send(method,params){
+  const u=Number(sessionStorage.getItem('mockUser')||42);
+  if(method==='VKWebAppInit')return {result:true};
+  if(method==='VKWebAppGetLaunchParams')return {vk_app_id:54692985,vk_user_id:u};
+  if(method==='VKWebAppStorageGet')return {keys:[{key:params.keys[0],value:sessionStorage.getItem('mockCloud'+u)||''}]};
+  if(method==='VKWebAppStorageSet'){if(params.key!=='bf_v2_campaign')throw Error('wrong cloud key');sessionStorage.setItem('mockCloud'+u,params.value);return {result:true};}
+  throw Error('unexpected mock method '+method);
+ }};`;
+ await vkPage.route('**/vk-bridge.min.js',route=>route.fulfill({contentType:'application/javascript',body:mock}));
+ await vkPage.goto(url+'?vk_app_id=54692985&vk_platform=mobile_android');
+ await vkPage.locator('.hero button').waitFor();
+ await vkPage.waitForFunction(()=>document.querySelector('#save-state').textContent==='Прогресс сохранён в VK');
+ await vkPage.locator('[data-nav="rewards"]').click();
+ await vkPage.locator('#claim-daily').click();
+ await vkPage.waitForFunction(()=>{const c=JSON.parse(sessionStorage.getItem('mockCloud42')||'null');return c?.coins===30;});
+ await vkPage.reload();await vkPage.locator('.hero button').waitFor();
+ assert.match(await vkPage.locator('#wallet').innerText(),/Монеты 30/);
+ await vkPage.waitForFunction(()=>document.querySelector('#save-state').textContent==='Прогресс сохранён в VK');
+ await vkPage.evaluate(()=>sessionStorage.setItem('mockUser','43'));
+ await vkPage.reload();await vkPage.locator('.hero button').waitFor();
+ assert.match(await vkPage.locator('#wallet').innerText(),/Монеты 0/);
+ await vkPage.waitForFunction(()=>document.querySelector('#save-state').textContent==='Прогресс сохранён в VK');
+ await vkPage.evaluate(()=>{
+  sessionStorage.setItem('mockUser','42');
+  const key='bubblefarm_v2_campaign_vk_42',cache=JSON.parse(localStorage.getItem(key));
+  const local=JSON.parse(cache.raw);local.coins=111;local.revision++;
+  cache.raw=JSON.stringify(local);localStorage.setItem(key,JSON.stringify(cache));
+  const remote=JSON.parse(sessionStorage.getItem('mockCloud42'));remote.coins=222;remote.revision++;
+  sessionStorage.setItem('mockCloud42',JSON.stringify(remote));
+ });
+ await vkPage.reload();await vkPage.locator('.hero button').waitFor();
+ assert.match(await vkPage.locator('#wallet').innerText(),/Монеты 111/);
+ assert.match(await vkPage.locator('#save-state').innerText(),/Конфликт сохранений VK/);
+ assert.equal(await vkPage.evaluate(()=>JSON.parse(sessionStorage.getItem('mockCloud42')).coins),222);
+ assert.equal(await vkPage.evaluate(()=>localStorage.getItem('bubblefarm_v2_campaign')),null);
+ await vkContext.close();
+ console.log('Mock VK: cloud reload, profile isolation, divergent snapshot protection passed.');
  assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
  console.log('Browser smoke passed: assets, touch playthrough, saved progression, viewport overlap checks.');
 }finally{
