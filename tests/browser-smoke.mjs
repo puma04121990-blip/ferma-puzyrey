@@ -226,7 +226,9 @@ try{
    localStorage.setItem(key,JSON.stringify(save));
  });
  await zonePage.reload();
- await zonePage.locator(':is(.bottom-nav,.home-links) [data-nav="map"]:visible').click();
+ await zonePage.waitForFunction(()=>document.querySelector('#app')?.dataset.activeScreen==='home');
+  await zonePage.locator('.home-links [data-nav="map"]').waitFor({state:'visible'});
+  await zonePage.locator('.home-links [data-nav="map"]').click();
  assert.equal(await zonePage.locator('.zone-card').count(),5);
  assert.equal(await zonePage.locator('.zone-scenery').count(),5);
  assert.equal(await zonePage.locator('#campaign .level-node').count(),50);
