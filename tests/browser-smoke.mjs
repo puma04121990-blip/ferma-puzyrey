@@ -22,7 +22,11 @@ try{
  page.on('pageerror',e=>errors.push(String(e)));
  page.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('/favicon.ico'))failed.push(r.url());});
  const url='http://127.0.0.1:'+server.address().port+'/';
+ const leaveGame=async()=>{if(await page.locator('#app').getAttribute('data-active-screen')==='game')await page.locator('.bottom-nav [data-nav="home"]').click();};
  await page.goto(url);
+ await page.locator('.home-links img').first().waitFor();
+ assert.equal(await page.locator('.home-links img').count(),6);
+ await page.screenshot({path:'browser-home.png',fullPage:true});
  await page.locator('[data-nav="help"]').click();
  assert.match(await page.locator('[data-screen="help"]').innerText(),/Сорняки/);
  await page.locator('[data-screen="help"] [data-nav="home"]').click();
@@ -32,6 +36,8 @@ try{
  const canvas=page.locator('#game canvas');
  await canvas.waitFor();
  assert.match(await page.locator('#status').innerText(),/Три одинаковых/);
+ assert.equal(await page.locator('.bottom-nav [data-nav="shop"]').isVisible(),false);
+ assert.equal(await page.locator('.bottom-nav [data-nav="home"]').isVisible(),true);
  await page.screenshot({path:'browser-mobile.png',fullPage:true});
  // Known solution from the core playthrough test; nudge edge coordinates inside canvas.
  await canvas.scrollIntoViewIfNeeded();
@@ -50,10 +56,10 @@ try{
  await page.reload();await page.locator('.hero button').click();await page.waitForFunction(()=>!document.querySelector('#swap').disabled);
  assert.match(await page.locator('#level').innerText(),/Уровень 2/);
  assert.match(await page.locator('#wallet').innerText(),/Монеты 100 · Звёзды 3 · Семена 10/);
- await page.locator('.bottom-nav [data-nav="farm"]').click();
+ await leaveGame();await page.locator('.bottom-nav [data-nav="farm"]').click();
  await page.locator('#farm-cards article').first().getByRole('button',{name:'Улучшить'}).click();
  assert.match(await page.locator('#farm-cards article').first().innerText(),/2\/3/);
- await page.locator('.bottom-nav [data-nav="crops"]').click();
+ await leaveGame();await page.locator('.bottom-nav [data-nav="crops"]').click();
  await page.locator('#crop-card article').first().getByRole('button',{name:'Посадить',exact:true}).click();
  assert.match(await page.locator('#crop-card').innerText(),/0 из 2/);
  await page.locator('.bottom-nav [data-nav="home"]').click();
@@ -74,14 +80,14 @@ try{
  await completeLevel([160,0,208,40],10);
  await page.locator('#next').click();
  await completeLevel([0,216,184,32],10);
- await page.locator('.bottom-nav [data-nav="crops"]').click();
+ await leaveGame();await page.locator('.bottom-nav [data-nav="crops"]').click();
  assert.match(await page.locator('#crop-card').innerText(),/2 из 2/);
  await page.getByRole('button',{name:'Собрать урожай',exact:true}).click();
  await page.getByRole('button',{name:'Открыть коллекцию',exact:true}).click();
  await page.locator('[data-skin="corn"]').getByRole('button',{name:'Выбрать',exact:true}).click();
  assert.match(await page.locator('[data-skin="corn"]').innerText(),/Используется/);
  await page.reload();
- await page.locator('.bottom-nav [data-nav="collection"]').click();
+ await leaveGame();await page.locator('.bottom-nav [data-nav="collection"]').click();
  assert.match(await page.locator('[data-skin="corn"]').innerText(),/Используется/);
  assert.match(await page.locator('#wallet').innerText(),/Монеты 240 · Звёзды 9 · Семена 20/);
  await page.locator('.bottom-nav [data-nav="home"]').click();
@@ -90,7 +96,7 @@ try{
  await page.locator('#game canvas').waitFor();
  await page.screenshot({path:'browser-mobile.png',fullPage:true});
  console.log('Full farm loop passed: two wins, harvest, cosmetic selection, reload.');
- await page.locator('.bottom-nav [data-nav="shop"]').click();
+ await leaveGame();await page.locator('.bottom-nav [data-nav="shop"]').click();
  await page.locator('[data-buy="shovel"]').click();
  assert.match(await page.locator('#wallet').innerText(),/Монеты 200/);
  assert.match(await page.locator('#shop-cards article').first().innerText(),/В наличии: 2/);
@@ -107,7 +113,7 @@ try{
  await page.reload();await page.locator('.hero button').click();
  assert.match(await page.locator('#shovel').innerText(),/· 1/);
  console.log('Shop loop passed: buy, spend, retry, reload.');
- await page.locator('.bottom-nav [data-nav="shop"]').click();
+ await leaveGame();await page.locator('.bottom-nav [data-nav="shop"]').click();
  await page.locator('[data-buy="tractor"]').click();
  assert.match(await page.locator('#wallet').innerText(),/Монеты 125/);
  await page.locator('.bottom-nav [data-nav="home"]').click();await page.locator('.hero button').click();
@@ -134,10 +140,14 @@ try{
  console.log('Rewards passed: daily claim, achievement claim, duplicate prevention and reload.');
  for(const [width,height] of [[320,568],[360,640],[430,932],[844,390],[1280,720]]){
   await page.setViewportSize({width,height});await page.waitForTimeout(200);
-  const layout=await page.evaluate(()=>({w:innerWidth,scrollW:document.documentElement.scrollWidth,game:document.querySelector('#game').getBoundingClientRect().toJSON(),controls:document.querySelector('.controls').getBoundingClientRect().toJSON()}));
+  const layout=await page.evaluate(()=>({w:innerWidth,scrollW:document.documentElement.scrollWidth,game:document.querySelector('#game').getBoundingClientRect().toJSON(),canvas:document.querySelector('#game canvas').getBoundingClientRect().toJSON(),controls:document.querySelector('.controls').getBoundingClientRect().toJSON(),buttons:[...document.querySelectorAll('.controls button,.bottom-nav button')].filter(e=>e.getClientRects().length).map(e=>({id:e.id||e.dataset.nav,...e.getBoundingClientRect().toJSON()}))}));
   assert.ok(layout.scrollW<=layout.w+1,'horizontal overflow '+width);
-  assert.ok(layout.game.bottom<=layout.controls.top+1,'overlapping game and controls '+width);
-  console.log('Viewport',width,height,'field',Math.round(layout.game.width),Math.round(layout.game.height));
+  assert.ok(layout.game.bottom<=layout.controls.top+1||layout.game.right<=layout.controls.left+1,'overlapping game and controls '+width);
+  assert.ok(Math.abs(layout.canvas.width/layout.canvas.height-320/460)<.025,'canvas aspect '+width);
+  assert.ok(layout.canvas.width>={320:235,360:280,430:400,844:210,1280:400}[width],'canvas too small '+width+' '+layout.canvas.width);
+  for(const b of layout.buttons){assert.ok(b.width>=44-1&&b.height>=44-1,'small touch target '+b.id+' '+width+' '+b.width+'x'+b.height);}
+  console.log('Viewport',width,height,'field',Math.round(layout.game.width),Math.round(layout.game.height),'actual canvas',Math.round(layout.canvas.width),Math.round(layout.canvas.height));
+  await page.screenshot({path:'browser-game-'+width+'x'+height+'.png',fullPage:true});
  }
  // Verify the live renderer can switch all five backgrounds and render a frozen board.
  const zonePage=await context.newPage();

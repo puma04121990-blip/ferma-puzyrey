@@ -28,7 +28,7 @@ jobs:
         if: always()
         with:
           name: remake-v2-browser
-          path: browser-mobile.png
+          path: browser-*.png
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: always()

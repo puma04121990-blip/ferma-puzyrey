@@ -12,6 +12,8 @@ export class FarmHub {
  constructor(private read:()=>Campaign,private update:(c:Campaign)=>void,private onScreen:(s:Screen)=>void){}
  show(screen:Screen){
   this.screen=screen;
+  document.querySelector<HTMLElement>('#app')!.dataset.activeScreen=screen;
+  window.scrollTo({top:0,left:0,behavior:'instant'});
   for(const panel of document.querySelectorAll<HTMLElement>('[data-screen]'))panel.hidden=panel.dataset.screen!==screen;
   for(const button of document.querySelectorAll<HTMLButtonElement>('[data-nav]'))button.setAttribute('aria-current',String(button.dataset.nav===screen));
   this.onScreen(screen);this.render();

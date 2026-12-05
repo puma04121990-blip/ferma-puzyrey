@@ -43,6 +43,7 @@ export class PlayScene extends Phaser.Scene{
     for(const id of ids){const a=asset(id);if(a.type==='svg')this.load.svg(id,assetUrl(id),{width:a.width,height:a.height});else this.load.image(id,assetUrl(id));}
   }
   create(){
+    for(const img of document.querySelectorAll<HTMLImageElement>('img[data-asset]')){if(img.dataset.asset)img.src=assetUrl(img.dataset.asset);}
     for(const id of BOOSTERS){const img=document.querySelector<HTMLImageElement>('#'+id+' img');if(img)img.src=assetUrl('booster_'+id);}
     this.fieldBackground=this.add.image(160,230,FIELD_IDS[0]).setDisplaySize(320,460).setDepth(-10);
     // Slight darkening behind the grid increases readability against scenery.
@@ -91,7 +92,7 @@ export class PlayScene extends Phaser.Scene{
       this.pointerId=p.id;this.target={x:p.x,y:p.y};this.drawBoard();
     };
     const onMove=(p:Phaser.Input.Pointer)=>{
-      if(this.state.phase!=='ready'||this.paused)return;
+      if(this.hub.current()!=='game'||this.state.phase!=='ready'||this.paused)return;
       if(this.pointerId===p.id||(!p.isDown&&p.id===0)){this.target={x:p.x,y:p.y};this.drawBoard();}
     };
     const onUp=(p:Phaser.Input.Pointer)=>{
