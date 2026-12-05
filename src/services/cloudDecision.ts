@@ -10,6 +10,9 @@ export function parseCache(text:string|null):Cached|null{
 }
 // A cached base records the exact last acknowledged cloud snapshot, not merely a revision.
 export function chooseCloud(cache:Cached|null,remote:string|null):Decision{
+ // An absent remote after a previously acknowledged save is ambiguous:
+ // storage reset, unavailable entry or deletion. Never erase the valid cache.
+ if(cache&&remote===null&&cache.base!==null)return {campaign:decode(cache.raw)!,raw:cache.raw,base:cache.base,blocked:true};
  const remoteCampaign=remote===null?fresh():decode(remote);
  if(!remoteCampaign){
   const c=cache?decode(cache.raw)!:fresh();return {campaign:c,raw:cache?.raw??JSON.stringify(c),base:cache?.base??null,blocked:true};

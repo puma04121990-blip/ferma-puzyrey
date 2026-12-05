@@ -217,6 +217,14 @@ try{
  }
  await zonePage.close();
  console.log('All five zone backgrounds selected and frozen boards rendered.');
+ // An older loaded tab must not overwrite progress changed elsewhere.
+ const stale=await context.newPage();await stale.goto(url);await stale.locator('.hero button').waitFor();
+ await stale.evaluate(()=>{const key='bubblefarm_v2_campaign',c=JSON.parse(localStorage.getItem(key));c.coins=777;c.revision++;localStorage.setItem(key,JSON.stringify(c));});
+ await stale.locator('.hero button').click();await stale.locator('#retry').click();
+ assert.equal(await stale.evaluate(()=>JSON.parse(localStorage.getItem('bubblefarm_v2_campaign')).coins),777);
+ assert.match(await stale.locator('#save-state').innerText(),/Перезагрузите игру/);
+ await stale.close();
+ console.log('Stale local save protected.');
  // Only in CI: substitute an explicit fake SDK. This is not a real VK client.
  const vkContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
  const vkPage=await vkContext.newPage();
@@ -254,6 +262,22 @@ try{
  assert.match(await vkPage.locator('#wallet').innerText(),/Монеты 60/);
  await vkPage.locator('[data-nav="rewards"]').click();assert.equal(await vkPage.locator('#ad-daily').isDisabled(),true);
  console.log('Mock VK ads: unavailable, cancel, confirmed reward and reload passed.');
+ await vkPage.locator('.bottom-nav [data-nav="home"]').click();await vkPage.locator('.hero button').click();
+ const vkCanvas=vkPage.locator('#game canvas');await vkCanvas.scrollIntoViewIfNeeded();
+ await vkPage.waitForFunction(()=>!document.querySelector('#swap').disabled);
+ for(const [i,x] of [88,0,208].entries()){
+  const b=await vkCanvas.boundingBox();assert.ok(b);
+  const targetX=160+(x-160)*380/420;
+  await vkPage.touchscreen.tap(b.x+b.width*targetX/320,b.y+b.height*40/460);
+  await vkPage.waitForFunction(n=>document.querySelector('#stats').textContent.includes('Выстрелы: '+n+' ·'),8-i);
+  await vkPage.waitForFunction(()=>!document.querySelector('#retry').disabled);
+ }
+ assert.match(await vkPage.locator('#wallet').innerText(),/Монеты 160/);
+ await vkPage.locator('#ad-win').click();
+ await vkPage.waitForFunction(()=>JSON.parse(sessionStorage.getItem('mockCloud42')||'null')?.coins===210);
+ assert.equal(await vkPage.locator('#ad-win').isVisible(),false);
+ await vkPage.locator('.bottom-nav [data-nav="home"]').click();
+ console.log('Mock VK first-win ad reward passed.');
  await vkPage.waitForFunction(()=>document.querySelector('#save-state').textContent==='Прогресс сохранён в VK');
  await vkPage.evaluate(()=>sessionStorage.setItem('mockUser','43'));
  await vkPage.reload();await vkPage.locator('.hero button').waitFor();

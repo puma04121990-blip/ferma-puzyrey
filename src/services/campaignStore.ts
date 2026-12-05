@@ -6,6 +6,8 @@ import type {Cached} from './cloudDecision.ts';
 const KEY='bubblefarm_v2_campaign';
 export class CampaignStore{
  private writable=true;
+ private expectedLocal:string|null=null;
+ private localConflict=false;
  private cloud?:VkPlatform;
  private cloudKey='';
  private cache?:Cached;
@@ -26,7 +28,7 @@ export class CampaignStore{
   try{this.cloud=await VkPlatform.connect(bridge);}catch{return;}
   this.mode='vk';this.cloudKey=KEY+'_vk_'+this.cloud.userId;
   let cache:Cached|null=null;
-  try{cache=parseCache(localStorage.getItem(this.cloudKey));}catch{this.writable=false;this.blocked=true;}
+  try{this.expectedLocal=localStorage.getItem(this.cloudKey);cache=parseCache(this.expectedLocal);}catch{this.writable=false;this.blocked=true;}
   try{
    const remote=await this.cloud.read(),decision=chooseCloud(cache,remote);
    this.initial=decision.campaign;this.cache={raw:decision.raw,base:decision.base};
@@ -40,11 +42,23 @@ export class CampaignStore{
  load():Campaign{
   if(this.mode==='guest')return fresh();
   if(this.mode==='vk')return this.initial??fresh();
-  try{const raw=localStorage.getItem(KEY);const result=decode(raw);if(result)return result;this.writable=false;return fresh();}catch{this.writable=false;return fresh();}
+  try{const raw=localStorage.getItem(KEY);this.expectedLocal=raw;const result=decode(raw);if(result)return result;this.writable=false;return fresh();}catch{this.writable=false;return fresh();}
+ }
+ private localMatches():boolean{
+  try{return localStorage.getItem(this.mode==='vk'?this.cloudKey:KEY)===this.expectedLocal;}catch{return false;}
+ }
+ private stopLocal():false{
+  this.writable=false;this.blocked=true;this.localConflict=true;
+  this.label='Локальное сохранение изменилось или недоступно: перезагрузите игру';
+  return false;
+ }
+ private writeLocal(key:string,raw:string):boolean{
+  if(!this.writable||!this.localMatches())return this.stopLocal();
+  try{localStorage.setItem(key,raw);this.expectedLocal=raw;return true;}catch{return this.stopLocal();}
  }
  private persistCache():boolean{
   if(!this.writable||!this.cache)return false;
-  try{localStorage.setItem(this.cloudKey,JSON.stringify(this.cache));return true;}catch{return false;}
+  return this.writeLocal(this.cloudKey,JSON.stringify(this.cache));
  }
  save(c:Campaign):boolean{
   if(!this.writable||this.mode==='guest')return false;
@@ -55,10 +69,10 @@ export class CampaignStore{
    if(ok&&!this.blocked){this.label='VK: сохранение ожидает синхронизации';this.enqueue();}
    return ok;
   }
-  try{localStorage.setItem(KEY,JSON.stringify(c));return true;}catch{return false;}
+  return this.writeLocal(KEY,JSON.stringify(c));
  }
- rewardPlatform():VkPlatform|undefined{return this.mode==='vk'&&this.writable&&!this.blocked?this.cloud:undefined;}
- message(ok:boolean):string{return this.mode==='standalone'?(ok?'Прогресс сохранён на устройстве':'Сохранение недоступно: прогресс только до закрытия страницы'):this.label+(!ok?' · локальная запись недоступна':'');}
+ rewardPlatform():VkPlatform|undefined{return this.mode==='vk'&&this.writable&&!this.blocked&&this.localMatches()?this.cloud:undefined;}
+ message(ok:boolean):string{if(this.localConflict)return 'Сохранение изменилось или недоступно. Перезагрузите игру; текущие изменения не записываются.';return this.mode==='standalone'?(ok?'Прогресс сохранён на устройстве':'Сохранение недоступно: прогресс только до закрытия страницы'):this.label+(!ok?' · локальная запись недоступна':'');}
  onChange(cb:()=>void){this.changed=cb;}
  private enqueue(){
   if(this.timer!==undefined||this.busy||this.blocked)return;
@@ -66,16 +80,18 @@ export class CampaignStore{
  }
  private async flush(){
   if(this.busy||this.blocked||!this.cloud||!this.cache||this.cache.raw===this.cache.base)return;
+  if(!this.localMatches()){this.stopLocal();this.changed?.();return;}
   this.busy=true;const snapshot=this.cache;
   try{
    // Preflight comparison: never intentionally overwrite a divergent remote snapshot.
    // VK Storage does not provide an atomic compare-and-swap; concurrent writes remain a limitation.
    const remote=await this.cloud.read();
+   if(!this.localMatches()||!this.writable){this.stopLocal();return;}
    if(remote!==snapshot.base&&remote!==snapshot.raw){this.blocked=true;this.label='Конфликт сохранений VK: облачная запись остановлена';return;}
    if(remote!==snapshot.raw)await this.cloud.write(snapshot.raw);
    this.cache={...this.cache,base:snapshot.raw};
-   if(!this.persistCache()){this.blocked=true;this.label='VK сохранён, локальная копия недоступна';return;}
-   this.label='Прогресс сохранён в VK';
+   if(!this.persistCache())return;
+   this.label=this.cache.raw===this.cache.base?'Прогресс сохранён в VK':'VK: сохранение ожидает синхронизации';
   }catch{this.blocked=true;this.label='Ошибка синхронизации VK: локальная копия сохранена';}
   finally{this.busy=false;this.changed?.();if(!this.blocked&&this.cache.raw!==this.cache.base)this.enqueue();}
  }
