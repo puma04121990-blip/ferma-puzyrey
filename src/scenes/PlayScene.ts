@@ -188,7 +188,7 @@ export class PlayScene extends Phaser.Scene{
     host.dataset.lastEffects=events.map(e=>e.kind).join(',');
     if(this.reducedMotion.matches)return;
     const limit=72;
-    const add=(obj:Phaser.GameObjects.Image|Phaser.GameObjects.Arc|Phaser.GameObjects.Text,config:Phaser.Types.Tweens.TweenBuilderConfig)=>{
+    const add=(obj:Phaser.GameObjects.Image|Phaser.GameObjects.Arc|Phaser.GameObjects.Text,config:{x?:number;y?:number;angle?:number;alpha?:number;scaleX?:number;scaleY?:number;duration:number;ease:string})=>{
       if(this.effects.size>=limit){obj.destroy();return;}
       this.effects.add(obj);
       this.tweens.add({...config,targets:obj,onComplete:()=>{this.effects.delete(obj);obj.destroy();}});
