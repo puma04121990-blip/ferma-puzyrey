@@ -18,8 +18,13 @@ D42: первый кодовый проход главной, навигации
 ### D44 map acceptance
 The campaign is one connected vertical route at every viewport. Five distinct landscape zones contain 10 live level nodes each. The map is a single-column stack with a winding road; the desktop two-column card layout from the previous UI is obsolete.
 
-### Asset availability
-The original approved UI2 generation images are referenced by their generation IDs above but were not present in the repository or the available `ferma_art_git_transfer.txt` bundle (which contains only the five bubble textures). Current UI2 art uses the existing approved logo/characters/building WebP assets plus original SVG scene illustrations created for this branch. Do not claim pixel-exact comparison against the missing source concepts; preserve their IDs and import originals when supplied.
+### Asset availability — updated 2026-12-05
+
+Ten original approved UI2 concept PNGs have been recovered from the ChatGPT Library and visually identified by screen content. They are not yet committed as binary files in this repository. Their semantic filenames, original Library filenames, dimensions, sizes and SHA-256 values are listed in [the UI2 source inventory](references/ui2/README.md).
+
+The exported PNGs contain no embedded generation-ID metadata, so an exact file-to-generation-ID mapping is not asserted. The approval generation IDs above remain authoritative. The existing ferma_art_git_transfer.txt bundle still contains only five bubble textures and is not the source of these ten concepts.
+
+Current UI2 implementation uses approved logo/character/building WebP assets plus custom SVG scene illustrations. Those SVG scenes are a working art pass, not final 2.5D artwork. Do not claim pixel-exact comparison until the original PNGs are committed to this directory and the actual screens are compared at matched viewports. Do not use a whole-screen concept image as the clickable interface; preserve live UI and extract separate scene layers.
 
 ### D46 scene artwork
 The live implementation now includes separate original vector scenes for farm landscape (portrait and wide), campaign road, harvest garden, collection album, market stall, rewards meadow and victory confetti. These are decorative backgrounds only; all cards, progress, currency, actions and game state remain live HTML/game UI.

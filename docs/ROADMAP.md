@@ -85,3 +85,6 @@ D48.1: correct E2E navigation helper semantics: preserve any already-open non-ga
 D48.2: E2E navigation helper now accepts all settled non-game screens and only waits for canvas while game is active. Validate full farm loop and deployment.
 
 D48.2 VERIFIED: full CI and browser E2E green; current tested branch deployed to VK DEV version 1796469295. Next high-value work is source-accurate art review: import the original approved UI2 concept images, compare each screen at matched viewport, then replace provisional vector scene layers with final layered art. No production release until user review and explicit approval.
+
+
+D49: подтверждён текущий CI/DEV статус и восстановлены 10 оригинальных UI2 PNG из Library; перечень и SHA-256 зафиксированы в docs/references/ui2/README.md. Бинарники пока не находятся в GitHub. Следующая художественная итерация начинается только после импорта исходников: matched-viewport review, затем отдельные фоновые/передние слои для главной, карты, фермы, игрового экрана, урожая, коллекции, магазина и победы. Цифры/функции из концептов не переносить в игру; вся интерактивность остаётся реальной.
