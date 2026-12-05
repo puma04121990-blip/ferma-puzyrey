@@ -16,6 +16,7 @@ import {lessonFor} from '../ui/tutorial.ts';
 import {FarmHub} from '../ui/FarmHub.ts';
 import type {Screen} from '../ui/FarmHub.ts';
 import type {Campaign} from '../meta/campaign.ts';
+import {AD_DAILY_COINS,AD_WIN_COINS,localDay,adDailyAvailable,adWinAvailable,claimAdDaily,claimAdWin} from '../meta/rewards.ts';
 import {GameAudio} from '../services/GameAudio.ts';
 import {campaignStore} from '../services/campaignStore.ts';
 const TYPES:MatchType[]=['red','green','yellow','purple','orange'];
@@ -29,6 +30,9 @@ export class PlayScene extends Phaser.Scene{
   private travel=0;
   private paused=false;
   private targetMode:TargetBooster|null=null;
+  private adRunning=false;
+  private adMessage='';
+  private disposed=false;
   private audio=new GameAudio();
   private store=campaignStore();
   private campaign=this.store.load();
@@ -98,6 +102,11 @@ export class PlayScene extends Phaser.Scene{
       if(screen!=='game'){this.clearEffects();this.targetMode=null;this.state=arm(this.state,null);}
       if(screen==='game')this.syncField();
     });
+    const legalBacks=[...document.querySelectorAll<HTMLButtonElement>('[data-legal-back]')];
+    const onLegalBack=()=>this.hub.backFromLegal();for(const b of legalBacks)b.addEventListener('click',onLegalBack);
+    const adDaily=document.querySelector<HTMLButtonElement>('#ad-daily')!,adWin=document.querySelector<HTMLButtonElement>('#ad-win')!;
+    const onDailyAd=()=>void this.rewardAd('daily'),onWinAd=()=>void this.rewardAd('win');
+    adDaily.addEventListener('click',onDailyAd);adWin.addEventListener('click',onWinAd);
     const sliders=(['music','effects'] as const).map(channel=>{
       const input=document.querySelector<HTMLInputElement>('#audio-'+channel)!;
       const output=document.querySelector<HTMLOutputElement>('#audio-'+channel+'-value')!;
@@ -111,7 +120,7 @@ export class PlayScene extends Phaser.Scene{
     window.addEventListener('resize',this.syncField);
     window.addEventListener('orientationchange',this.syncField);
     const navButtons=[...document.querySelectorAll<HTMLButtonElement>('[data-nav]')];
-    const onNav=(e:Event)=>{if(this.state.phase==='flying')return;const b=e.currentTarget as HTMLButtonElement;this.hub.show(b.dataset.nav as Screen);};
+    const onNav=(e:Event)=>{if(this.adRunning||this.state.phase==='flying')return;const b=e.currentTarget as HTMLButtonElement;this.hub.show(b.dataset.nav as Screen);};
     for(const b of navButtons)b.addEventListener('click',onNav);
     const swapBtn=document.querySelector<HTMLButtonElement>('#swap')!;
     const retry=document.querySelector<HTMLButtonElement>('#retry')!;
@@ -131,7 +140,7 @@ export class PlayScene extends Phaser.Scene{
     const onNext=()=>{if(this.state.phase==='won'&&this.levelIndex<LEVELS.length-1){this.levelIndex++;this.resetLevel();}};
     const onPause=()=>{if(this.state.phase==='won'||this.state.phase==='lost')return;this.paused=!this.paused;this.pointerId=null;this.refresh();};
     const onDown=(p:Phaser.Input.Pointer)=>{
-      if(this.hub.current()!=='game'||this.state.phase!=='ready'||this.paused||this.pointerId!==null||p.y>=shooter(this.state.grid).y-12)return;
+      if(this.adRunning||this.hub.current()!=='game'||this.state.phase!=='ready'||this.paused||this.pointerId!==null||p.y>=shooter(this.state.grid).y-12)return;
       this.pointerId=p.id;this.target={x:p.x,y:p.y};this.drawBoard();
     };
     const onMove=(p:Phaser.Input.Pointer)=>{
@@ -164,7 +173,7 @@ export class PlayScene extends Phaser.Scene{
     window.addEventListener('blur',cancel);window.addEventListener('keydown',onKey);
     this.game.canvas.addEventListener('touchcancel',cancel);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{
-      this.audio.dispose();for(const {input,handler} of sliders){input.removeEventListener('input',handler);input.removeEventListener('change',handler);}
+      this.disposed=true;this.audio.dispose();for(const b of legalBacks)b.removeEventListener('click',onLegalBack);adDaily.removeEventListener('click',onDailyAd);adWin.removeEventListener('click',onWinAd);for(const {input,handler} of sliders){input.removeEventListener('input',handler);input.removeEventListener('change',handler);}
       this.clearEffects();this.layoutObserver?.disconnect();cancelAnimationFrame(this.layoutFrame);
       window.removeEventListener('resize',this.syncField);window.removeEventListener('orientationchange',this.syncField);
       for(const b of navButtons)b.removeEventListener('click',onNav);
@@ -174,8 +183,39 @@ export class PlayScene extends Phaser.Scene{
       window.removeEventListener('scroll',updateBounds,true);
       window.removeEventListener('blur',cancel);window.removeEventListener('keydown',onKey);this.game.canvas.removeEventListener('touchcancel',cancel);
     });
-    this.store.onChange(()=>{document.querySelector<HTMLElement>('#save-state')!.textContent=this.store.message(this.storageOK);});
+    this.store.onChange(()=>{if(this.disposed)return;document.querySelector<HTMLElement>('#save-state')!.textContent=this.store.message(this.storageOK);this.renderAds();});
     this.refresh();this.hub.show('home');
+  }
+  private renderAds(){
+    const available=!!this.store.rewardPlatform()&&this.storageOK&&!this.adRunning;
+    const daily=document.querySelector<HTMLButtonElement>('#ad-daily')!,win=document.querySelector<HTMLButtonElement>('#ad-win')!;
+    daily.hidden=!this.store.rewardPlatform();daily.disabled=!available||!adDailyAvailable(this.campaign,localDay());
+    daily.textContent='Смотреть рекламу · +'+AD_DAILY_COINS+' монет';
+    win.hidden=!this.store.rewardPlatform()||this.state.phase!=='won'||this.earned.coins!==100||!adWinAvailable(this.campaign,this.attempt);
+    win.disabled=!available||win.hidden;win.textContent='Смотреть рекламу · +'+AD_WIN_COINS+' монет';
+    for(const p of document.querySelectorAll<HTMLElement>('.ad-message'))p.textContent=this.adMessage;
+  }
+  private async rewardAd(kind:'daily'|'win'){
+    const vk=this.store.rewardPlatform(),day=localDay(),attempt=this.attempt;
+    if(this.disposed||this.adRunning||!this.storageOK||!vk||document.hidden)return;
+    if(kind==='daily'?(this.hub.current()!=='rewards'||!adDailyAvailable(this.campaign,day)):(this.hub.current()!=='game'||this.state.phase!=='won'||this.earned.coins!==100||!adWinAvailable(this.campaign,attempt)))return;
+    this.adRunning=true;this.adMessage='';this.pointerId=null;
+    const app=document.querySelector<HTMLElement>('#app')!,overlay=document.querySelector<HTMLElement>('#ad-overlay')!;
+    app.inert=true;overlay.hidden=false;this.audio.setAdActive(true);this.renderAds();
+    try{
+     const result=await vk.showRewarded();
+     if(this.disposed)return;
+     if(result==='rewarded'){
+      const next=kind==='daily'?claimAdDaily(this.campaign,day,true):claimAdWin(this.campaign,attempt,true);
+      if(next!==this.campaign){
+       this.campaign=next;this.storageOK=this.store.save(next);
+       this.adMessage=this.storageOK?'Бонус получен.':'Бонус получен, но сохранение недоступно.';
+      }else this.adMessage='Бонус уже получен или больше недоступен.';
+     }else this.adMessage=result==='unavailable'?'Реклама сейчас недоступна.':result==='cancelled'?'Просмотр не завершён. Бонус не начислен.':'Не удалось завершить показ. Бонус не начислен.';
+    }finally{
+     app.inert=false;overlay.hidden=true;this.adRunning=false;this.audio.setAdActive(false);
+     if(!this.disposed){this.refresh();if(this.adMessage==='Бонус получен.')this.audio.play('reward');}
+    }
   }
   private acceptAction(next:State){
     if(next===this.state)return;
@@ -301,6 +341,6 @@ export class PlayScene extends Phaser.Scene{
     document.querySelector<HTMLButtonElement>('#retry')!.disabled=s.phase==='flying';
     document.querySelector<HTMLButtonElement>('#next')!.disabled=s.phase!=='won'||this.levelIndex===LEVELS.length-1;
     const pause=document.querySelector<HTMLButtonElement>('#pause')!;pause.disabled=s.phase==='won'||s.phase==='lost';pause.textContent=this.paused?'Продолжить':'Пауза';
-    this.hub.setBusy(s.phase==='flying');this.hub.render();
+    this.hub.setBusy(s.phase==='flying'||this.adRunning);this.hub.render();this.renderAds();
   }
 }

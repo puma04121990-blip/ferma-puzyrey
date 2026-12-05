@@ -14,6 +14,8 @@ export class GameAudio{
  private disposed=false;
  private visible=!document.hidden;
  private allowed=false;
+ private adActive=false;
+ setAdActive(active:boolean){this.adActive=active;if(active)this.hide();else this.visibility();}
  constructor(){
   document.addEventListener('pointerdown',this.unlock,{capture:true,passive:true});
   document.addEventListener('keydown',this.unlock,true);
@@ -27,7 +29,7 @@ export class GameAudio{
   this.apply();if(this.settings.music===0)this.stopSchedule();else this.schedule();
  }
  private unlock=()=>{
-  if(this.disposed||document.hidden)return;
+  if(this.disposed||document.hidden||this.adActive)return;
   this.allowed=true;
   if(!this.ctx){
    try{
@@ -79,7 +81,7 @@ export class GameAudio{
  private stopSchedule(){if(this.timer!==undefined){clearInterval(this.timer);this.timer=undefined;}}
  private silence(){this.stopSchedule();for(const voice of this.voices){try{voice.stop();}catch{}}}
  private hide=()=>{this.visible=false;this.apply();this.silence();if(this.ctx)void this.ctx.suspend().catch(()=>{});};
- private visibility=()=>{if(document.hidden)this.hide();else{this.visible=true;this.apply();this.resume();}};
+ private visibility=()=>{if(document.hidden||this.adActive)this.hide();else{this.visible=true;this.apply();this.resume();}};
  dispose(){
   this.disposed=true;this.silence();
   document.removeEventListener('pointerdown',this.unlock,true);document.removeEventListener('keydown',this.unlock,true);

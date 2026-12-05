@@ -7,11 +7,14 @@ import {BOOSTERS,BOOSTER_CATALOG,MAX_STOCK} from '../meta/inventory.ts';
 import {upgrade,plant,harvest,selectSkin,totalStars,buyBooster} from '../meta/campaign.ts';
 import {ACHIEVEMENTS,DAILY_REWARD,localDay,dailyAvailable,claimDaily,claimAchievement,achievementProgress} from '../meta/rewards.ts';
 import type {Campaign} from '../meta/campaign.ts';
-export type Screen='home'|'map'|'game'|'farm'|'crops'|'collection'|'shop'|'rewards'|'help'|'settings';
+export type Screen='home'|'map'|'game'|'farm'|'crops'|'collection'|'shop'|'rewards'|'help'|'settings'|'terms'|'privacy';
 export class FarmHub {
  private screen:Screen='home';
+ private legalReturn:Screen='home';
+ backFromLegal(){this.show(this.legalReturn);}
  constructor(private read:()=>Campaign,private update:(c:Campaign)=>void,private onScreen:(s:Screen)=>void){}
  show(screen:Screen){
+  if((screen==='terms'||screen==='privacy')&&this.screen!=='terms'&&this.screen!=='privacy')this.legalReturn=this.screen;
   this.screen=screen;
   document.querySelector<HTMLElement>('#app')!.dataset.activeScreen=screen;
   window.scrollTo({top:0,left:0,behavior:'instant'});

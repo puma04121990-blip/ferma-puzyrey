@@ -33,6 +33,8 @@ try{
  assert.ok(hero&&logo&&characters&&play&&logo.y+logo.height<=characters.y+2&&characters.y+characters.height<=play.y+2,'home art overlaps play button');
  await page.screenshot({path:'browser-home.png',fullPage:true});
  await page.locator('[data-nav="settings"]').click();
+ for(const id of ['terms','privacy']){await page.locator('[data-screen="settings"] [data-nav="'+id+'"]').click();assert.equal(await page.locator('[data-screen="'+id+'"]').isVisible(),true);await page.locator('[data-screen="'+id+'"] [data-legal-back]').last().click();assert.equal(await page.locator('[data-screen="settings"]').isVisible(),true);}
+ assert.equal(await page.locator('#ad-daily').isVisible(),false);
  const music=page.locator('#audio-music'),effects=page.locator('#audio-effects');
  await music.fill('0');await effects.fill('0');
  assert.equal(await music.inputValue(),'0');assert.equal(await effects.inputValue(),'0');
@@ -225,6 +227,8 @@ try{
   if(method==='VKWebAppGetLaunchParams')return {vk_app_id:54692985,vk_user_id:u};
   if(method==='VKWebAppStorageGet')return {keys:[{key:params.keys[0],value:sessionStorage.getItem('mockCloud'+u)||''}]};
   if(method==='VKWebAppStorageSet'){if(params.key!=='bf_v2_campaign')throw Error('wrong cloud key');sessionStorage.setItem('mockCloud'+u,params.value);return {result:true};}
+  if(method==='VKWebAppCheckNativeAds')return {result:sessionStorage.getItem('mockAd')!=='unavailable'};
+  if(method==='VKWebAppShowNativeAds'){const mode=sessionStorage.getItem('mockAd');if(mode==='error')throw Error('mock show failed');return {result:mode==='success'};}
   throw Error('unexpected mock method '+method);
  }};`;
  await vkPage.route('**/vk-bridge.min.js',route=>route.fulfill({contentType:'application/javascript',body:mock}));
@@ -234,8 +238,22 @@ try{
  await vkPage.locator('[data-nav="rewards"]').click();
  await vkPage.locator('#claim-daily').click();
  await vkPage.waitForFunction(()=>{const c=JSON.parse(sessionStorage.getItem('mockCloud42')||'null');return c?.coins===30;});
- await vkPage.reload();await vkPage.locator('.hero button').waitFor();
+ await vkPage.evaluate(()=>sessionStorage.setItem('mockAd','unavailable'));
+ await vkPage.locator('#ad-daily').click();
+ await vkPage.waitForFunction(()=>document.querySelector('[data-screen="rewards"] .ad-message').textContent.includes('недоступна'));
  assert.match(await vkPage.locator('#wallet').innerText(),/Монеты 30/);
+ await vkPage.evaluate(()=>sessionStorage.setItem('mockAd','cancel'));
+ await vkPage.locator('#ad-daily').click();
+ await vkPage.waitForFunction(()=>document.querySelector('[data-screen="rewards"] .ad-message').textContent.includes('не завершён'));
+ assert.match(await vkPage.locator('#wallet').innerText(),/Монеты 30/);
+ await vkPage.evaluate(()=>sessionStorage.setItem('mockAd','success'));
+ await vkPage.locator('#ad-daily').click();
+ await vkPage.waitForFunction(()=>{const c=JSON.parse(sessionStorage.getItem('mockCloud42')||'null');return c?.coins===60;});
+ assert.equal(await vkPage.locator('#ad-daily').isDisabled(),true);
+ await vkPage.reload();await vkPage.locator('.hero button').waitFor();
+ assert.match(await vkPage.locator('#wallet').innerText(),/Монеты 60/);
+ await vkPage.locator('[data-nav="rewards"]').click();assert.equal(await vkPage.locator('#ad-daily').isDisabled(),true);
+ console.log('Mock VK ads: unavailable, cancel, confirmed reward and reload passed.');
  await vkPage.waitForFunction(()=>document.querySelector('#save-state').textContent==='Прогресс сохранён в VK');
  await vkPage.evaluate(()=>sessionStorage.setItem('mockUser','43'));
  await vkPage.reload();await vkPage.locator('.hero button').waitFor();

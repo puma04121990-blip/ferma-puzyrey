@@ -57,6 +57,7 @@ export class CampaignStore{
   }
   try{localStorage.setItem(KEY,JSON.stringify(c));return true;}catch{return false;}
  }
+ rewardPlatform():VkPlatform|undefined{return this.mode==='vk'&&this.writable&&!this.blocked?this.cloud:undefined;}
  message(ok:boolean):string{return this.mode==='standalone'?(ok?'Прогресс сохранён на устройстве':'Сохранение недоступно: прогресс только до закрытия страницы'):this.label+(!ok?' · локальная запись недоступна':'');}
  onChange(cb:()=>void){this.changed=cb;}
  private enqueue(){

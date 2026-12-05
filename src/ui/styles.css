@@ -166,3 +166,13 @@ h2{font-size:1.15rem;margin:5px 0;color:#75421e}h3{font-size:.92rem;margin:0}sec
 .home-links [data-nav=settings]{grid-column:1/-1;min-height:44px}
 .audio-settings{display:grid;gap:12px;background:linear-gradient(#fff7df,#f0d398);border:2px solid #ac723b;border-radius:12px;padding:14px}
 .audio-settings label{display:flex;justify-content:space-between;font-size:.9rem}.audio-settings input{width:100%;min-height:44px;accent-color:#478d32}.audio-settings p{font-size:.8rem;margin:0}
+
+/* D35: native ads start only on a deliberate tap; the game is inert during show. */
+#ad-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#203d29ec;color:#fff4d2;font-size:1.15rem;font-weight:bold}
+#ad-overlay[hidden],#ad-daily[hidden],#ad-win[hidden]{display:none!important}
+#ad-daily,#ad-win{width:100%;min-height:44px;background:linear-gradient(#fff0a7,#e9b64d);color:#55311b;text-shadow:none}
+.ad-message:empty{display:none}.ad-message{font-size:.77rem;line-height:1.4;margin:6px 0}
+.legal-panel{min-width:0;display:grid;gap:12px;padding:8px}.legal-panel[hidden]{display:none!important}
+.legal-body{background:#fff8e4;color:#442e1c;padding:14px;border:2px solid #ad7945;border-radius:12px;line-height:1.55;overflow-wrap:anywhere}
+.legal-body h1{font-size:1.28rem;margin:0 0 10px}.legal-body h2{font-size:1rem;margin:16px 0 6px}.legal-body p,.legal-body li{font-size:.89rem}.legal-panel button,footer button{min-height:44px}
+footer button{font-size:.7rem;padding:4px 8px}

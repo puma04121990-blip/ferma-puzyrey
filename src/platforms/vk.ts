@@ -12,7 +12,9 @@ const record=(v:unknown):Record<string,unknown>=>v&&typeof v==='object'?v as Rec
 export function vkCandidate(search:string,embedded:boolean):boolean{
  const p=new URLSearchParams(search);return embedded&&p.get('vk_app_id')===String(APP_ID)&&p.has('vk_platform');
 }
+export type RewardAdResult='rewarded'|'unavailable'|'cancelled'|'error';
 export class VkPlatform{
+ private adBusy=false;
  private bridge:Bridge;
  readonly userId:number;
  constructor(bridge:Bridge,userId:number){this.bridge=bridge;this.userId=userId;}
@@ -23,6 +25,23 @@ export class VkPlatform{
   const app=Number(launch.vk_app_id),user=Number(launch.vk_user_id);
   if(app!==APP_ID||!Number.isSafeInteger(user)||user<=0)throw Error('VK identity unavailable');
   return new VkPlatform(bridge,user);
+ }
+ async showRewarded(checkMs=3000,showMs=90000):Promise<RewardAdResult>{
+  if(this.adBusy)return 'unavailable';
+  this.adBusy=true;
+  let showing=false;
+  try{
+   const check=record(await deadline(()=>this.bridge.send('VKWebAppCheckNativeAds',{ad_format:'reward'}),checkMs));
+   if(check.result!==true)return 'unavailable';
+   showing=true;
+   // A timed-out native show may still be open. Do not start a second show until
+   // the original SDK promise settles; late success cannot award a timed-out request.
+   const pending=Promise.resolve().then(()=>this.bridge.send('VKWebAppShowNativeAds',{ad_format:'reward'}));
+   void pending.then(()=>{this.adBusy=false;},()=>{this.adBusy=false;});
+   const result=record(await deadline(()=>pending,showMs));
+   return result.result===true?'rewarded':'cancelled';
+  }catch{return 'error';}
+  finally{if(!showing)this.adBusy=false;}
  }
  async read():Promise<string|null>{
   const data=record(await deadline(()=>this.bridge.send('VKWebAppStorageGet',{keys:[CLOUD_KEY]})));

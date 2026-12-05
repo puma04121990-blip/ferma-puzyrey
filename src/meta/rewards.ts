@@ -12,9 +12,9 @@ export const ACHIEVEMENTS=[
  {id:'farm_complete',name:'Образцовая ферма',description:'Улучшить три постройки до третьей стадии',target:BUILDINGS.length,metric:'buildings',coins:250,seeds:20}
 ] as const;
 export type AchievementId=typeof ACHIEVEMENTS[number]['id'];
-export type Rewards=Readonly<{lastDaily:string|null;claimed:readonly AchievementId[]}>;
+export type Rewards=Readonly<{lastDaily:string|null;claimed:readonly AchievementId[];lastAdDaily:string|null;lastAdWinAttempt:number}>;
 export const DAILY_REWARD={coins:30,seeds:3} as const;
-export const emptyRewards=():Rewards=>({lastDaily:null,claimed:[]});
+export const emptyRewards=():Rewards=>({lastDaily:null,claimed:[],lastAdDaily:null,lastAdWinAttempt:0});
 // Calendar day in the device's local timezone, not a rolling 24-hour timer.
 export function localDay(date:Date=new Date()):string{
  if(!Number.isFinite(date.getTime()))return '';
@@ -30,7 +30,10 @@ export function parseRewards(value:unknown):Rewards|null{
  const x=value as Rewards;
  if(x.lastDaily!==null&&!validDay(x.lastDaily))return null;
  if(!Array.isArray(x.claimed)||new Set(x.claimed).size!==x.claimed.length||!x.claimed.every(id=>ACHIEVEMENTS.some(a=>a.id===id)))return null;
- return {lastDaily:x.lastDaily,claimed:[...x.claimed]};
+ const lastAdDaily=x.lastAdDaily===undefined?null:x.lastAdDaily,lastAdWinAttempt=x.lastAdWinAttempt===undefined?0:x.lastAdWinAttempt;
+ if(lastAdDaily!==null&&(!validDay(lastAdDaily)||x.lastDaily===null||lastAdDaily>x.lastDaily))return null;
+ if(!Number.isSafeInteger(lastAdWinAttempt)||lastAdWinAttempt<0)return null;
+ return {lastDaily:x.lastDaily,claimed:[...x.claimed],lastAdDaily,lastAdWinAttempt};
 }
 export function dailyAvailable(c:Campaign,day:string):boolean{
  return validDay(day)&&(c.rewards.lastDaily===null||day>c.rewards.lastDaily);
@@ -58,4 +61,21 @@ export function claimAchievement(c:Campaign,id:AchievementId):Campaign{
  const a=ACHIEVEMENTS.find(x=>x.id===id);
  if(!a||c.rewards.claimed.includes(id)||achievementProgress(c,id)<a.target)return c;
  return credit(c,a.coins,a.seeds,{...c.rewards,claimed:[...c.rewards.claimed,id]});
+}
+
+export const AD_DAILY_COINS=30,AD_WIN_COINS=50;
+export function adDailyAvailable(c:Campaign,day:string):boolean{
+ return validDay(day)&&c.rewards.lastDaily===day&&(c.rewards.lastAdDaily===null||c.rewards.lastAdDaily<day);
+}
+export function adWinAvailable(c:Campaign,attempt:number):boolean{
+ return Number.isSafeInteger(attempt)&&attempt>0&&attempt===c.lastClaimed&&attempt===c.nextAttempt-1&&attempt>c.rewards.lastAdWinAttempt;
+}
+// The caller must pass the positive result of the current native show, never the availability check.
+export function claimAdDaily(c:Campaign,day:string,confirmed:boolean):Campaign{
+ if(confirmed!==true||!adDailyAvailable(c,day))return c;
+ return credit(c,AD_DAILY_COINS,0,{...c.rewards,lastAdDaily:day});
+}
+export function claimAdWin(c:Campaign,attempt:number,confirmed:boolean):Campaign{
+ if(confirmed!==true||!adWinAvailable(c,attempt))return c;
+ return credit(c,AD_WIN_COINS,0,{...c.rewards,lastAdWinAttempt:attempt});
 }
