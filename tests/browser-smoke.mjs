@@ -44,6 +44,8 @@ try{
  const hero=await page.locator('.hero').boundingBox(),logo=await page.locator('.brand-logo').boundingBox(),characters=await page.locator('.hero-characters').boundingBox(),play=await page.locator('.hero button').boundingBox();
  assert.ok(hero&&logo&&characters&&play&&logo.y+logo.height<=characters.y+2&&characters.y+characters.height<=play.y+2,'home art overlaps play button');
  await page.screenshot({path:'browser-home.png',fullPage:true});
+ const ctaAnimation=await page.locator('.hero button').evaluate(el=>getComputedStyle(el,'::after').animationName);
+ assert.equal(ctaAnimation,'ui-cta-shine','home CTA should have a subtle visual affordance');
  for(const b of await page.locator('.home-links button').all()){const box=await b.boundingBox();assert.ok(box&&box.height>=44,'home touch target below 44px: '+await b.getAttribute('data-nav'));}
  await makeVkBranding(page);
  await page.locator('[data-nav="settings"]').click();
@@ -415,6 +417,13 @@ try{
 
  assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
  await finishVkMedia();
+ // Reduced-motion users should not receive decorative looping animations.
+ const reduced=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
+ const reducedPage=await reduced.newPage();await reducedPage.goto(url);
+ await reducedPage.locator('.hero button').waitFor();
+ const reducedAnimation=await reducedPage.locator('.hero button').evaluate(el=>getComputedStyle(el,'::after').display);
+ assert.equal(reducedAnimation,'none','reduced motion preference respected');
+ await reduced.close();
  console.log('Browser smoke passed: assets, touch playthrough, saved progression, viewport overlap checks.');
 }finally{
  await browser?.close();
