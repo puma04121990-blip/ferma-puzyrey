@@ -24,3 +24,11 @@ The companion transfer archive uses the semantic filenames in the first column. 
 - Keep the full-screen concepts as visual references only. Do not use a whole screenshot as the clickable game UI. Extract separate background/foreground art layers; keep text, buttons, counters, progress, and game state live.
 - Concept-only numbers and features are not product requirements. Preserve the actual product scope: 50 levels, 3 buildings, 5 crops, 10 skins, 6 boosters, and 9 achievements.
 - After the PNGs are committed here, compare the actual UI against each reference at matched viewports before replacing provisional scene art.
+
+
+## Transfer archive validation — 2026-12-05
+
+- Archive: `ferma-ui2-originals.zip`
+- Archive SHA-256: `771fe1ea1b19f5fa0f4dc8dc501a5a86412578fcc7af694ab525896b56d36bac`
+- Validation: all ten PNGs extracted from the ZIP; each file size and SHA-256 matched the corresponding row in `MANIFEST.md`.
+- Important: this confirms the transfer package, not GitHub storage. The ten binary PNGs are still not committed in this repository.
