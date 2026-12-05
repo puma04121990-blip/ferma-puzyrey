@@ -36,11 +36,14 @@ export async function makeVkBranding(page){
 }
 export async function captureVkScreenshot(page,name,width,height){
  await page.setViewportSize({width,height});
+ await page.evaluate(()=>window.scrollTo(0,0));
  await page.waitForFunction(()=>{
   const host=document.querySelector('#game'),c=host?.querySelector('canvas');if(!host||!c)return false;
   const r=c.getBoundingClientRect(),h=host.getBoundingClientRect(),expected=Math.min(host.clientWidth,host.clientHeight*320/460);
   return expected>0&&Math.abs(r.width-expected)<=5&&r.left>=h.left-2&&r.right<=h.right+2&&r.top>=h.top-2&&r.bottom<=h.bottom+2;
  });
+ await page.waitForFunction(()=>[...document.querySelectorAll('.controls img')].every(i=>i.complete&&i.naturalWidth>0));
+ await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  const layout=await page.evaluate(()=>{
   const host=document.querySelector('#game'),canvas=host.querySelector('canvas'),h=host.getBoundingClientRect(),c=canvas.getBoundingClientRect();
   const app=document.querySelector('#app').getBoundingClientRect(),controls=document.querySelector('.controls').getBoundingClientRect();
@@ -50,9 +53,6 @@ export async function captureVkScreenshot(page,name,width,height){
  assert.ok(layout.hostBottom<=height+2&&layout.controlsBottom<=height+2,'screen clipped: '+JSON.stringify(layout));
  assert.ok(width>height?layout.canvasHeight/height>.84:layout.canvasWidth/width>.94,'undersized promotion screenshot '+JSON.stringify(layout));
  console.log('VK screenshot layout',name,JSON.stringify(layout));
- await page.evaluate(()=>window.scrollTo(0,0));
- await page.waitForFunction(()=>[...document.querySelectorAll('.controls img')].every(i=>i.complete&&i.naturalWidth>0));
- await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  const bytes=await page.screenshot({path:resolve(OUT,name),fullPage:false,animations:'disabled',scale:'css'});
  assert.equal(bytes.readUInt32BE(16),width);assert.equal(bytes.readUInt32BE(20),height);
 }
