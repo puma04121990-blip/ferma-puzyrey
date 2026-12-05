@@ -39,3 +39,24 @@ jobs:
         with:
           name: remake-v2-lock
           path: package-lock.json
+      - name: Package verified preview
+        run: |
+          cd build-v2
+          zip -qr ../ferma-puzyrey-v2-preview.zip .
+          cd ..
+          sha256sum ferma-puzyrey-v2-preview.zip > preview-sha256.txt
+          unzip -tq ferma-puzyrey-v2-preview.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remake-v2-vk-media
+          path: |
+            vk-media/
+            docs/VK_CABINET.md
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remake-v2-release-candidate
+          path: |
+            ferma-puzyrey-v2-preview.zip
+            preview-sha256.txt
+          if-no-files-found: error

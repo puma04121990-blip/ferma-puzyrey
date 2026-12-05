@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {makeVkBranding,captureVkScreenshot,finishVkMedia} from '../scripts/vk-media.mjs';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
@@ -32,6 +33,7 @@ try{
  const hero=await page.locator('.hero').boundingBox(),logo=await page.locator('.brand-logo').boundingBox(),characters=await page.locator('.hero-characters').boundingBox(),play=await page.locator('.hero button').boundingBox();
  assert.ok(hero&&logo&&characters&&play&&logo.y+logo.height<=characters.y+2&&characters.y+characters.height<=play.y+2,'home art overlaps play button');
  await page.screenshot({path:'browser-home.png',fullPage:true});
+ await makeVkBranding(page);
  await page.locator('[data-nav="settings"]').click();
  for(const id of ['terms','privacy']){await page.locator('[data-screen="settings"] [data-nav="'+id+'"]').click();assert.equal(await page.locator('[data-screen="'+id+'"]').isVisible(),true);await page.locator('[data-screen="'+id+'"] [data-legal-back]').last().click();assert.equal(await page.locator('[data-screen="settings"]').isVisible(),true);}
  assert.equal(await page.locator('#ad-daily').isVisible(),false);
@@ -216,6 +218,11 @@ try{
    await zonePage.locator('#campaign button').nth(id-1).click();
    await zonePage.waitForFunction(z=>document.querySelector('#game').dataset.field==='field_zone_'+z,zone);
    await zonePage.locator('#game canvas').waitFor();
+   if([7,21,41].includes(id)){
+    const index={7:1,21:2,41:3}[id];
+    await captureVkScreenshot(zonePage,'screenshot-portrait-'+index+'-600x1200.png',600,1200);
+    await captureVkScreenshot(zonePage,'screenshot-landscape-'+index+'-1200x600.png',1200,600);
+   }
    await zonePage.locator('.bottom-nav [data-nav="map"]').click();
  }
  await zonePage.close();
@@ -302,6 +309,7 @@ try{
  await vkContext.close();
  console.log('Mock VK: cloud reload, profile isolation, divergent snapshot protection passed.');
  assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
+ await finishVkMedia();
  console.log('Browser smoke passed: assets, touch playthrough, saved progression, viewport overlap checks.');
 }finally{
  await browser?.close();
