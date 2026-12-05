@@ -69,3 +69,5 @@ D43: карта кампании и ферма — первый визуальн
 D43.1: все основные сценарии игры прошли до viewport touch-target проверки; требование 44px сохранено и соблюдается в игровом нижнем меню.
 
 D44: дальнейшая визуальная проработка урожая, коллекции, магазина, достижений и экрана победы. Игровые механики не расширялись; проверка touch targets остаётся обязательной.
+
+D45 VERIFIED: first complete visual pass for home, navigation, campaign map, farm, gameplay, harvest/collection/shop/rewards and victory is deployed to VK DEV, CI/browser E2E green. Remaining: compare each screen pixel-by-pixel against the original approved generation images once source files are imported; deepen the art assets and effects; verify in the actual VK app/browser at the user's display scale. Production remains untouched.
