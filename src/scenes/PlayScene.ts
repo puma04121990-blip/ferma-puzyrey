@@ -45,7 +45,9 @@ export class PlayScene extends Phaser.Scene{
       if(this.hub.current()!=='game')return;
       const host=document.querySelector<HTMLElement>('#game')!;
       if(!host.clientWidth||!host.clientHeight)return;
-      this.scale.refresh();this.scale.updateBounds();
+      this.pointerId=null;
+      this.scale.setParentSize(host.clientWidth,host.clientHeight);
+      this.scale.updateBounds();
       this.drawBoard();
     });
   };

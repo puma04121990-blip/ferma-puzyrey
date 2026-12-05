@@ -138,18 +138,29 @@ try{
  assert.equal(await page.locator('[data-achievement="first_win"]').isDisabled(),true);
  await page.locator('.bottom-nav [data-nav="home"]').click();await page.locator('.hero button').click();
  console.log('Rewards passed: daily claim, achievement claim, duplicate prevention and reload.');
- for(const [width,height] of [[320,568],[360,640],[430,932],[844,390],[1280,720]]){
+ for(const [width,height] of [[320,568],[360,640],[430,932],[844,390],[1280,720],[390,844]]){
   await page.setViewportSize({width,height});
-  await page.waitForFunction(()=>{const h=document.querySelector('#game').getBoundingClientRect(),c=document.querySelector('#game canvas').getBoundingClientRect();return c.width>0&&c.height>0&&c.width<=h.width+2&&c.height<=h.height+2&&Math.abs(c.width/c.height-320/460)<.025;});
+  await page.waitForFunction(()=>{const host=document.querySelector('#game'),h=host.getBoundingClientRect(),c=document.querySelector('#game canvas').getBoundingClientRect();const expected=Math.min(host.clientWidth,host.clientHeight*320/460);return expected>0&&Math.abs(c.width-expected)<=5&&Math.abs(c.width/c.height-320/460)<.025&&c.left>=h.left-2&&c.right<=h.right+2&&c.top>=h.top-2&&c.bottom<=h.bottom+2;});
   const layout=await page.evaluate(()=>({w:innerWidth,scrollW:document.documentElement.scrollWidth,game:document.querySelector('#game').getBoundingClientRect().toJSON(),canvas:document.querySelector('#game canvas').getBoundingClientRect().toJSON(),controls:document.querySelector('.controls').getBoundingClientRect().toJSON(),buttons:[...document.querySelectorAll('.controls button,.bottom-nav button')].filter(e=>e.getClientRects().length).map(e=>({id:e.id||e.dataset.nav,...e.getBoundingClientRect().toJSON()}))}));
   assert.ok(layout.scrollW<=layout.w+1,'horizontal overflow '+width);
   assert.ok(layout.game.bottom<=layout.controls.top+1||layout.game.right<=layout.controls.left+1,'overlapping game and controls '+width);
   assert.ok(Math.abs(layout.canvas.width/layout.canvas.height-320/460)<.025,'canvas aspect '+width);
   assert.ok(layout.canvas.left>=layout.game.left-3&&layout.canvas.top>=layout.game.top-3&&layout.canvas.right<=layout.game.right+3&&layout.canvas.bottom<=layout.game.bottom+3,'canvas clipped '+width);
-  assert.ok(layout.canvas.width>={320:235,360:280,430:400,844:210,1280:400}[width],'canvas too small '+width+' '+layout.canvas.width);
+  assert.ok(layout.canvas.width>={320:235,360:280,430:400,844:210,1280:400,390:370}[width],'canvas too small '+width+' '+layout.canvas.width);
   for(const b of layout.buttons){assert.ok(b.width>=44-1&&b.height>=44-1,'small touch target '+b.id+' '+width+' '+b.width+'x'+b.height);}
   console.log('Viewport',width,height,'field',Math.round(layout.game.width),Math.round(layout.game.height),'actual canvas',Math.round(layout.canvas.width),Math.round(layout.canvas.height));
   await page.screenshot({path:'browser-game-'+width+'x'+height+'.png',fullPage:true});
+  if(width===844){
+   await page.locator('#retry').click();
+   await canvas.scrollIntoViewIfNeeded();
+   const shots=Number((await page.locator('#stats').innerText()).match(/Выстрелы: (\d+)/)[1]);
+   const b=await canvas.boundingBox();assert.ok(b);
+   await page.touchscreen.tap(b.x+b.width*.5,b.y+b.height*40/460);
+   await page.waitForFunction(n=>document.querySelector('#stats').textContent.includes('Выстрелы: '+n+' ·'),shots-1);
+   await page.waitForFunction(()=>!document.querySelector('#retry').disabled);
+   await page.locator('#retry').click();
+   console.log('Landscape touch shot passed.');
+  }
  }
  // Verify the live renderer can switch all five backgrounds and render a frozen board.
  const zonePage=await context.newPage();
