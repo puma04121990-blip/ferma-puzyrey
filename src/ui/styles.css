@@ -157,3 +157,12 @@ h2{font-size:1.15rem;margin:5px 0;color:#75421e}h3{font-size:.92rem;margin:0}sec
 #crop-card [data-growth=growing] .growth-produce{opacity:.85}
 #crop-card [data-growth=ripe] .growth-produce{width:76px;height:76px}
 @media(prefers-reduced-motion:no-preference){#level-result[data-outcome=won]{animation:result-in .28s ease-out}@keyframes result-in{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:none}}}
+
+/* D33: isolate the garden composition from clickable card controls. */
+#crop-card .crop-growth{display:block;position:relative;overflow:hidden;flex:none;min-height:150px;max-height:150px;isolation:isolate;pointer-events:none}
+#crop-card .crop-growth .growth-garden{position:absolute;inset:0;width:100%;height:100%;max-height:150px;min-height:0;object-fit:contain;pointer-events:none}
+#crop-card .crop-growth .growth-produce{pointer-events:none}
+#crop-card article>button{position:relative;z-index:1}
+.home-links [data-nav=settings]{grid-column:1/-1;min-height:44px}
+.audio-settings{display:grid;gap:12px;background:linear-gradient(#fff7df,#f0d398);border:2px solid #ac723b;border-radius:12px;padding:14px}
+.audio-settings label{display:flex;justify-content:space-between;font-size:.9rem}.audio-settings input{width:100%;min-height:44px;accent-color:#478d32}.audio-settings p{font-size:.8rem;margin:0}

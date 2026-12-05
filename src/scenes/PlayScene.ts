@@ -16,6 +16,7 @@ import {lessonFor} from '../ui/tutorial.ts';
 import {FarmHub} from '../ui/FarmHub.ts';
 import type {Screen} from '../ui/FarmHub.ts';
 import type {Campaign} from '../meta/campaign.ts';
+import {GameAudio} from '../services/GameAudio.ts';
 import {CampaignStore} from '../services/campaignStore.ts';
 const TYPES:MatchType[]=['red','green','yellow','purple','orange'];
 const NAMES:Record<MatchType,string>={red:'Красный',green:'Зелёный',yellow:'Жёлтый',purple:'Фиолетовый',orange:'Оранжевый'};
@@ -28,6 +29,7 @@ export class PlayScene extends Phaser.Scene{
   private travel=0;
   private paused=false;
   private targetMode:TargetBooster|null=null;
+  private audio=new GameAudio();
   private store=new CampaignStore();
   private campaign=this.store.load();
   private attempt=0;
@@ -91,10 +93,18 @@ export class PlayScene extends Phaser.Scene{
     });
 
     this.graphics=this.add.graphics().setDepth(2);
-    this.hub=new FarmHub(()=>this.campaign,(c:Campaign)=>{if(c!==this.campaign){this.campaign=c;this.state={...this.state,boosters:{...c.inventory}};this.storageOK=this.store.save(c);this.refresh();}},(screen:Screen)=>{
+    this.hub=new FarmHub(()=>this.campaign,(c:Campaign)=>{if(c!==this.campaign){this.audio.play('reward');this.campaign=c;this.state={...this.state,boosters:{...c.inventory}};this.storageOK=this.store.save(c);this.refresh();}},(screen:Screen)=>{
       this.pointerId=null;
       if(screen!=='game'){this.clearEffects();this.targetMode=null;this.state=arm(this.state,null);}
       if(screen==='game')this.syncField();
+    });
+    const sliders=(['music','effects'] as const).map(channel=>{
+      const input=document.querySelector<HTMLInputElement>('#audio-'+channel)!;
+      const output=document.querySelector<HTMLOutputElement>('#audio-'+channel+'-value')!;
+      input.value=String(Math.round(this.audio.current()[channel]*100));output.value=input.value+'%';
+      const handler=()=>{this.audio.set(channel,Number(input.value)/100);output.value=input.value+'%';if(channel==='effects')this.audio.play('pop');};
+      input.addEventListener('change',handler);input.addEventListener('input',handler);
+      return {input,handler};
     });
     this.layoutObserver=new ResizeObserver(this.syncField);
     this.layoutObserver.observe(document.querySelector<HTMLElement>('#game')!);
@@ -116,7 +126,7 @@ export class PlayScene extends Phaser.Scene{
       this.pointerId=null;this.refresh();
     };
     const toolHandlers=tools.map(({id,button})=>{const handler=()=>toggle(id);button.addEventListener('click',handler);return {button,handler};});
-    const onSwap=()=>{if(!this.paused){this.state=swap(this.state);this.refresh();}};
+    const onSwap=()=>{if(!this.paused){const next=swap(this.state);if(next!==this.state)this.audio.play('swap');this.state=next;this.refresh();}};
     const onRetry=()=>this.resetLevel();
     const onNext=()=>{if(this.state.phase==='won'&&this.levelIndex<LEVELS.length-1){this.levelIndex++;this.resetLevel();}};
     const onPause=()=>{if(this.state.phase==='won'||this.state.phase==='lost')return;this.paused=!this.paused;this.pointerId=null;this.refresh();};
@@ -154,6 +164,7 @@ export class PlayScene extends Phaser.Scene{
     window.addEventListener('blur',cancel);window.addEventListener('keydown',onKey);
     this.game.canvas.addEventListener('touchcancel',cancel);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{
+      this.audio.dispose();for(const {input,handler} of sliders){input.removeEventListener('input',handler);input.removeEventListener('change',handler);}
       this.clearEffects();this.layoutObserver?.disconnect();cancelAnimationFrame(this.layoutFrame);
       window.removeEventListener('resize',this.syncField);window.removeEventListener('orientationchange',this.syncField);
       for(const b of navButtons)b.removeEventListener('click',onNav);
@@ -175,6 +186,7 @@ export class PlayScene extends Phaser.Scene{
       this.campaign=c;this.storageOK=this.store.save(c);
     }
     const previous=this.state;this.state=next;
+    if(next.phase==='flying'&&previous.phase!=='flying')this.audio.play('shot');
     if(next.grid!==previous.grid)this.animateTransition(previous,next);
   }
   private clearEffects(){
@@ -183,6 +195,13 @@ export class PlayScene extends Phaser.Scene{
   }
   private animateTransition(before:State,after:State){
     const events=visualEvents(before.grid,after.grid,after.lastFallenKeys);
+    if(after.phase==='won'&&before.phase!=='won')this.audio.play('win');
+    else if(after.phase==='lost'&&before.phase!=='lost')this.audio.play('lost');
+    else if(events.some(e=>e.kind==='thaw'))this.audio.play('ice');
+    else if(events.some(e=>e.kind==='fall'))this.audio.play('fall');
+    else if(events.some(e=>e.kind==='damage'))this.audio.play('damage');
+    else if(events.some(e=>e.kind==='pop'))this.audio.play('pop');
+    else this.audio.play('hit');
     if(!events.length)return;
     const host=document.querySelector<HTMLElement>('#game')!;
     host.dataset.lastEffects=events.map(e=>e.kind).join(',');

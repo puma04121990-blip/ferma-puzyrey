@@ -32,6 +32,15 @@ try{
  const hero=await page.locator('.hero').boundingBox(),logo=await page.locator('.brand-logo').boundingBox(),characters=await page.locator('.hero-characters').boundingBox(),play=await page.locator('.hero button').boundingBox();
  assert.ok(hero&&logo&&characters&&play&&logo.y+logo.height<=characters.y+2&&characters.y+characters.height<=play.y+2,'home art overlaps play button');
  await page.screenshot({path:'browser-home.png',fullPage:true});
+ await page.locator('[data-nav="settings"]').click();
+ const music=page.locator('#audio-music'),effects=page.locator('#audio-effects');
+ await music.fill('0');await effects.fill('0');
+ assert.equal(await music.inputValue(),'0');assert.equal(await effects.inputValue(),'0');
+ await page.reload();await page.locator('[data-nav="settings"]').click();
+ assert.equal(await music.inputValue(),'0');assert.equal(await effects.inputValue(),'0');
+ await music.fill('22');await effects.fill('55');
+ await page.locator('[data-screen="settings"] [data-nav="home"]').click();
+ console.log('Audio settings persisted across reload.');
  await page.locator('[data-nav="help"]').click();
  assert.match(await page.locator('[data-screen="help"]').innerText(),/Сорняки/);
  await page.locator('[data-screen="help"] [data-nav="home"]').click();
@@ -100,6 +109,8 @@ try{
  assert.match(await page.locator('#crop-card').innerText(),/2 из 2/);
  assert.equal(await page.locator('[data-crop="corn"]').getAttribute('data-growth'),'ripe');
  await page.screenshot({path:'browser-harvest.png',fullPage:true});
+ const growth=await page.locator('[data-crop="corn"] .crop-growth').boundingBox(),harvestButton=await page.getByRole('button',{name:'Собрать урожай',exact:true}).boundingBox();
+ assert.ok(growth&&harvestButton&&growth.y+growth.height<=harvestButton.y+1,'growth overlaps harvest control');
  await page.getByRole('button',{name:'Собрать урожай',exact:true}).click();
  await page.getByRole('button',{name:'Открыть коллекцию',exact:true}).click();
  await page.locator('[data-skin="corn"]').getByRole('button',{name:'Выбрать',exact:true}).click();

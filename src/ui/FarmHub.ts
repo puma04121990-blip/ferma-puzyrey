@@ -7,7 +7,7 @@ import {BOOSTERS,BOOSTER_CATALOG,MAX_STOCK} from '../meta/inventory.ts';
 import {upgrade,plant,harvest,selectSkin,totalStars,buyBooster} from '../meta/campaign.ts';
 import {ACHIEVEMENTS,DAILY_REWARD,localDay,dailyAvailable,claimDaily,claimAchievement,achievementProgress} from '../meta/rewards.ts';
 import type {Campaign} from '../meta/campaign.ts';
-export type Screen='home'|'map'|'game'|'farm'|'crops'|'collection'|'shop'|'rewards'|'help';
+export type Screen='home'|'map'|'game'|'farm'|'crops'|'collection'|'shop'|'rewards'|'help'|'settings';
 export class FarmHub {
  private screen:Screen='home';
  constructor(private read:()=>Campaign,private update:(c:Campaign)=>void,private onScreen:(s:Screen)=>void){}
