@@ -23,7 +23,7 @@ try{
  page.on('pageerror',e=>errors.push(String(e)));
  page.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('/favicon.ico'))failed.push(r.url());});
  const url='http://127.0.0.1:'+server.address().port+'/';
- const leaveGame=async()=>{
+ const leaveGameIfNeeded=async()=>{
   // The initial HTML advertises "game" until Phaser has mounted. A nav
   // button can briefly have a layout box during that transition, then vanish
   // when FarmHub selects home. Wait for the actual canvas or the settled home.
@@ -103,7 +103,9 @@ try{
  await page.reload();await page.locator('.hero button').click();await page.waitForFunction(()=>!document.querySelector('#swap').disabled);
  assert.match(await page.locator('#level').innerText(),/Уровень 2/);
  assert.match(await page.locator('#wallet').textContent(),/Монеты 100 · Звёзды 3 · Семена 10/);
- await leaveGame();await page.locator(':is(.bottom-nav,.home-links) [data-nav="farm"]:visible').click();
+ await leaveGameIfNeeded();
+  assert.equal(await page.locator('#app').getAttribute('data-active-screen'),'home','reload should settle on home before opening farm');
+  await page.locator(':is(.bottom-nav,.home-links) [data-nav="farm"]:visible').click();
  assert.equal(await page.locator('#farm-cards .building-card').count(),3);
  assert.ok(await page.locator('#farm-cards').evaluate(el=>el.classList.contains('farm-landscape')),'farm uses integrated landscape');
  assert.match(await page.locator('[data-building="garden"] .building-art').getAttribute('src'),/garden_1\.webp$/);
@@ -113,7 +115,9 @@ try{
  await page.locator('[data-building="garden"] .building-art').evaluate(async img=>{await img.decode();if(img.naturalWidth!==320)throw Error('building image size');});
  await page.screenshot({path:'browser-farm.png',fullPage:true});
  assert.match(await page.locator('#farm-cards article').first().innerText(),/2\/3/);
- await leaveGame();await page.locator(':is(.bottom-nav,.home-links) [data-nav="crops"]:visible').click();
+ await leaveGameIfNeeded();
+  assert.equal(await page.locator('#app').getAttribute('data-active-screen'),'farm','leaving game must preserve an already-open farm screen');
+  await page.locator(':is(.bottom-nav,.home-links) [data-nav="crops"]:visible').click();
  await page.locator('#crop-card article').first().getByRole('button',{name:'Посадить',exact:true}).click();
  assert.match(await page.locator('#crop-card').innerText(),/0 из 2/);
  assert.equal(await page.locator('[data-crop="corn"]').getAttribute('data-growth'),'planted');
@@ -135,7 +139,7 @@ try{
  await completeLevel([160,0,208,40],10);
  await page.locator('#next').click();
  await completeLevel([0,216,184,32],10);
- await leaveGame();await page.locator(':is(.bottom-nav,.home-links) [data-nav="crops"]:visible').click();
+ await leaveGameIfNeeded();await page.locator(':is(.bottom-nav,.home-links) [data-nav="crops"]:visible').click();
  assert.match(await page.locator('#crop-card').innerText(),/2 из 2/);
  assert.match(await page.locator('#crop-card').evaluate(el=>getComputedStyle(el).backgroundImage),/harvest-garden\.svg/);
  assert.equal(await page.locator('[data-crop="corn"]').getAttribute('data-growth'),'ripe');
@@ -147,7 +151,7 @@ try{
  await page.locator('[data-skin="corn"]').getByRole('button',{name:'Выбрать',exact:true}).click();
  assert.match(await page.locator('[data-skin="corn"]').innerText(),/Используется/);
  await page.reload();
- await leaveGame();await page.locator(':is(.bottom-nav,.home-links) [data-nav="collection"]:visible').click();
+ await leaveGameIfNeeded();await page.locator(':is(.bottom-nav,.home-links) [data-nav="collection"]:visible').click();
  assert.match(await page.locator('[data-skin="corn"]').innerText(),/Используется/);
  assert.match(await page.locator('#wallet').textContent(),/Монеты 240 · Звёзды 9 · Семена 20/);
  assert.match(await page.locator('#skin-cards').evaluate(el=>getComputedStyle(el).backgroundImage),/collection-album\.svg/);
@@ -158,7 +162,7 @@ try{
  await page.locator('#game canvas').waitFor();
  await page.screenshot({path:'browser-mobile.png',fullPage:true});
  console.log('Full farm loop passed: two wins, harvest, cosmetic selection, reload.');
- await leaveGame();await page.locator(':is(.bottom-nav,.home-links) [data-nav="shop"]:visible').click();
+ await leaveGameIfNeeded();await page.locator(':is(.bottom-nav,.home-links) [data-nav="shop"]:visible').click();
  assert.match(await page.locator('#shop-cards').evaluate(el=>getComputedStyle(el).backgroundImage),/shop-market\.svg/);
  await page.screenshot({path:'browser-shop.png',fullPage:true});
  await page.locator('[data-buy="shovel"]').click();
@@ -177,7 +181,7 @@ try{
  await page.reload();await page.locator('.hero button').click();
  assert.match(await page.locator('#shovel').innerText(),/· 1/);
  console.log('Shop loop passed: buy, spend, retry, reload.');
- await leaveGame();await page.locator(':is(.bottom-nav,.home-links) [data-nav="shop"]:visible').click();
+ await leaveGameIfNeeded();await page.locator(':is(.bottom-nav,.home-links) [data-nav="shop"]:visible').click();
  await page.locator('[data-buy="tractor"]').click();
  assert.match(await page.locator('#wallet').textContent(),/Монеты 125/);
  await page.locator('.bottom-nav [data-nav="home"]').click();await page.locator('.hero button').click();
