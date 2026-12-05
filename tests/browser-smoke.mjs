@@ -356,7 +356,9 @@ try{
  await desktopPage.screenshot({path:'browser-desktop-farm.png',fullPage:true});
  await desktopPage.locator(':is(.bottom-nav,.home-links) [data-nav="map"]:visible').click();
  const mapColumns=await desktopPage.locator('#campaign').evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(' ').filter(Boolean).length);
- assert.equal(mapColumns,2,'desktop campaign should use two columns');
+ assert.equal(mapColumns,1,'desktop campaign should keep one connected vertical map');
+  assert.equal(await desktopPage.locator('#campaign .zone-card').count(),5);
+  assert.equal(await desktopPage.locator('#campaign .level-node').count(),50);
  await desktopPage.screenshot({path:'browser-desktop-map.png',fullPage:true});
  await desktopPage.setViewportSize({width:1920,height:1080});
  await desktopPage.waitForFunction(()=>document.querySelector('#app').getBoundingClientRect().width>=1200);

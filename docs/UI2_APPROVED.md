@@ -14,3 +14,6 @@
 ## Этапы
 D42: первый кодовый проход главной, навигации, кошелька, общих элементов и короткого игрового окна, отдельная premium.css и 10 оригинальных SVG иконок. Не считать финальной визуальной приёмкой. E2E обязан дождаться инициализации Phaser/FarmHub после reload до проверки видимости навигации.
 Далее: подготовка отдельных растровых UI-ассетов и фоновых сцен; интерактивная карта 5 зон/50 узлов; ферма 3 постройки; игровой HUD/эффекты и результаты; урожай/коллекция/магазин/достижения; реальная визуальная приёмка на ПК и телефонах. Скриншоты сравнивать именно с этими оригиналами, отмечать различия. Продолжать в remake-v2, DEV автоматически только после CI, main/legacy/Production не менять.
+
+### D44 map acceptance
+The campaign is one connected vertical route at every viewport. Five distinct landscape zones contain 10 live level nodes each. The map is a single-column stack with a winding road; the desktop two-column card layout from the previous UI is obsolete.
