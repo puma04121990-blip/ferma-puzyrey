@@ -207,3 +207,59 @@ footer button{font-size:.7rem;padding:4px 8px}
  #app[data-active-screen=game] .controls>button{min-height:48px;font-size:.85rem}
  #app[data-active-screen=game] #status{font-size:.85rem}
 }
+
+
+/* D41: responsive tablet/desktop layouts for every non-game screen.
+   Keep the portrait-first 520px shell on phones; widen content on larger viewports. */
+@media (min-width:720px) and (max-width:899px){
+ #app{width:min(calc(100% - 32px),820px)}
+ #app[data-active-screen=home] .home-panel{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);gap:12px;align-items:stretch}
+ #app[data-active-screen=home] .home-panel .hero{min-height:360px;padding:14px}
+ #app[data-active-screen=home] .hero-characters{width:min(90%,260px);height:clamp(140px,25dvh,210px)}
+ #app[data-active-screen=farm] #farm-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ #app[data-active-screen=shop] #shop-cards,
+ #app[data-active-screen=rewards] #achievement-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ #app[data-active-screen=collection] #skin-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ #app[data-active-screen=crops] #crop-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ #app[data-active-screen=map] #campaign{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+}
+
+@media (min-width:900px){
+ #app{width:min(calc(100% - 48px),1180px)}
+ #app[data-active-screen=game]{width:min(calc(100% - 48px),1120px)}
+ #app[data-active-screen=home] .home-panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(360px,.9fr);gap:16px;align-items:stretch}
+ #app[data-active-screen=home] .home-panel .hero{min-height:clamp(420px,58dvh,620px);padding:22px;gap:12px}
+ #app[data-active-screen=home] .hero-title h2{width:min(82%,420px)}
+ #app[data-active-screen=home] .brand-logo{max-height:230px}
+ #app[data-active-screen=home] .hero-characters{width:min(90%,420px);height:clamp(180px,30dvh,300px)}
+ #app[data-active-screen=home] .home-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:0;align-content:center}
+ #app[data-active-screen=home] .home-links button[data-nav]{min-height:82px;padding:9px;gap:9px;font-size:.95rem}
+ #app[data-active-screen=home] .home-links button[data-nav] img{width:60px;height:60px}
+ #app[data-active-screen=farm] #farm-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+ #app[data-active-screen=farm] #farm-cards .building-card{padding:14px;gap:10px}
+ #app[data-active-screen=farm] #farm-cards .building-art{width:min(100%,300px)}
+ #app[data-active-screen=farm] #farm-cards .building-card p{font-size:.9rem}
+ #app[data-active-screen=farm] #farm-cards .building-stages span{width:30px;height:30px}
+ #app[data-active-screen=shop] #shop-cards,
+ #app[data-active-screen=rewards] #achievement-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+ #app[data-active-screen=shop] #shop-cards .farm-card img{width:min(100%,220px);height:150px;object-fit:contain}
+ #app[data-active-screen=collection] #skin-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+ #app[data-active-screen=collection] #skin-cards .farm-card img{width:min(100%,180px);height:140px;object-fit:contain}
+ #app[data-active-screen=crops] #crop-card{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+ #app[data-active-screen=map] #campaign{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+ #app[data-active-screen=help],
+ #app[data-active-screen=settings],
+ #app[data-active-screen=terms],
+ #app[data-active-screen=privacy]{width:min(calc(100% - 48px),900px)}
+ #app[data-active-screen=help] .help-panel,
+ #app[data-active-screen=settings] .audio-settings{padding:20px}
+}
+
+@media (min-width:1500px){
+ #app:not([data-active-screen=game]){width:min(calc(100% - 64px),1280px)}
+ #app[data-active-screen=game]{width:min(calc(100% - 64px),1120px)}
+ #app[data-active-screen=home] .home-panel{grid-template-columns:minmax(0,1.15fr) minmax(420px,.85fr);gap:20px}
+ #app[data-active-screen=home] .home-links{gap:14px}
+ #app[data-active-screen=farm] #farm-cards{gap:20px}
+ #app[data-active-screen=farm] #farm-cards .building-art{max-width:340px}
+}

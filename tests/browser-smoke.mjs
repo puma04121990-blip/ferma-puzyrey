@@ -308,6 +308,58 @@ try{
  assert.equal(await vkPage.evaluate(()=>localStorage.getItem('bubblefarm_v2_campaign')),null);
  await vkContext.close();
  console.log('Mock VK: cloud reload, profile isolation, divergent snapshot protection passed.');
+
+ // Desktop responsive layouts: verify home, farm, map and gameplay use the monitor.
+ const desktopContext=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1});
+ const desktopPage=await desktopContext.newPage(),desktopErrors=[],desktopFailed=[];
+ desktopPage.on('pageerror',e=>desktopErrors.push(String(e)));
+ desktopPage.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('/favicon.ico'))desktopFailed.push(r.url());});
+ await desktopPage.goto(url);
+ await desktopPage.locator('.brand-logo').waitFor();
+ const homeLayout=await desktopPage.evaluate(()=>{
+  const app=document.querySelector('#app'),home=document.querySelector('.home-panel'),links=document.querySelector('.home-links');
+  return {appWidth:app.getBoundingClientRect().width,homeDisplay:getComputedStyle(home).display,homeColumns:getComputedStyle(home).gridTemplateColumns.trim().split(' ').filter(Boolean).length,menuColumns:getComputedStyle(links).gridTemplateColumns.trim().split(' ').filter(Boolean).length,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth};
+ });
+ assert.ok(homeLayout.appWidth>=1100&&homeLayout.appWidth<=homeLayout.viewport-40,'desktop home shell width '+homeLayout.appWidth);
+ assert.equal(homeLayout.homeDisplay,'grid','desktop home should use a two-panel layout');
+ assert.equal(homeLayout.homeColumns,2,'desktop home should have hero and menu columns');
+ assert.equal(homeLayout.menuColumns,2,'desktop home menu should use two columns');
+ assert.ok(homeLayout.scrollWidth<=homeLayout.viewport+1,'desktop home horizontal overflow');
+ await desktopPage.screenshot({path:'browser-desktop-home.png',fullPage:true});
+ await desktopPage.locator('.home-links [data-nav="farm"]').click();
+ const farmLayout=await desktopPage.evaluate(()=>{
+  const app=document.querySelector('#app'),grid=document.querySelector('#farm-cards');
+  return {appWidth:app.getBoundingClientRect().width,columns:getComputedStyle(grid).gridTemplateColumns.trim().split(' ').filter(Boolean).length,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth};
+ });
+ assert.ok(farmLayout.appWidth>=1100,'desktop farm shell should be wide');
+ assert.equal(farmLayout.columns,3,'desktop farm should show three building cards in one row');
+ assert.ok(farmLayout.scrollWidth<=farmLayout.viewport+1,'desktop farm horizontal overflow');
+ await desktopPage.screenshot({path:'browser-desktop-farm.png',fullPage:true});
+ await desktopPage.locator('.bottom-nav [data-nav="map"]').click();
+ const mapColumns=await desktopPage.locator('#campaign').evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(' ').filter(Boolean).length);
+ assert.equal(mapColumns,2,'desktop campaign should use two columns');
+ await desktopPage.screenshot({path:'browser-desktop-map.png',fullPage:true});
+ await desktopPage.setViewportSize({width:1920,height:1080});
+ await desktopPage.waitForFunction(()=>document.querySelector('#app').getBoundingClientRect().width>=1200);
+ const largeLayout=await desktopPage.evaluate(()=>({appWidth:document.querySelector('#app').getBoundingClientRect().width,viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth}));
+ assert.ok(largeLayout.appWidth>=1200&&largeLayout.appWidth<=1280,'large monitor shell width '+largeLayout.appWidth);
+ assert.ok(largeLayout.scrollWidth<=largeLayout.viewport+1,'large monitor horizontal overflow');
+ await desktopPage.locator('.bottom-nav [data-nav="home"]').click();
+ await desktopPage.locator('.hero button').click();
+ await desktopPage.waitForFunction(()=>{const c=document.querySelector('#game canvas');return c&&c.getBoundingClientRect().width>400;});
+ const desktopGame=await desktopPage.evaluate(()=>{
+  const app=document.querySelector('#app').getBoundingClientRect(),canvas=document.querySelector('#game canvas').getBoundingClientRect(),controls=document.querySelector('.controls').getBoundingClientRect();
+  return {appWidth:app.width,canvasWidth:canvas.width,canvasRight:canvas.right,controlsLeft:controls.left,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth};
+ });
+ assert.ok(desktopGame.appWidth>=1000,'desktop gameplay shell should be wide');
+ assert.ok(desktopGame.canvasWidth>=400,'desktop gameplay canvas should be readable');
+ assert.ok(desktopGame.controlsLeft>=desktopGame.canvasRight-2,'desktop controls should sit beside, not over, the field');
+ assert.ok(desktopGame.scrollWidth<=desktopGame.viewport+1,'desktop gameplay horizontal overflow');
+ await desktopPage.screenshot({path:'browser-desktop-game.png',fullPage:true});
+ assert.deepEqual(desktopErrors,[]);assert.deepEqual(desktopFailed,[]);
+ await desktopContext.close();
+ console.log('Desktop responsive layout passed: home, farm, map, 1440px and 1920px gameplay.');
+
  assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
  await finishVkMedia();
  console.log('Browser smoke passed: assets, touch playthrough, saved progression, viewport overlap checks.');
