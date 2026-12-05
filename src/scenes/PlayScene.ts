@@ -282,7 +282,12 @@ export class PlayScene extends Phaser.Scene{
   }
   private sprite(x:number,y:number,texture:string,r:number,depth=1){
     let s=this.sprites[this.used];if(!s){s=this.add.image(x,y,texture).setDepth(1);this.sprites.push(s);}
-    this.used++;s.setTexture(texture).setPosition(x,y).setDisplaySize(r*2,r*2).setDepth(depth).setVisible(true);
+    this.used++;
+    if(s.texture.key!==texture)s.setTexture(texture);
+    if(s.x!==x||s.y!==y)s.setPosition(x,y);
+    if(s.displayWidth!==r*2||s.displayHeight!==r*2)s.setDisplaySize(r*2,r*2);
+    if(s.depth!==depth)s.setDepth(depth);
+    if(!s.visible)s.setVisible(true);
   }
   private bubble(x:number,y:number,type:MatchType,r=R-1){this.sprite(x,y,skinTexture(this.campaign.farm,type),r);}
   private projectile(x:number,y:number,type:MatchType,special:string|null){
@@ -303,7 +308,7 @@ export class PlayScene extends Phaser.Scene{
     if(s.current&&s.phase!=='flying'){this.projectile(p.x,p.y,s.current,s.armed);if(s.armed)g.lineStyle(4,s.armed==='bomb'?0xffa329:0xd9a5ff,1).strokeCircle(p.x,p.y,R+3);}
     if(s.next)this.bubble(p.x+62,p.y+5,s.next,15);
     if(s.flight){const pos=pointAt(s.flight.trace,this.travel);this.projectile(pos.x,pos.y,s.flight.type,s.flight.special);if(s.flight.special)g.lineStyle(4,s.flight.special==='bomb'?0xffa329:0xd9a5ff,1).strokeCircle(pos.x,pos.y,R+3);}
-    for(let i=this.used;i<this.sprites.length;i++)this.sprites[i].setVisible(false);
+    for(let i=this.used;i<this.sprites.length;i++)if(this.sprites[i].visible)this.sprites[i].setVisible(false);
     if(this.paused)g.fillStyle(0x000000,.4).fillRect(0,0,320,460);
   }
   private refresh(){

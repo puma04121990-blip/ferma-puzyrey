@@ -50,6 +50,9 @@ try{
  await page.waitForFunction(()=>!document.querySelector('#swap').disabled);
  for(const color of ['red','green','yellow','orange','purple']){const url='/assets/bubble_'+color+'.webp';assert.ok(await page.evaluate(async path=>{const r=await fetch('.'+path);if(!r.ok)return false;const b=await createImageBitmap(await r.blob());const ok=b.width===256&&b.height===256;b.close();return ok;},url),'WebP '+color);}
  const canvas=page.locator('#game canvas');
+ const unchangedCard=await page.locator('#farm-cards article').first().elementHandle();
+ await page.locator('#swap').click();await page.locator('#swap').click();
+ assert.ok(await unchangedCard.evaluate(el=>el.isConnected),'unchanged campaign recreated hidden farm cards');
  await canvas.waitFor();
  assert.match(await page.locator('#status').innerText(),/Три одинаковых/);
  assert.equal(await page.locator('.bottom-nav [data-nav="shop"]').isVisible(),false);

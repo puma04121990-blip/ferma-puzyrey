@@ -20,7 +20,7 @@ export function decode(raw:string|null):Campaign|null{
    const r=v as Result;if(!integer(r.stars,1)||r.stars>3||!integer(r.score))return null;
    best[id]={stars:r.stars,score:r.score};
   }
-  const farm=parseFarm(x.farm),inventory=parseInventory(x.inventory);const rewards=parseRewards(x.rewards);if(!farm||!inventory||!rewards||rewards.lastAdWinAttempt>x.lastClaimed||rewards.lastFirstWinAttempt>x.lastClaimed||farm.crop?.wins.some(id=>!best[String(id)]))return null;
+  const farm=parseFarm(x.farm),inventory=parseInventory(x.inventory);const rewards=parseRewards(x.rewards);if(!farm||!inventory||!rewards||rewards.lastAdWinAttempt>x.lastClaimed||rewards.lastFirstWinAttempt>x.lastClaimed)return null;
   return {schemaVersion:1,revision:x.revision,nextAttempt:x.nextAttempt,lastClaimed:x.lastClaimed,best,coins:x.coins,seeds:x.seeds,farm,inventory,rewards};
  }catch{return null;}
 }

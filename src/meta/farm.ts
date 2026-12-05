@@ -34,7 +34,7 @@ export function parseFarm(value:unknown):FarmData|null{
   for(const [type,id] of Object.entries(x.selected)){if(!CROPS.includes(id)||!x.owned.includes(id)||CROP_CATALOG[id].type!==type)return null;}
   owned=[...x.owned];selected={...x.selected};
  }
- if(x.crop!==null&&(!x.crop||!CROPS.includes(x.crop.id)||!Array.isArray(x.crop.wins)||x.crop.wins.length>CROP_CATALOG[x.crop.id].wins||new Set(x.crop.wins).size!==x.crop.wins.length||!x.crop.wins.every(n=>Number.isSafeInteger(n)&&n>0)||owned.includes(x.crop.id)))return null;
+ if(x.crop!==null&&(!x.crop||!CROPS.includes(x.crop.id)||!Array.isArray(x.crop.wins)||x.crop.wins.length>CROP_CATALOG[x.crop.id].wins||new Set(x.crop.wins).size!==x.crop.wins.length||!x.crop.wins.every(n=>Number.isSafeInteger(n)&&n>0&&n<=50)||owned.includes(x.crop.id)))return null;
  return {buildings:{garden:x.buildings.garden,barn:x.buildings.barn,mill:x.buildings.mill},crop:x.crop?{id:x.crop.id,wins:[...x.crop.wins]}:null,owned,selected};
 }
 export function skinTexture(f:FarmData,type:MatchType):string{

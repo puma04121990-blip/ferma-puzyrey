@@ -10,6 +10,8 @@ import type {Campaign} from '../meta/campaign.ts';
 export type Screen='home'|'map'|'game'|'farm'|'crops'|'collection'|'shop'|'rewards'|'help'|'settings'|'terms'|'privacy';
 export class FarmHub {
  private screen:Screen='home';
+ private rendered?:Campaign;
+ private renderedDay='';
  private legalReturn:Screen='home';
  backFromLegal(){this.show(this.legalReturn);}
  constructor(private read:()=>Campaign,private update:(c:Campaign)=>void,private onScreen:(s:Screen)=>void){}
@@ -32,9 +34,13 @@ export class FarmHub {
  private card(title:string){const el=document.createElement('article');el.className='farm-card';const h=document.createElement('h3');h.textContent=title;el.append(h);return el;}
  private text(value:string){const p=document.createElement('p');p.textContent=value;return p;}
  render(){
-  const c=this.read(),f=c.farm;
+  const c=this.read(),day=localDay();
+  // Immutable campaign snapshots: never recreate hidden cards on aiming or a shot.
+  if(this.rendered===c&&this.renderedDay===day)return;
+  this.rendered=c;this.renderedDay=day;
+  const f=c.farm;
   const daily=document.querySelector<HTMLElement>('#daily-reward')!;daily.replaceChildren();
-  const day=localDay(),available=dailyAvailable(c,day),gift=this.card('Ежедневный подарок');
+  const available=dailyAvailable(c,day),gift=this.card('Ежедневный подарок');
   gift.append(this.text('+'+DAILY_REWARD.coins+' монет · +'+DAILY_REWARD.seeds+' семян'),this.text(available?'Доступен сегодня. Пропуски не штрафуются.':'Следующий подарок — в новый календарный день.'));
   const giftButton=this.button(available?'Забрать подарок':'Получено',!available,()=>this.update(claimDaily(this.read(),localDay())));
   giftButton.id='claim-daily';gift.append(giftButton);daily.append(gift);

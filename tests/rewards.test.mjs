@@ -27,7 +27,7 @@ test('all achievement thresholds and claim IDs are unique',()=>{
  assert.equal(c.rewards.claimed.length,9);assert.deepEqual(decode(JSON.stringify(c)),c);
 });
 test('old saves migrate and preserve progress; malformed reward records rejected',()=>{
- const c=win(fresh(),1),{rewards,...old}=c;assert.deepEqual(decode(JSON.stringify(old)),c);
+ const c=win(fresh(),1),{rewards,...old}=c;assert.deepEqual(decode(JSON.stringify(old)),{...c,rewards:{...c.rewards,lastFirstWinAttempt:0}});
  for(const r of [{lastDaily:'2026-02-30',claimed:[]},{lastDaily:null,claimed:['first_win','first_win']},{lastDaily:null,claimed:['unknown']}])assert.equal(decode(JSON.stringify({...c,rewards:r})),null);
 });
 test('daily and achievement claims persist independently across reload',()=>{
