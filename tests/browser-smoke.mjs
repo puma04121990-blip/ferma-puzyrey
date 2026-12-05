@@ -214,12 +214,12 @@ try{
  assert.equal(await zonePage.locator('.zone-scenery').count(),5);
  assert.equal(await zonePage.locator('#campaign .level-node').count(),50);
  await zonePage.screenshot({path:'browser-map.png',fullPage:true});
- for(const [id,zone] of [[7,1],[11,2],[21,3],[31,4],[41,5]]){
+ for(const [id,zone] of [[7,1],[11,2],[25,3],[31,4],[46,5]]){
    await zonePage.locator('#campaign button').nth(id-1).click();
    await zonePage.waitForFunction(z=>document.querySelector('#game').dataset.field==='field_zone_'+z,zone);
    await zonePage.locator('#game canvas').waitFor();
-   if([7,21,41].includes(id)){
-    const index={7:1,21:2,41:3}[id];
+   if([7,25,46].includes(id)){
+    const index={7:1,25:2,46:3}[id];
     await captureVkScreenshot(zonePage,'screenshot-portrait-'+index+'-600x1200.png',600,1200);
     await captureVkScreenshot(zonePage,'screenshot-landscape-'+index+'-1200x600.png',1200,600);
    }

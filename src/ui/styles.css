@@ -176,3 +176,34 @@ h2{font-size:1.15rem;margin:5px 0;color:#75421e}h3{font-size:.92rem;margin:0}sec
 .legal-body{background:#fff8e4;color:#442e1c;padding:14px;border:2px solid #ad7945;border-radius:12px;line-height:1.55;overflow-wrap:anywhere}
 .legal-body h1{font-size:1.28rem;margin:0 0 10px}.legal-body h2{font-size:1rem;margin:16px 0 6px}.legal-body p,.legal-body li{font-size:.89rem}.legal-panel button,footer button{min-height:44px}
 footer button{font-size:.7rem;padding:4px 8px}
+
+/* D39: visual review of actual CI screenshots. Keep the host close to canvas FIT. */
+@media (orientation:landscape) and (min-width:640px){
+ #app[data-active-screen=game]{--field-h:min(650px,max(180px,calc(100dvh - 68px)),calc((100vw - 20px)*.48*1.4375))}
+ #app[data-active-screen=game]>.game-panel{grid-template-columns:calc((var(--field-h) - 4px)*.695652174 + 4px) minmax(0,1fr)}
+ #app[data-active-screen=game] #game{height:var(--field-h)}
+ #app[data-active-screen=game] .controls{align-self:stretch;align-content:start;background:linear-gradient(180deg,#fff7df,#e9c78e);border:1px solid #b88949;border-radius:10px;padding:6px;min-width:0}
+}
+@media (orientation:landscape) and (min-width:800px) and (min-height:500px){
+ #app[data-active-screen=game] .controls{gap:7px;padding:10px}
+ #app[data-active-screen=game] .level-hud{padding:10px}
+ #app[data-active-screen=game] .level-hud p{font-size:.92rem;line-height:1.3}
+ #app[data-active-screen=game] #zone{font-size:.76rem}
+ #app[data-active-screen=game] .boosters button{min-height:54px;font-size:.81rem}
+ #app[data-active-screen=game] .boosters img{width:34px;height:34px}
+ #app[data-active-screen=game] .controls>button{min-height:48px;font-size:.82rem}
+ #app[data-active-screen=game] #status{font-size:.85rem}
+ #app[data-active-screen=game] .controls:has(#level-result[hidden])::after{content:'';grid-column:1/-1;height:clamp(90px,calc(100dvh - 410px),240px);background:url('/assets/menu_characters.webp') center bottom/contain no-repeat;pointer-events:none}
+}
+@media (orientation:portrait) and (min-width:500px) and (min-height:950px){
+ #app[data-active-screen=game]{width:min(100%,660px)}
+ #app[data-active-screen=game] #game{height:min(calc((100vw - 20px)*1.4375),920px,calc(100dvh - 300px))}
+ #app[data-active-screen=game] .level-hud{padding:8px}
+ #app[data-active-screen=game] .level-hud p{font-size:.9rem;line-height:1.3}
+ #app[data-active-screen=game] #zone{font-size:.76rem}
+ #app[data-active-screen=game] .boosters{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #app[data-active-screen=game] .boosters button{flex-direction:row;min-height:60px;font-size:.85rem;gap:4px}
+ #app[data-active-screen=game] .boosters img{width:36px;height:36px}
+ #app[data-active-screen=game] .controls>button{min-height:48px;font-size:.85rem}
+ #app[data-active-screen=game] #status{font-size:.85rem}
+}

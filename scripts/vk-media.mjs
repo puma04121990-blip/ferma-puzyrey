@@ -41,6 +41,15 @@ export async function captureVkScreenshot(page,name,width,height){
   const r=c.getBoundingClientRect(),h=host.getBoundingClientRect(),expected=Math.min(host.clientWidth,host.clientHeight*320/460);
   return expected>0&&Math.abs(r.width-expected)<=5&&r.left>=h.left-2&&r.right<=h.right+2&&r.top>=h.top-2&&r.bottom<=h.bottom+2;
  });
+ const layout=await page.evaluate(()=>{
+  const host=document.querySelector('#game'),canvas=host.querySelector('canvas'),h=host.getBoundingClientRect(),c=canvas.getBoundingClientRect();
+  const app=document.querySelector('#app').getBoundingClientRect(),controls=document.querySelector('.controls').getBoundingClientRect();
+  return {fill:c.width*c.height/(host.clientWidth*host.clientHeight),canvasHeight:c.height,canvasWidth:c.width,controlsBottom:controls.bottom,appWidth:app.width,hostBottom:h.bottom,viewportHeight:innerHeight};
+ });
+ assert.ok(layout.fill>.92,'excessive letterbox: '+JSON.stringify(layout));
+ assert.ok(layout.hostBottom<=height+2&&layout.controlsBottom<=height+2,'screen clipped: '+JSON.stringify(layout));
+ assert.ok(width>height?layout.canvasHeight/height>.84:layout.canvasWidth/width>.94,'undersized promotion screenshot '+JSON.stringify(layout));
+ console.log('VK screenshot layout',name,JSON.stringify(layout));
  await page.evaluate(()=>window.scrollTo(0,0));
  await page.waitForFunction(()=>[...document.querySelectorAll('.controls img')].every(i=>i.complete&&i.naturalWidth>0));
  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
