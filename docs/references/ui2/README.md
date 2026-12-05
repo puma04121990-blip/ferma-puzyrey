@@ -31,7 +31,7 @@ The semantic PNG filenames in the first column are present in this directory. Th
 - Archive: `ferma-ui2-originals.zip`
 - Archive SHA-256: `771fe1ea1b19f5fa0f4dc8dc501a5a86412578fcc7af694ab525896b56d36bac`
 - Validation: all ten PNGs extracted from the ZIP; each file size and SHA-256 matched the corresponding row in `MANIFEST.md`.
-- Important: this confirms the transfer package, not GitHub storage. The ten binary PNGs are still not committed in this repository.
+- Historical note (before D51): at the time of this transfer-package check, the ten binary PNGs had not yet been imported individually into GitHub. This was superseded by the D51 import verification below.
 
 
 ## Binary import verification — D51 (2026-12-05)
