@@ -1,3 +1,4 @@
+import {cropStage,CROP_STAGE_LABELS} from './cropPresentation.ts';
 import {assetUrl} from '../assets/catalog.ts';
 import {BUILDINGS,BUILDING_NAMES,upgradeCost,CROPS,CROP_CATALOG,BASE_SKINS} from '../meta/farm.ts';
 import type {MatchType} from '../core/grid.ts';
@@ -64,11 +65,18 @@ export class FarmHub {
   }
   const crops=document.querySelector<HTMLElement>('#crop-card')!;crops.replaceChildren();
   for(const id of CROPS){
-   const spec=CROP_CATALOG[id],el=this.card(spec.name);el.append(this.image('skin_'+id,spec.name));
+   const spec=CROP_CATALOG[id],el=this.card(spec.name);el.dataset.crop=id;
+   const picture=this.image('skin_'+id,spec.name);el.append(picture);
+   if(f.crop?.id===id){
+    const stage=cropStage(f.crop.wins.length,spec.wins);el.dataset.growth=stage;
+    const visual=document.createElement('div');visual.className='crop-growth';
+    const garden=this.image('garden_'+({planted:1,growing:2,ripe:3}[stage]),'Стадия грядки');garden.className='growth-garden';
+    picture.className='growth-produce';visual.append(garden,picture);el.append(visual);
+   }
    if(f.owned.includes(id)){el.append(this.text('Урожай собран! Скин доступен в коллекции.'),this.button('Открыть коллекцию',false,()=>this.show('collection')));}
    else if(f.crop?.id===id){
     const n=f.crop.wins.length,progress=document.createElement('progress');progress.max=spec.wins;progress.value=n;
-    el.append(this.text(n===0?'Семена посажены':n<spec.wins?'Росток растёт':'Урожай созрел'),progress,this.text(n+' из '+spec.wins+' разных пройденных уровней'),this.button('Собрать урожай',n<spec.wins,()=>this.update(harvest(this.read()))));
+    el.append(this.text(CROP_STAGE_LABELS[cropStage(n,spec.wins)]),progress,this.text(n+' из '+spec.wins+' разных пройденных уровней'),this.button('Собрать урожай',n<spec.wins,()=>this.update(harvest(this.read()))));
    }else{
     el.append(this.text(spec.cost+' семян · '+spec.wins+' побед · '+spec.stars+' звёзд'),this.button(f.crop?'Грядка занята':totalStars(c)<spec.stars?'Закрыто':'Посадить',!!f.crop||c.seeds<spec.cost||totalStars(c)<spec.stars,()=>this.update(plant(this.read(),id))));
    }

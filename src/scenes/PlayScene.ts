@@ -6,6 +6,7 @@ import {LEVELS,ZONES} from '../levels/levels.ts';
 import {start,swap,fire,settle,arm,targetBooster,shotTrace} from '../gameplay/session.ts';
 import type {State,TargetBooster,Special} from '../gameplay/session.ts';
 import {begin,claim,totalStars,unlocked,consumeBooster} from '../meta/campaign.ts';
+import {visualEvents} from '../gameplay/visualEvents.ts';
 import {objectiveText} from '../gameplay/objectives.ts';
 import {BOOSTERS,BOOSTER_CATALOG} from '../meta/inventory.ts';
 import type {Booster} from '../meta/inventory.ts';
@@ -37,6 +38,9 @@ export class PlayScene extends Phaser.Scene{
   private cannon!:Phaser.GameObjects.Image;
   private mapButtons:HTMLButtonElement[]=[];
   private hub!:FarmHub;
+  private effects=new Set<Phaser.GameObjects.Image|Phaser.GameObjects.Arc|Phaser.GameObjects.Text>();
+  private reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  private earned={coins:0,seeds:0};
   private layoutFrame=0;
   private layoutObserver?:ResizeObserver;
   private syncField=()=>{
@@ -89,7 +93,7 @@ export class PlayScene extends Phaser.Scene{
     this.graphics=this.add.graphics().setDepth(2);
     this.hub=new FarmHub(()=>this.campaign,(c:Campaign)=>{if(c!==this.campaign){this.campaign=c;this.state={...this.state,boosters:{...c.inventory}};this.storageOK=this.store.save(c);this.refresh();}},(screen:Screen)=>{
       this.pointerId=null;
-      if(screen!=='game'){this.targetMode=null;this.state=arm(this.state,null);}
+      if(screen!=='game'){this.clearEffects();this.targetMode=null;this.state=arm(this.state,null);}
       if(screen==='game')this.syncField();
     });
     this.layoutObserver=new ResizeObserver(this.syncField);
@@ -150,7 +154,7 @@ export class PlayScene extends Phaser.Scene{
     window.addEventListener('blur',cancel);window.addEventListener('keydown',onKey);
     this.game.canvas.addEventListener('touchcancel',cancel);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{
-      this.layoutObserver?.disconnect();cancelAnimationFrame(this.layoutFrame);
+      this.clearEffects();this.layoutObserver?.disconnect();cancelAnimationFrame(this.layoutFrame);
       window.removeEventListener('resize',this.syncField);window.removeEventListener('orientationchange',this.syncField);
       for(const b of navButtons)b.removeEventListener('click',onNav);
       for(const {button,handler} of toolHandlers)button.removeEventListener('click',handler);
@@ -170,14 +174,50 @@ export class PlayScene extends Phaser.Scene{
       // Debit immediately on accepted launch/action, never during aiming or settlement.
       this.campaign=c;this.storageOK=this.store.save(c);
     }
-    this.state=next;
+    const previous=this.state;this.state=next;
+    if(next.grid!==previous.grid)this.animateTransition(previous,next);
+  }
+  private clearEffects(){
+    for(const obj of this.effects){this.tweens.killTweensOf(obj);obj.destroy();}
+    this.effects.clear();
+  }
+  private animateTransition(before:State,after:State){
+    const events=visualEvents(before.grid,after.grid,after.lastFallenKeys);
+    if(!events.length)return;
+    const host=document.querySelector<HTMLElement>('#game')!;
+    host.dataset.lastEffects=events.map(e=>e.kind).join(',');
+    if(this.reducedMotion.matches)return;
+    const limit=72;
+    const add=(obj:Phaser.GameObjects.Image|Phaser.GameObjects.Arc|Phaser.GameObjects.Text,config:Phaser.Types.Tweens.TweenBuilderConfig)=>{
+      if(this.effects.size>=limit){obj.destroy();return;}
+      this.effects.add(obj);
+      this.tweens.add({...config,targets:obj,onComplete:()=>{this.effects.delete(obj);obj.destroy();}});
+    };
+    const colors:Record<MatchType,number>={red:0xff6e53,green:0x9de653,yellow:0xffdf58,orange:0xffa245,purple:0xd9a5ff};
+    for(const e of events){
+      const texture=e.bubble.obstacle?'obstacle_'+e.bubble.obstacle+(e.bubble.obstacle==='weed'&&e.bubble.weedHp===1?'_damaged':''):skinTexture(this.campaign.farm,e.bubble.type);
+      if(e.kind==='fall'||e.kind==='pop'){
+        const ghost=this.add.image(e.x,e.y,texture).setDisplaySize(38,38).setDepth(4);
+        add(ghost,e.kind==='fall'?{y:Math.min(485,e.y+120),angle:35,alpha:0,duration:420,ease:'Quad.easeIn'}:{scaleX:ghost.scaleX*1.3,scaleY:ghost.scaleY*1.3,alpha:0,duration:180,ease:'Quad.easeOut'});
+      }
+      const color=e.kind==='thaw'?0xb9f2ff:e.kind==='damage'?0xe2d58a:colors[e.bubble.type];
+      for(let i=0;i<3;i++){
+        const a=i*Math.PI*2/3+e.y*.01;
+        const spark=this.add.circle(e.x,e.y,e.kind==='thaw'?3.2:2.8,color,.95).setDepth(5);
+        add(spark,{x:e.x+Math.cos(a)*28,y:e.y+Math.sin(a)*28,alpha:0,scaleX:.35,scaleY:.35,duration:260,ease:'Quad.easeOut'});
+      }
+    }
+    if(after.combo>1){
+      const label=this.add.text(160,370,'Комбо ×'+after.combo,{fontFamily:'system-ui,sans-serif',fontSize:'18px',fontStyle:'bold',color:'#fff4b7',stroke:'#55311b',strokeThickness:4}).setOrigin(.5).setDepth(6);
+      add(label,{y:345,alpha:0,duration:500,ease:'Quad.easeOut'});
+    }
   }
   private newAttempt(){const a=begin(this.campaign);this.campaign=a.campaign;this.attempt=a.attempt;this.storageOK=this.store.save(this.campaign);}
-  private resetLevel(){this.state=start(LEVELS[this.levelIndex],this.campaign.inventory);this.newAttempt();this.travel=0;this.pointerId=null;this.paused=false;this.targetMode=null;this.target={x:160,y:150};this.refresh();}
+  private resetLevel(){this.clearEffects();this.earned={coins:0,seeds:0};delete document.querySelector<HTMLElement>('#game')!.dataset.lastEffects;this.state=start(LEVELS[this.levelIndex],this.campaign.inventory);this.newAttempt();this.travel=0;this.pointerId=null;this.paused=false;this.targetMode=null;this.target={x:160,y:150};this.refresh();}
   update(_time:number,delta:number){
     if(this.paused||this.state.phase!=='flying'||!this.state.flight)return;
     this.travel+=Math.min(delta,50)*0.75;
-    if(this.travel>=this.state.flight.trace.length){this.state=settle(this.state);this.refresh();}
+    if(this.travel>=this.state.flight.trace.length){const before=this.state;this.state=settle(before);this.animateTransition(before,this.state);this.refresh();}
     else this.drawBoard();
   }
   private sprite(x:number,y:number,texture:string,r:number,depth=1){
@@ -207,7 +247,7 @@ export class PlayScene extends Phaser.Scene{
     if(this.paused)g.fillStyle(0x000000,.4).fillRect(0,0,320,460);
   }
   private refresh(){
-    const s=this.state;const field=fieldAssetId(s.level.zone);if(this.fieldBackground.texture.key!==field)this.fieldBackground.setTexture(field).setDisplaySize(320,460);document.querySelector<HTMLElement>('#game')!.dataset.field=field;if(s.phase==='won'){const next=claim(this.campaign,this.attempt,s.level.id,s.stars,s.score);if(next!==this.campaign){this.campaign=next;this.storageOK=this.store.save(next);}}this.drawBoard();
+    const s=this.state;const field=fieldAssetId(s.level.zone);if(this.fieldBackground.texture.key!==field)this.fieldBackground.setTexture(field).setDisplaySize(320,460);document.querySelector<HTMLElement>('#game')!.dataset.field=field;if(s.phase==='won'){const next=claim(this.campaign,this.attempt,s.level.id,s.stars,s.score);if(next!==this.campaign){this.earned={coins:next.coins-this.campaign.coins,seeds:next.seeds-this.campaign.seeds};this.campaign=next;this.storageOK=this.store.save(next);}}this.drawBoard();
     document.querySelector<HTMLElement>('#wallet')!.textContent='Монеты '+this.campaign.coins+' · Звёзды '+totalStars(this.campaign)+' · Семена '+this.campaign.seeds;
     document.querySelector<HTMLElement>('#save-state')!.textContent=this.storageOK?'Прогресс сохранён на устройстве':'Сохранение недоступно: прогресс только до закрытия страницы';
     this.mapButtons.forEach((b,i)=>{const l=LEVELS[i],best=this.campaign.best[String(l.id)];b.disabled=!unlocked(this.campaign,l.id)||s.phase==='flying';b.setAttribute('aria-current',i===this.levelIndex?'true':'false');b.textContent='';const number=document.createElement('strong');number.textContent=String(l.id);const label=document.createElement('span');label.textContent=best?'★'.repeat(best.stars)+'☆'.repeat(3-best.stars):unlocked(this.campaign,l.id)?'Играть':'Закрыт';b.append(number,label);b.dataset.state=best?'won':unlocked(this.campaign,l.id)?'open':'locked';b.setAttribute('aria-label','Уровень '+l.id+' — '+l.name+', '+label.textContent);});
@@ -222,6 +262,15 @@ export class PlayScene extends Phaser.Scene{
     document.querySelector<HTMLElement>('#objective')!.textContent=objectiveText(s.level.objective,s.grid,s.progress);
     const message=this.paused?'Пауза':s.phase==='won'?'Уровень пройден! '+'★'.repeat(s.stars)+'☆'.repeat(3-s.stars):s.phase==='lost'?'Попробуйте ещё раз.':s.phase==='flying'?'Выстрел…':s.lastPopped?'Совпало: '+s.lastPopped+' · Упало: '+s.lastFallen+' · Комбо ×'+s.combo:(lessonFor(s.level.id,!this.campaign.best[String(s.level.id)],s.shots===s.level.shots)??'Прицельтесь и отпустите. '+objectiveText(s.level.objective,s.grid,s.progress));
     document.querySelector<HTMLElement>('#status')!.textContent=!this.paused&&s.phase==='ready'?(this.targetMode?({shovel:'Выберите пузырь',tractor:'Выберите пузырь в нужном ряду',harvest:'Выберите овощ нужного цвета'}[this.targetMode])+'. Повторный тап по кнопке отменяет.':s.armed==='bomb'?'Тыква: прицельтесь для взрыва соседних пузырей.':s.armed==='rainbow'?'Радуга: примет цвет пузыря при попадании.':s.armed==='beam'?'Солнечный луч: прицельтесь сквозь пузыри.':message):message;
+    const result=document.querySelector<HTMLElement>('#level-result')!;
+    result.hidden=s.phase!=='won'&&s.phase!=='lost';
+    if(!result.hidden){
+      result.dataset.outcome=s.phase;
+      result.querySelector<HTMLElement>('.result-title')!.textContent=s.phase==='won'?'Урожай собран!':'Ещё одна попытка';
+      result.querySelector<HTMLElement>('.result-stars')!.textContent=s.phase==='won'?'★'.repeat(s.stars)+'☆'.repeat(3-s.stars):'';
+      result.querySelector<HTMLElement>('.result-score')!.textContent='Очки: '+s.score;
+      result.querySelector<HTMLElement>('.result-reward')!.textContent=s.phase==='won'?'Получено: '+this.earned.coins+' монет · '+this.earned.seeds+' семян':'Попробуйте другую последовательность выстрелов. Прогресс фермы сохранён.';
+    }
     for(const id of BOOSTERS){
       const b=document.querySelector<HTMLButtonElement>('#'+id)!;
       b.disabled=s.phase!=='ready'||this.paused||s.boosters[id]<=0;

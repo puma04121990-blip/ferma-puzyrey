@@ -13,7 +13,7 @@ export type {Booster} from '../meta/inventory.ts';
 export type TargetBooster='shovel'|'tractor'|'harvest';
 export type Special='bomb'|'rainbow'|'beam';
 export type Flight=Readonly<{trace:Trace;type:MatchType;special:Special|null}>;
-export type State=Readonly<{level:Level;grid:Grid;phase:Phase;shots:number;score:number;combo:number;stars:number;current:MatchType|null;next:MatchType|null;seed:number;flight:Flight|null;lastPopped:number;lastFallen:number;boosters:Readonly<Record<Booster,number>>;armed:Special|null;progress:Progress}>;
+export type State=Readonly<{level:Level;grid:Grid;phase:Phase;shots:number;score:number;combo:number;stars:number;current:MatchType|null;next:MatchType|null;seed:number;flight:Flight|null;lastPopped:number;lastFallen:number;lastFallenKeys:readonly string[];boosters:Readonly<Record<Booster,number>>;armed:Special|null;progress:Progress}>;
 function palette(grid:Grid):MatchType[]{const colors=[...new Set([...grid.cells.values()].filter(b=>!b.obstacle).map(b=>b.type))].sort();return colors.length||!grid.cells.size?colors:['red'];}
 function pick(grid:Grid,seed:number):[MatchType|null,number]{
   const colors=palette(grid),n=(Math.imul(seed,1664525)+1013904223)>>>0;
@@ -22,7 +22,7 @@ function pick(grid:Grid,seed:number):[MatchType|null,number]{
 export function start(level:Level,inventory:Inventory=starterInventory()):State{
   const grid=levelGrid(level),[current,a]=pick(grid,level.seed),[next,b]=pick(grid,a);
   // Pure test callers may use starter inventory; production passes saved stock.
-  return {level,grid,phase:grid.cells.size?'ready':'won',shots:level.shots,score:0,combo:0,stars:grid.cells.size?0:1,current,next,seed:b,flight:null,lastPopped:0,lastFallen:0,boosters:{...inventory},armed:null,progress:freshProgress()};
+  return {level,grid,phase:grid.cells.size?'ready':'won',shots:level.shots,score:0,combo:0,stars:grid.cells.size?0:1,current,next,seed:b,flight:null,lastPopped:0,lastFallen:0,lastFallenKeys:[],boosters:{...inventory},armed:null,progress:freshProgress()};
 }
 export function swap(s:State):State{
   return s.phase==='ready'&&s.current&&s.next&&!s.armed?{...s,current:s.next,next:s.current}:s;
@@ -44,7 +44,7 @@ function complete(s:State,r:ReturnType<typeof resolveMatch>,advanceQueue:boolean
   const colors=palette(r.grid);
   if(!current||!colors.includes(current))[current,seed]=pick(r.grid,seed);
   if(!next||!colors.includes(next))[next,seed]=pick(r.grid,seed);
-  return {...s,progress,grid:r.grid,phase:won?'won':lost?'lost':'ready',score:finalScore,combo,stars,current,next,seed,flight:null,armed:null,lastPopped:r.popped.length,lastFallen:r.fallen.length};
+  return {...s,progress,grid:r.grid,phase:won?'won':lost?'lost':'ready',score:finalScore,combo,stars,current,next,seed,flight:null,armed:null,lastPopped:r.popped.length,lastFallen:r.fallen.length,lastFallenKeys:[...r.fallen]};
 }
 export function targetBooster(s:State,id:TargetBooster,p:Cell):State{
   if(s.phase!=='ready'||s.boosters[id]<=0||!valid(s.grid,p))return s;
@@ -68,7 +68,7 @@ export function settle(s:State):State{
   if(s.phase!=='flying'||!s.flight)return s;
   const {trace,type,special}=s.flight,cell=trace.cell;
   if(special==='beam')return complete(s,removeCells(s.grid,beamCells(s.grid,trace)),false);
-  if(!cell)return {...s,phase:'lost',flight:null,lastPopped:0,lastFallen:0};
+  if(!cell)return {...s,phase:'lost',flight:null,lastPopped:0,lastFallen:0,lastFallenKeys:[]};
   if(special==='bomb'){
     return complete(s,removeCells(s.grid,neighbors(s.grid,cell).map(key)),false);
   }

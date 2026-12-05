@@ -142,3 +142,18 @@ h2{font-size:1.15rem;margin:5px 0;color:#75421e}h3{font-size:.92rem;margin:0}sec
 .building-stages span{width:26px;height:26px;display:grid;place-items:center;border:2px solid #b88949;border-radius:50%;background:#dfd3b6;color:#74502c;font-size:.8rem}
 .building-stages span[data-done=true]{background:linear-gradient(#a7df59,#4a9630);border-color:#fff1aa;color:#fff;text-shadow:0 1px 2px #315422}
 @media(min-width:420px){#farm-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* D32: feedback is decorative; controls remain reachable and the canvas geometry is unchanged. */
+#level-result{grid-column:1/-1;display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:8px;padding:8px;background:linear-gradient(#fff8d8,#f1d08a);border:2px solid #ac7234;border-radius:12px;box-shadow:0 3px 0 #805127}
+#level-result img{width:84px;height:84px;object-fit:contain}
+#level-result h3{font-size:1.04rem;color:#75421e}
+#level-result p{font-size:.77rem;margin:3px 0}
+#level-result .result-stars{font-size:1.45rem;color:#b76b10;letter-spacing:3px;text-shadow:0 1px #fff}
+#level-result[data-outcome=lost] .result-stars{display:none}
+#crop-card .crop-growth{display:grid;place-items:center;position:relative;width:min(100%,240px);height:150px;margin:auto;background:radial-gradient(ellipse,#fdf5d1,#c8dfa18a);border-radius:14px}
+#crop-card .crop-growth .growth-garden{width:100%;height:100%;object-fit:contain}
+#crop-card .crop-growth .growth-produce{position:absolute;width:60px;height:60px;right:5px;top:3px;filter:drop-shadow(0 2px 3px #55311b55)}
+#crop-card [data-growth=planted] .growth-produce{opacity:.55}
+#crop-card [data-growth=growing] .growth-produce{opacity:.85}
+#crop-card [data-growth=ripe] .growth-produce{width:76px;height:76px}
+@media(prefers-reduced-motion:no-preference){#level-result[data-outcome=won]{animation:result-in .28s ease-out}@keyframes result-in{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:none}}}

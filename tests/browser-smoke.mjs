@@ -58,6 +58,10 @@ try{
  }
  assert.match(await page.locator('#status').innerText(),/Уровень пройден/);
  assert.match(await page.locator('#wallet').innerText(),/Монеты 100 · Звёзды 3 · Семена 10/);
+ assert.equal(await page.locator('#level-result').getAttribute('data-outcome'),'won');
+ assert.match(await page.locator('.result-reward').innerText(),/100 монет · 10 семян/);
+ assert.match(await page.locator('#game').getAttribute('data-last-effects'),/pop|fall/);
+ await page.screenshot({path:'browser-win.png',fullPage:true});
  await page.reload();await page.locator('.hero button').click();await page.waitForFunction(()=>!document.querySelector('#swap').disabled);
  assert.match(await page.locator('#level').innerText(),/Уровень 2/);
  assert.match(await page.locator('#wallet').innerText(),/Монеты 100 · Звёзды 3 · Семена 10/);
@@ -73,6 +77,7 @@ try{
  await leaveGame();await page.locator('.bottom-nav [data-nav="crops"]').click();
  await page.locator('#crop-card article').first().getByRole('button',{name:'Посадить',exact:true}).click();
  assert.match(await page.locator('#crop-card').innerText(),/0 из 2/);
+ assert.equal(await page.locator('[data-crop="corn"]').getAttribute('data-growth'),'planted');
  await page.locator('.bottom-nav [data-nav="home"]').click();
  await page.locator('.hero button').click();
  // Continue the real gameplay loop after planting, then harvest and select the cosmetic.
@@ -93,6 +98,8 @@ try{
  await completeLevel([0,216,184,32],10);
  await leaveGame();await page.locator('.bottom-nav [data-nav="crops"]').click();
  assert.match(await page.locator('#crop-card').innerText(),/2 из 2/);
+ assert.equal(await page.locator('[data-crop="corn"]').getAttribute('data-growth'),'ripe');
+ await page.screenshot({path:'browser-harvest.png',fullPage:true});
  await page.getByRole('button',{name:'Собрать урожай',exact:true}).click();
  await page.getByRole('button',{name:'Открыть коллекцию',exact:true}).click();
  await page.locator('[data-skin="corn"]').getByRole('button',{name:'Выбрать',exact:true}).click();
