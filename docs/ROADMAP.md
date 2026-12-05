@@ -81,3 +81,5 @@ D47: микроанимации и поддержка prefers-reduced-motion д�
 D47 VERIFIED: micro-motion and reduced-motion behavior passed Chromium E2E and deployed to VK DEV. Remaining high-priority item is exact visual comparison against the original approved source images once they are imported; then actual VK client review.
 
 D48.1: correct E2E navigation helper semantics: preserve any already-open non-game screen; only exit when game is active. Re-run full browser flow and all viewport/touch checks before deploying to VK DEV.
+
+D48.2: E2E navigation helper now accepts all settled non-game screens and only waits for canvas while game is active. Validate full farm loop and deployment.

@@ -24,14 +24,13 @@ try{
  page.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('/favicon.ico'))failed.push(r.url());});
  const url='http://127.0.0.1:'+server.address().port+'/';
  const leaveGameIfNeeded=async()=>{
-  // The initial HTML advertises "game" until Phaser has mounted. A nav
-  // button can briefly have a layout box during that transition, then vanish
-  // when FarmHub selects home. Wait for the actual canvas or the settled home.
+  // The initial HTML advertises "game" until Phaser/FarmHub initialize.
+  // Any settled non-game screen is already safe; only an active game needs
+  // a rendered canvas before the helper can navigate back to home.
   await page.waitForFunction(()=>{
    const app=document.querySelector('#app'),canvas=document.querySelector('#game canvas');
    const r=canvas?.getBoundingClientRect();
-   return !!app&&(app.dataset.activeScreen==='home'||
-    (app.dataset.activeScreen==='game'&&!!r&&r.width>100&&r.height>100));
+   return !!app&&(app.dataset.activeScreen!=='game'||!!r&&r.width>100&&r.height>100);
   });
   if(await page.locator('#app').getAttribute('data-active-screen')==='game'){
    await page.locator('.bottom-nav [data-nav="home"]').click();
