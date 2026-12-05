@@ -56,6 +56,11 @@ try{
  await music.fill('22');await effects.fill('55');
  await page.locator('[data-screen="settings"] [data-nav="home"]').click();
  console.log('Audio settings persisted across reload.');
+ await page.locator('[data-nav="map"]').click();
+ assert.equal(await page.locator('#campaign .zone-card').count(),5,'five campaign regions');
+ assert.equal(await page.locator('#campaign .level-node').count(),50,'fifty campaign levels');
+ await page.screenshot({path:'browser-map.png',fullPage:true});
+ await page.locator('.bottom-nav [data-nav="home"]').click();
  await page.locator('[data-nav="help"]').click();
  assert.match(await page.locator('[data-screen="help"]').innerText(),/Сорняки/);
  await page.locator('[data-screen="help"] [data-nav="home"]').click();
@@ -94,6 +99,7 @@ try{
  assert.match(await page.locator('#wallet').textContent(),/Монеты 100 · Звёзды 3 · Семена 10/);
  await leaveGame();await page.locator(':is(.bottom-nav,.home-links) [data-nav="farm"]:visible').click();
  assert.equal(await page.locator('#farm-cards .building-card').count(),3);
+ assert.ok(await page.locator('#farm-cards').evaluate(el=>el.classList.contains('farm-landscape')),'farm uses integrated landscape');
  assert.match(await page.locator('[data-building="garden"] .building-art').getAttribute('src'),/garden_1\.webp$/);
  await page.locator('#farm-cards article').first().getByRole('button',{name:'Улучшить'}).click();
  assert.match(await page.locator('[data-building="garden"] .building-art').getAttribute('src'),/garden_2\.webp$/);

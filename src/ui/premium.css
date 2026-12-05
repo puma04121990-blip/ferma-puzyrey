@@ -92,3 +92,32 @@ footer button{min-height:34px;background:#1f452da6;border:1px solid #f9dda27d;bo
 #app[data-active-screen=game] .currency{padding:2px 4px;gap:3px}
 #app[data-active-screen=game] .currency img{width:20px;height:20px}
 #app[data-active-screen=game] .currency b{font-size:clamp(.65rem,2vw,.85rem)}
+
+/* D43: continuous campaign road and a real farm landscape; building artwork stays interactive. */
+#app[data-active-screen=map] .map-panel{overflow:visible;padding:12px 8px 22px;border:2px solid #f2d18a;border-radius:28px;background:linear-gradient(180deg,#fff6d8,#dfb36c);box-shadow:0 7px 18px #183e2860}
+#app[data-active-screen=map] .map-panel>h2{margin-bottom:5px}
+#app[data-active-screen=map] .map-panel>p{margin:0 auto 12px;width:max-content;max-width:96%;border:1px solid #e8c278;border-radius:20px;padding:7px 12px;background:#fff7e2;color:#684022;text-shadow:none}
+#app[data-active-screen=map] #campaign{display:grid;grid-template-columns:minmax(0,1fr);gap:0;max-height:min(70dvh,760px);overflow-y:auto;padding:0 3px 12px;scroll-padding:40px;overscroll-behavior:contain}
+#app[data-active-screen=map] .zone-card{min-height:380px;margin:0 0 -12px;padding:12px 10px 24px;border:2px solid #f5df9c;border-radius:30px;background:#84bd53;box-shadow:0 5px 0 #805127;isolation:isolate}
+#app[data-active-screen=map] .zone-card .zone-scenery{filter:saturate(1.13) brightness(1.03)}
+#app[data-active-screen=map] .zone-card .zone-heading{width:max-content;max-width:90%;margin:0 auto 6px;padding:8px 20px;border:2px solid #f4d58c;border-radius:22px;background:linear-gradient(#fff6d8,#e8bd70);box-shadow:0 3px 0 #85512c;font-size:1rem}
+#app[data-active-screen=map] .zone-card .zone-progress{position:relative;z-index:2;margin:5px auto 8px;padding:5px 12px;border:1px solid #f4d58e;border-radius:20px;background:#fff7e6e8;color:#654022;font-weight:850}
+#app[data-active-screen=map] .zone-path{min-height:350px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,1fr);gap:9px 22px;padding:8px 16px 12px;background:url('/ui/campaign-road.svg') center/100% 100% no-repeat}
+#app[data-active-screen=map] .zone-path::before{display:none}
+#app[data-active-screen=map] .zone-path .level-node{width:min(100%,108px);min-height:54px;padding:4px 6px;border:3px solid #fff4cb;border-radius:21px;background:linear-gradient(#b5ed65,#4e9e31);box-shadow:0 3px 0 #6e451f,0 5px 9px #29432375;color:#fff;text-shadow:0 1px 2px #31501e}
+#app[data-active-screen=map] .zone-path .level-node:nth-child(odd){justify-self:start;margin-left:2px}
+#app[data-active-screen=map] .zone-path .level-node:nth-child(even){justify-self:end;margin-right:2px}
+#app[data-active-screen=map] .zone-path .level-node[data-state=won]{background:linear-gradient(#ffe78d,#e6a32e);color:#67401d;text-shadow:none;border-color:#fff8ce}
+#app[data-active-screen=map] .zone-path .level-node[data-state=locked]{background:linear-gradient(#c8c3ad,#858477);color:#fff;border-color:#e9e2c9}
+#app[data-active-screen=map] .zone-path .level-node[aria-current=true]{outline:3px solid #fff8a9;outline-offset:3px;z-index:2}
+#app[data-active-screen=farm] #farm-cards.farm-landscape{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:clamp(4px,1.8vw,16px);min-height:clamp(390px,58dvh,620px);padding:clamp(8px,2vw,22px);border:3px solid #f5d88f;border-radius:30px;background:linear-gradient(180deg,#eaf7d42b,#2c76201f),url('/ui/farm-landscape.svg') center/cover no-repeat;box-shadow:0 7px 18px #183e2860}
+#app[data-active-screen=farm] #farm-cards.farm-landscape::before{content:'';position:absolute;inset:8% 12%;z-index:-1;border:8px solid #dcb77a;border-left-color:transparent;border-right-color:transparent;border-radius:48%;transform:rotate(-13deg);opacity:.7;pointer-events:none}
+#app[data-active-screen=farm] #farm-cards .building-card{align-self:end;min-width:0;padding:7px 5px 8px;border:2px solid #f4d18a;border-radius:20px;background:linear-gradient(180deg,#fff9e9ee,#f4dfb9f2);box-shadow:0 4px 0 #875326,0 7px 14px #21452270;backdrop-filter:blur(3px)}
+#app[data-active-screen=farm] #farm-cards .building-card h3{max-width:100%;padding:5px 3px;font-size:clamp(.65rem,1.2vw,.9rem);line-height:1.15;overflow-wrap:anywhere}
+#app[data-active-screen=farm] #farm-cards .building-card .building-art{width:100%;height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 5px 3px #38501c50)}
+#app[data-active-screen=farm] #farm-cards .building-stages{gap:3px}
+#app[data-active-screen=farm] #farm-cards .building-stages span{width:clamp(19px,3vw,28px);height:clamp(19px,3vw,28px);font-size:.68rem}
+#app[data-active-screen=farm] #farm-cards .building-card>p{font-size:clamp(.58rem,1vw,.77rem);line-height:1.2;overflow-wrap:anywhere}
+#app[data-active-screen=farm] #farm-cards .building-card button{min-height:38px;padding:4px 2px;font-size:clamp(.58rem,1vw,.76rem);line-height:1.1}
+@media(max-width:370px){#app[data-active-screen=farm] #farm-cards.farm-landscape{gap:3px;padding:5px}#app[data-active-screen=farm] #farm-cards .building-card{padding:5px 2px}#app[data-active-screen=farm] #farm-cards .building-card h3{font-size:.59rem}#app[data-active-screen=farm] #farm-cards .building-card>p{font-size:.55rem}#app[data-active-screen=farm] #farm-cards .building-card button{font-size:.55rem}}
+@media(min-width:900px){#app[data-active-screen=farm] #farm-cards.farm-landscape{min-height:540px;padding:25px 40px;gap:24px}#app[data-active-screen=farm] #farm-cards .building-card{padding:12px}#app[data-active-screen=farm] #farm-cards .building-card .building-art{max-width:220px}}
