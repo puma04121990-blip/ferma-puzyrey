@@ -156,3 +156,7 @@ footer button{min-height:34px;background:#1f452da6;border:1px solid #f9dda27d;bo
 #app[data-active-screen=game] #level-result[data-outcome=won] .result-stars{font-size:clamp(1.45rem,5vw,2rem);line-height:1.1;text-align:center;letter-spacing:3px;color:#d98b0b;text-shadow:0 2px #fff4be}
 #app[data-active-screen=game] #level-result[data-outcome=won] .result-score,#app[data-active-screen=game] #level-result[data-outcome=won] .result-reward{padding:4px 7px;border:1px solid #e9c579;border-radius:10px;background:#fff8dfd9;text-align:center;color:#603b20;font-weight:850}
 #app[data-active-screen=game] #level-result[data-outcome=won] .result-reward{font-size:.76rem}
+
+/* D45: wide farm scene for desktop; portrait art remains reserved for phone layouts. */
+@media(min-width:900px){#app[data-active-screen=farm] #farm-cards.farm-landscape{background-image:linear-gradient(180deg,#eaf7d422,#2c762018),url('/ui/farm-landscape-wide.svg');background-size:cover;background-position:center 55%}}
+#app[data-active-screen=home] .home-links [data-nav=help],#app[data-active-screen=home] .home-links [data-nav=settings]{min-height:44px}

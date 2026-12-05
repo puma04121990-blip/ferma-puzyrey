@@ -17,3 +17,6 @@ D42: первый кодовый проход главной, навигации
 
 ### D44 map acceptance
 The campaign is one connected vertical route at every viewport. Five distinct landscape zones contain 10 live level nodes each. The map is a single-column stack with a winding road; the desktop two-column card layout from the previous UI is obsolete.
+
+### Asset availability
+The original approved UI2 generation images are referenced by their generation IDs above but were not present in the repository or the available `ferma_art_git_transfer.txt` bundle (which contains only the five bubble textures). Current UI2 art uses the existing approved logo/characters/building WebP assets plus original SVG scene illustrations created for this branch. Do not claim pixel-exact comparison against the missing source concepts; preserve their IDs and import originals when supplied.

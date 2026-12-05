@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#83cce8"/><stop offset="1" stop-color="#dff1bd"/></linearGradient><linearGradient id="grass" x2="0" y2="1"><stop stop-color="#9ad653"/><stop offset="1" stop-color="#3d943c"/></linearGradient><linearGradient id="pond" x2="0" y2="1"><stop stop-color="#9de9ed"/><stop offset="1" stop-color="#329cbb"/></linearGradient></defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<g fill="#fff" opacity=".8"><ellipse cx="220" cy="135" rx="90" ry="31"/><ellipse cx="275" cy="113" rx="55" ry="40"/><ellipse cx="325" cy="136" rx="68" ry="26"/><ellipse cx="1250" cy="115" rx="80" ry="28"/><ellipse cx="1300" cy="95" rx="52" ry="37"/><ellipse cx="1350" cy="115" rx="65" ry="24"/></g>
+<path d="M0 400Q180 260 400 360T800 320T1200 335T1600 280V900H0Z" fill="#b5dd83"/>
+<path d="M0 505Q230 350 470 455T900 410T1300 420T1600 395V900H0Z" fill="url(#grass)"/>
+<path d="M0 670Q220 535 470 620T920 585T1320 600T1600 555V900H0Z" fill="#4a9d3e"/>
+<!-- orchard trees -->
+<g fill="#468f38" stroke="#347d30" stroke-width="8"><path d="M60 440q-28-115 40-166 75-30 106 64 18 76-25 128Z"/><path d="M95 350q-12-85 58-110 65 21 55 110-44 44-113 0Z"/><path d="M1370 420q-26-100 42-150 73-25 103 58 16 70-22 118Z"/><path d="M1402 338q-10-78 57-101 58 21 52 101-42 41-109 0Z"/></g>
+<g fill="#f3cf68"><circle cx="125" cy="415" r="10"/><circle cx="180" cy="345" r="8"/><circle cx="1435" cy="390" r="9"/><circle cx="1485" cy="328" r="8"/></g>
+<!-- water -->
+<ellipse cx="1260" cy="650" rx="150" ry="80" fill="#2f7736" opacity=".2"/><ellipse cx="1260" cy="620" rx="136" ry="68" fill="url(#pond)" stroke="#d7f3ca" stroke-width="10"/><path d="M1175 610q42-21 82 0t84 0M1205 642q38-15 76 0" fill="none" stroke="#e0ffff" stroke-width="9" stroke-linecap="round"/>
+<!-- curved lane -->
+<path d="M-50 790C220 690 150 550 430 550S650 730 850 665 980 490 1190 495 1430 450 1650 330" fill="none" stroke="#9d6336" stroke-width="94" stroke-linecap="round" opacity=".35"/>
+<path d="M-50 770C220 670 150 530 430 530S650 710 850 645 980 470 1190 475 1430 430 1650 310" fill="none" stroke="#d8b27a" stroke-width="82" stroke-linecap="round"/>
+<path d="M-50 770C220 670 150 530 430 530S650 710 850 645 980 470 1190 475 1430 430 1650 310" fill="none" stroke="#f7dfb3" stroke-width="6" stroke-dasharray="18 24" stroke-linecap="round" opacity=".85"/>
+<!-- crops -->
+<path d="M430 885 820 885 920 760 535 750Z" fill="#85512e" opacity=".5"/><g stroke="#70472b" stroke-width="10" fill="none"><path d="M470 880 560 760M555 895 645 765M640 895 730 770M725 900 815 775M810 900 900 780"/><path d="M455 840 880 840M485 800 910 800"/></g><g fill="#59b13b"><path d="M520 825q-28-62 4-80 32 30-4 80M605 832q-23-56 12-73 28 40-12 73M690 820q-25-57 12-76 27 41-12 76M775 836q-20-54 15-72 26 38-15 72M860 824q-20-52 15-70 25 37-15 70"/></g>
+<!-- fencing -->
+<g stroke="#a56a38" stroke-width="15" stroke-linecap="round"><path d="M210 520 470 565M220 480 480 525M238 455 245 545M340 472 347 558M450 495 458 570"/><path d="M1020 390 1300 425M1025 350 1310 385M1045 328 1052 410M1155 342 1162 418M1275 366 1283 433"/></g>
+</svg>

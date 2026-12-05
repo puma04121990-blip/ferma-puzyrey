@@ -44,6 +44,7 @@ try{
  const hero=await page.locator('.hero').boundingBox(),logo=await page.locator('.brand-logo').boundingBox(),characters=await page.locator('.hero-characters').boundingBox(),play=await page.locator('.hero button').boundingBox();
  assert.ok(hero&&logo&&characters&&play&&logo.y+logo.height<=characters.y+2&&characters.y+characters.height<=play.y+2,'home art overlaps play button');
  await page.screenshot({path:'browser-home.png',fullPage:true});
+ for(const b of await page.locator('.home-links button').all()){const box=await b.boundingBox();assert.ok(box&&box.height>=44,'home touch target below 44px: '+await b.getAttribute('data-nav'));}
  await makeVkBranding(page);
  await page.locator('[data-nav="settings"]').click();
  for(const id of ['terms','privacy']){await page.locator('[data-screen="settings"] [data-nav="'+id+'"]').click();assert.equal(await page.locator('[data-screen="'+id+'"]').isVisible(),true);await page.locator('[data-screen="'+id+'"] [data-legal-back]').last().click();assert.equal(await page.locator('[data-screen="settings"]').isVisible(),true);}
@@ -354,6 +355,8 @@ try{
  assert.equal(farmLayout.columns,3,'desktop farm should show three building cards in one row');
  assert.ok(farmLayout.scrollWidth<=farmLayout.viewport+1,'desktop farm horizontal overflow');
  await desktopPage.screenshot({path:'browser-desktop-farm.png',fullPage:true});
+  const farmBackground=await desktopPage.locator('#farm-cards').evaluate(el=>getComputedStyle(el).backgroundImage);
+  assert.match(farmBackground,/farm-landscape-wide\.svg/,'desktop farm must use wide landscape art');
  await desktopPage.locator(':is(.bottom-nav,.home-links) [data-nav="map"]:visible').click();
  const mapColumns=await desktopPage.locator('#campaign').evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(' ').filter(Boolean).length);
  assert.equal(mapColumns,1,'desktop campaign should keep one connected vertical map');
