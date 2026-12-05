@@ -88,3 +88,6 @@ D48.2 VERIFIED: full CI and browser E2E green; current tested branch deployed to
 
 
 D49: подтверждён текущий CI/DEV статус и восстановлены 10 оригинальных UI2 PNG из Library; перечень и SHA-256 зафиксированы в docs/references/ui2/README.md. Бинарники пока не находятся в GitHub. Следующая художественная итерация начинается только после импорта исходников: matched-viewport review, затем отдельные фоновые/передние слои для главной, карты, фермы, игрового экрана, урожая, коллекции, магазина и победы. Цифры/функции из концептов не переносить в игру; вся интерактивность остаётся реальной.
+
+
+D50: first focused visual refinement based on the recovered UI2 references and CI screenshots. Improve only the decorative farm landscape layers; keep building cards, stages, upgrade actions and all gameplay systems unchanged. CI and VK DEV verification required. Remaining review items: import original UI2 binaries into GitHub, matched-aspect screenshots, selected-skin preview, featured crop progression and a more immersive victory presentation. Do not add event or monetization features depicted only in concept art.

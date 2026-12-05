@@ -27,3 +27,8 @@ D23: пять альтернативных скинов импортирован
 
 ## D26 — фон и лёд
 Фоны пяти зон подключены как WebP 480×690 (сгенерированный лист ef1d6e2b-c592-469f-b463-a8a22424475b). Каждый пейзаж кадрирован в пропорциях игрового поля; для поздних плотных раскладок добавлено лёгкое затемнение. Лёд реализован отдельным SVG-слоем с прозрачным центром, потому что растровая генерация включала помидор; окончательная визуальная приёмка остаётся. Карта и главное меню пока используют прежние ресурсы.
+
+
+## D50 — farm landscape refinement (2026-12-05)
+
+Reworked the portrait and wide decorative SVG farm scenes. The new pass adds layered lighting, distant fields, orchard canopy and fruit, a winding stream, a warm farm lane, fences, crop beds, flowers and depth shadows. The three interactive building cards remain separate live UI; no building count, state, upgrade price, economy or mechanics changed. This is a stronger vector art pass, not final raster UI2 artwork. Original approved PNG binaries remain outside the repository; the exact matched-viewport review is still pending.
