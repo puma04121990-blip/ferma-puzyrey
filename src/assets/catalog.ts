@@ -2,6 +2,21 @@
 export type Asset=Readonly<{file:string;type:'svg'|'png'|'webp';width:number;height:number;quality:'prototype'|'approved'}>;
 const prototype:Readonly<Record<string,Asset>>={
 
+  "menu_logo": {
+    "file": "menu_logo.webp",
+    "type": "webp",
+    "width": 652,
+    "height": 561,
+    "quality": "approved"
+  },
+  "menu_characters": {
+    "file": "menu_characters.webp",
+    "type": "webp",
+    "width": 652,
+    "height": 642,
+    "quality": "approved"
+  },
+
   "field_zone_1": {
     "file": "farm_field.svg",
     "type": "svg",

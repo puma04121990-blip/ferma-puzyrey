@@ -26,6 +26,11 @@ try{
  await page.goto(url);
  await page.locator('.home-links img').first().waitFor();
  assert.equal(await page.locator('.home-links img').count(),6);
+ await page.locator('.brand-logo').waitFor();
+ await page.waitForFunction(()=>[...document.querySelectorAll('.brand-logo,.hero-characters')].every(e=>e.complete&&e.naturalWidth>0));
+ assert.equal(await page.locator('.hero-characters').count(),1);
+ const hero=await page.locator('.hero').boundingBox(),logo=await page.locator('.brand-logo').boundingBox(),characters=await page.locator('.hero-characters').boundingBox(),play=await page.locator('.hero button').boundingBox();
+ assert.ok(hero&&logo&&characters&&play&&logo.y+logo.height<=characters.y+2&&characters.y+characters.height<=play.y+2,'home art overlaps play button');
  await page.screenshot({path:'browser-home.png',fullPage:true});
  await page.locator('[data-nav="help"]').click();
  assert.match(await page.locator('[data-screen="help"]').innerText(),/Сорняки/);

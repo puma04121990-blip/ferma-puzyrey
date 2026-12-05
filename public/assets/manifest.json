@@ -531,6 +531,28 @@
       "height": 256,
       "source": "original authored vector overlay D26",
       "quality": "prototype"
+    },
+    {
+      "file": "menu_logo.webp",
+      "type": "webp",
+      "role": "logo",
+      "width": 652,
+      "height": 561,
+      "bytes": 94918,
+      "sha256": "432d04376ff6ee0f0627a89bdb632ac96637ea571b551f9028f2f1329a36de91",
+      "source": "9a447492-6859-4218-809e-303d97dc25ce",
+      "quality": "approved"
+    },
+    {
+      "file": "menu_characters.webp",
+      "type": "webp",
+      "role": "characters",
+      "width": 652,
+      "height": 642,
+      "bytes": 105682,
+      "sha256": "69c21e7a10406cb553d9e3ec03a9637504d6a944c552c535b3724ad1c08400e1",
+      "source": "9a447492-6859-4218-809e-303d97dc25ce",
+      "quality": "approved"
     }
   ]
 }

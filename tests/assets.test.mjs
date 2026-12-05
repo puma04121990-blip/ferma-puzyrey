@@ -36,3 +36,5 @@ test('all five campaign zones select distinct actual backgrounds with the field 
  assert.equal(seen.size,5);assert.equal(fieldAssetId(undefined),FIELD_IDS[0]);assert.equal(fieldAssetId(6),FIELD_IDS[0]);assert.equal(fieldAssetId(NaN),FIELD_IDS[0]);
  assert.equal(asset('ice_overlay').type,'svg');
 });
+
+test('original home logo and character group use distinct transparent WebP art',()=>{for(const id of ['menu_logo','menu_characters']){const a=asset(id);assert.equal(a.type,'webp');assert.equal(a.quality,'approved');const b=readFileSync(new URL('../public/assets/'+a.file,import.meta.url));assert.equal(b.toString('ascii',12,16),'VP8X');assert.ok(b[20]&16,'alpha '+id);}});

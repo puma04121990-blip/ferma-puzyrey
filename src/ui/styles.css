@@ -123,3 +123,12 @@ h2{font-size:1.15rem;margin:5px 0;color:#75421e}h3{font-size:.92rem;margin:0}sec
 #campaign .level-node[aria-current=true]{outline:3px solid #fff9b0;outline-offset:2px}
 /* Keep a strict physical canvas bound even before Phaser processes resize. */
 #app[data-active-screen=game] #game{position:relative;min-width:0}
+
+/* D30: original isolated logo and character artwork, no baked-in UI. */
+.home-panel .hero{min-height:0;gap:4px;padding:8px 8px 16px;justify-content:center;overflow:hidden;background-position:center 65%}
+.hero-title{width:100%;display:flex;justify-content:center;position:relative;z-index:1}
+.hero-title h2{margin:0;line-height:1;width:min(78%,265px);text-shadow:none}
+.brand-logo{display:block;width:100%;height:auto;max-height:180px;object-fit:contain;filter:drop-shadow(0 3px 4px #51300a66)}
+.hero-characters{display:block;width:min(90%,290px);height:clamp(124px,24dvh,230px);object-fit:contain;filter:drop-shadow(0 4px 5px #1e3d2366);pointer-events:none}
+.home-panel .hero button{position:relative;z-index:2;min-height:54px;margin-top:0}
+@media(max-height:650px){.brand-logo{max-height:132px}.hero-characters{height:clamp(100px,22dvh,145px)}}
