@@ -56,7 +56,7 @@ try{
  await music.fill('22');await effects.fill('55');
  await page.locator('[data-screen="settings"] [data-nav="home"]').click();
  console.log('Audio settings persisted across reload.');
- await page.locator('[data-nav="map"]').click();
+ await page.locator('.home-links [data-nav="map"]').click();
  assert.equal(await page.locator('#campaign .zone-card').count(),5,'five campaign regions');
  assert.equal(await page.locator('#campaign .level-node').count(),50,'fifty campaign levels');
  await page.screenshot({path:'browser-map.png',fullPage:true});
