@@ -86,3 +86,9 @@ footer button{min-height:34px;background:#1f452da6;border:1px solid #f9dda27d;bo
 }
 @media(max-width:370px){.currency{padding:2px 3px;gap:1px}.currency img{width:19px;height:19px}#app>header .wallet{font-size:.59rem;gap:2px}#app[data-active-screen=home] .home-panel{padding:6px}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+
+/* Compact gameplay currency badges: names remain accessible and numbers never overlap. */
+#app[data-active-screen=game] .currency-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#app[data-active-screen=game] .currency{padding:2px 4px;gap:3px}
+#app[data-active-screen=game] .currency img{width:20px;height:20px}
+#app[data-active-screen=game] .currency b{font-size:clamp(.65rem,2vw,.85rem)}

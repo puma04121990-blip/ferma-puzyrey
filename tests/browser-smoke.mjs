@@ -57,7 +57,7 @@ try{
  assert.ok(await unchangedCard.evaluate(el=>el.isConnected),'unchanged campaign recreated hidden farm cards');
  await canvas.waitFor();
  assert.match(await page.locator('#status').innerText(),/Три одинаковых/);
- assert.equal(await page.locator('.bottom-nav [data-nav="shop"]').isVisible(),false);
+ assert.equal(await page.locator(':is(.bottom-nav,.home-links) [data-nav="shop"]:visible').isVisible(),false);
  assert.equal(await page.locator('.bottom-nav [data-nav="home"]').isVisible(),true);
  await page.screenshot({path:'browser-mobile.png',fullPage:true});
  // Known solution from the core playthrough test; nudge edge coordinates inside canvas.
@@ -81,7 +81,7 @@ try{
  await page.reload();await page.locator('.hero button').click();await page.waitForFunction(()=>!document.querySelector('#swap').disabled);
  assert.match(await page.locator('#level').innerText(),/Уровень 2/);
  assert.match(await page.locator('#wallet').textContent(),/Монеты 100 · Звёзды 3 · Семена 10/);
- await leaveGame();await page.locator('.bottom-nav [data-nav="farm"]').click();
+ await leaveGame();await page.locator(':is(.bottom-nav,.home-links) [data-nav="farm"]:visible').click();
  assert.equal(await page.locator('#farm-cards .building-card').count(),3);
  assert.match(await page.locator('[data-building="garden"] .building-art').getAttribute('src'),/garden_1\.webp$/);
  await page.locator('#farm-cards article').first().getByRole('button',{name:'Улучшить'}).click();
@@ -90,7 +90,7 @@ try{
  await page.locator('[data-building="garden"] .building-art').evaluate(async img=>{await img.decode();if(img.naturalWidth!==320)throw Error('building image size');});
  await page.screenshot({path:'browser-farm.png',fullPage:true});
  assert.match(await page.locator('#farm-cards article').first().innerText(),/2\/3/);
- await leaveGame();await page.locator('.bottom-nav [data-nav="crops"]').click();
+ await leaveGame();await page.locator(':is(.bottom-nav,.home-links) [data-nav="crops"]:visible').click();
  await page.locator('#crop-card article').first().getByRole('button',{name:'Посадить',exact:true}).click();
  assert.match(await page.locator('#crop-card').innerText(),/0 из 2/);
  assert.equal(await page.locator('[data-crop="corn"]').getAttribute('data-growth'),'planted');
@@ -112,7 +112,7 @@ try{
  await completeLevel([160,0,208,40],10);
  await page.locator('#next').click();
  await completeLevel([0,216,184,32],10);
- await leaveGame();await page.locator('.bottom-nav [data-nav="crops"]').click();
+ await leaveGame();await page.locator(':is(.bottom-nav,.home-links) [data-nav="crops"]:visible').click();
  assert.match(await page.locator('#crop-card').innerText(),/2 из 2/);
  assert.equal(await page.locator('[data-crop="corn"]').getAttribute('data-growth'),'ripe');
  await page.screenshot({path:'browser-harvest.png',fullPage:true});
@@ -123,7 +123,7 @@ try{
  await page.locator('[data-skin="corn"]').getByRole('button',{name:'Выбрать',exact:true}).click();
  assert.match(await page.locator('[data-skin="corn"]').innerText(),/Используется/);
  await page.reload();
- await leaveGame();await page.locator('.bottom-nav [data-nav="collection"]').click();
+ await leaveGame();await page.locator(':is(.bottom-nav,.home-links) [data-nav="collection"]:visible').click();
  assert.match(await page.locator('[data-skin="corn"]').innerText(),/Используется/);
  assert.match(await page.locator('#wallet').textContent(),/Монеты 240 · Звёзды 9 · Семена 20/);
  await page.locator('.bottom-nav [data-nav="home"]').click();
@@ -132,7 +132,7 @@ try{
  await page.locator('#game canvas').waitFor();
  await page.screenshot({path:'browser-mobile.png',fullPage:true});
  console.log('Full farm loop passed: two wins, harvest, cosmetic selection, reload.');
- await leaveGame();await page.locator('.bottom-nav [data-nav="shop"]').click();
+ await leaveGame();await page.locator(':is(.bottom-nav,.home-links) [data-nav="shop"]:visible').click();
  await page.locator('[data-buy="shovel"]').click();
  assert.match(await page.locator('#wallet').textContent(),/Монеты 200/);
  assert.match(await page.locator('#shop-cards article').first().innerText(),/В наличии: 2/);
@@ -149,7 +149,7 @@ try{
  await page.reload();await page.locator('.hero button').click();
  assert.match(await page.locator('#shovel').innerText(),/· 1/);
  console.log('Shop loop passed: buy, spend, retry, reload.');
- await leaveGame();await page.locator('.bottom-nav [data-nav="shop"]').click();
+ await leaveGame();await page.locator(':is(.bottom-nav,.home-links) [data-nav="shop"]:visible').click();
  await page.locator('[data-buy="tractor"]').click();
  assert.match(await page.locator('#wallet').textContent(),/Монеты 125/);
  await page.locator('.bottom-nav [data-nav="home"]').click();await page.locator('.hero button').click();
@@ -209,7 +209,7 @@ try{
    localStorage.setItem(key,JSON.stringify(save));
  });
  await zonePage.reload();
- await zonePage.locator('.bottom-nav [data-nav="map"]').click();
+ await zonePage.locator(':is(.bottom-nav,.home-links) [data-nav="map"]:visible').click();
  assert.equal(await zonePage.locator('.zone-card').count(),5);
  assert.equal(await zonePage.locator('.zone-scenery').count(),5);
  assert.equal(await zonePage.locator('#campaign .level-node').count(),50);
@@ -223,7 +223,7 @@ try{
     await captureVkScreenshot(zonePage,'screenshot-portrait-'+index+'-600x1200.png',600,1200);
     await captureVkScreenshot(zonePage,'screenshot-landscape-'+index+'-1200x600.png',1200,600);
    }
-   await zonePage.locator('.bottom-nav [data-nav="map"]').click();
+   await zonePage.locator(':is(.bottom-nav,.home-links) [data-nav="map"]:visible').click();
  }
  await zonePage.close();
  console.log('All five zone backgrounds selected and frozen boards rendered.');
@@ -335,7 +335,7 @@ try{
  assert.equal(farmLayout.columns,3,'desktop farm should show three building cards in one row');
  assert.ok(farmLayout.scrollWidth<=farmLayout.viewport+1,'desktop farm horizontal overflow');
  await desktopPage.screenshot({path:'browser-desktop-farm.png',fullPage:true});
- await desktopPage.locator('.bottom-nav [data-nav="map"]').click();
+ await desktopPage.locator(':is(.bottom-nav,.home-links) [data-nav="map"]:visible').click();
  const mapColumns=await desktopPage.locator('#campaign').evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(' ').filter(Boolean).length);
  assert.equal(mapColumns,2,'desktop campaign should use two columns');
  await desktopPage.screenshot({path:'browser-desktop-map.png',fullPage:true});
