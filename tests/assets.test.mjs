@@ -38,3 +38,5 @@ test('all five campaign zones select distinct actual backgrounds with the field 
 });
 
 test('original home logo and character group use distinct transparent WebP art',()=>{for(const id of ['menu_logo','menu_characters']){const a=asset(id);assert.equal(a.type,'webp');assert.equal(a.quality,'approved');const b=readFileSync(new URL('../public/assets/'+a.file,import.meta.url));assert.equal(b.toString('ascii',12,16),'VP8X');assert.ok(b[20]&16,'alpha '+id);}});
+
+test('all nine building stages use distinct transparent 320px WebP art',()=>{const seen=new Set();for(const kind of ['garden','barn','mill'])for(let i=1;i<=3;i++){const a=asset(kind+'_'+i);assert.equal(a.type,'webp');assert.equal(a.quality,'approved');assert.equal(a.width,320);assert.equal(a.height,320);const b=readFileSync(new URL('../public/assets/'+a.file,import.meta.url));assert.equal(b.toString('ascii',12,16),'VP8X');assert.ok(b[20]&16);seen.add(createHash('sha256').update(b).digest('hex'));}assert.equal(seen.size,9);});

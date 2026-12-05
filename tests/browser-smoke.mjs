@@ -62,7 +62,13 @@ try{
  assert.match(await page.locator('#level').innerText(),/Уровень 2/);
  assert.match(await page.locator('#wallet').innerText(),/Монеты 100 · Звёзды 3 · Семена 10/);
  await leaveGame();await page.locator('.bottom-nav [data-nav="farm"]').click();
+ assert.equal(await page.locator('#farm-cards .building-card').count(),3);
+ assert.match(await page.locator('[data-building="garden"] .building-art').getAttribute('src'),/garden_1\.webp$/);
  await page.locator('#farm-cards article').first().getByRole('button',{name:'Улучшить'}).click();
+ assert.match(await page.locator('[data-building="garden"] .building-art').getAttribute('src'),/garden_2\.webp$/);
+ assert.equal(await page.locator('[data-building="garden"]').getAttribute('data-stage'),'2');
+ await page.locator('[data-building="garden"] .building-art').evaluate(async img=>{await img.decode();if(img.naturalWidth!==320)throw Error('building image size');});
+ await page.screenshot({path:'browser-farm.png',fullPage:true});
  assert.match(await page.locator('#farm-cards article').first().innerText(),/2\/3/);
  await leaveGame();await page.locator('.bottom-nav [data-nav="crops"]').click();
  await page.locator('#crop-card article').first().getByRole('button',{name:'Посадить',exact:true}).click();

@@ -54,7 +54,11 @@ export class FarmHub {
   const farm=document.querySelector<HTMLElement>('#farm-cards')!;farm.replaceChildren();
   for(const id of BUILDINGS){
    const stage=f.buildings[id],cost=upgradeCost(id,stage),el=this.card(BUILDING_NAMES[id]+' · '+stage+'/3');
-   el.append(this.image(id+'_'+stage,BUILDING_NAMES[id]),this.text(cost?'Требуется '+cost.coins+' монет и '+cost.stars+' звёзд':'Максимальная стадия'));
+   el.classList.add('building-card');el.dataset.building=id;el.dataset.stage=String(stage);
+   const art=this.image(id+'_'+stage,BUILDING_NAMES[id]+', стадия '+stage);art.className='building-art';
+   const stages=document.createElement('div');stages.className='building-stages';stages.setAttribute('aria-label','Стадия '+stage+' из 3');
+   for(let i=1;i<=3;i++){const marker=document.createElement('span');marker.textContent=String(i);marker.dataset.done=String(i<=stage);stages.append(marker);}
+   el.append(art,stages,this.text(cost?'Требуется '+cost.coins+' монет и '+cost.stars+' звёзд':'Максимальная стадия'));
    el.append(this.button(cost?'Улучшить':'Готово',!cost||c.coins<cost.coins||totalStars(c)<cost.stars,()=>this.update(upgrade(this.read(),id as Building))));
    farm.append(el);
   }

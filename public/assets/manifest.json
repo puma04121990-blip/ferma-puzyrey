@@ -553,6 +553,105 @@
       "sha256": "69c21e7a10406cb553d9e3ec03a9637504d6a944c552c535b3724ad1c08400e1",
       "source": "9a447492-6859-4218-809e-303d97dc25ce",
       "quality": "approved"
+    },
+    {
+      "file": "garden_1.webp",
+      "type": "webp",
+      "role": "building",
+      "width": 320,
+      "height": 320,
+      "bytes": 17274,
+      "sha256": "78bee86048c0e4d498678fa40e7a5eb2d0c5087ea48ce3bad1a6b70779ebc313",
+      "source": "1d3825cb-fe3e-46d0-a0fa-f2afeff4f53c",
+      "quality": "approved"
+    },
+    {
+      "file": "garden_2.webp",
+      "type": "webp",
+      "role": "building",
+      "width": 320,
+      "height": 320,
+      "bytes": 26718,
+      "sha256": "5ec1058a140cd3f803b58c65f0579155ee24d91fc516d4c0847a804601abb726",
+      "source": "1d3825cb-fe3e-46d0-a0fa-f2afeff4f53c",
+      "quality": "approved"
+    },
+    {
+      "file": "garden_3.webp",
+      "type": "webp",
+      "role": "building",
+      "width": 320,
+      "height": 320,
+      "bytes": 31328,
+      "sha256": "a8eb36e55e66a348ebc2237d93f1037e200c42b77fd18da7edfc75bf5aae72db",
+      "source": "1d3825cb-fe3e-46d0-a0fa-f2afeff4f53c",
+      "quality": "approved"
+    },
+    {
+      "file": "barn_1.webp",
+      "type": "webp",
+      "role": "building",
+      "width": 320,
+      "height": 320,
+      "bytes": 21230,
+      "sha256": "a9c5dc71fd665453de082b698eba5f0cb786ca4965c417d82cae3694b3e11a14",
+      "source": "1d3825cb-fe3e-46d0-a0fa-f2afeff4f53c",
+      "quality": "approved"
+    },
+    {
+      "file": "barn_2.webp",
+      "type": "webp",
+      "role": "building",
+      "width": 320,
+      "height": 320,
+      "bytes": 24910,
+      "sha256": "ffbcd79e53db5b7dfdd8cb4e52efa090a65803238c8ca0212ea2e31efca08634",
+      "source": "1d3825cb-fe3e-46d0-a0fa-f2afeff4f53c",
+      "quality": "approved"
+    },
+    {
+      "file": "barn_3.webp",
+      "type": "webp",
+      "role": "building",
+      "width": 320,
+      "height": 320,
+      "bytes": 30134,
+      "sha256": "7fc05b7494d6f2da598a3bb0a1b997af747b62ffcff24fb6fff0c771dc3678cb",
+      "source": "1d3825cb-fe3e-46d0-a0fa-f2afeff4f53c",
+      "quality": "approved"
+    },
+    {
+      "file": "mill_1.webp",
+      "type": "webp",
+      "role": "building",
+      "width": 320,
+      "height": 320,
+      "bytes": 21408,
+      "sha256": "6f43dbe8e85d560009810ac58c30aee4632cb5fb7faaab0922f6ae7783b30d71",
+      "source": "1d3825cb-fe3e-46d0-a0fa-f2afeff4f53c",
+      "quality": "approved"
+    },
+    {
+      "file": "mill_2.webp",
+      "type": "webp",
+      "role": "building",
+      "width": 320,
+      "height": 320,
+      "bytes": 26206,
+      "sha256": "d2a15c25edb06ba0bca755515d1de8a5becc61bd109d7fb063465d21dd623c85",
+      "source": "1d3825cb-fe3e-46d0-a0fa-f2afeff4f53c",
+      "quality": "approved"
+    },
+    {
+      "file": "mill_3.webp",
+      "type": "webp",
+      "role": "building",
+      "width": 320,
+      "height": 320,
+      "bytes": 34058,
+      "sha256": "5dd650c30b08e1b939dacd576e87d0ed66c2fd10fd410d11c90b8f66fe791c53",
+      "source": "1d3825cb-fe3e-46d0-a0fa-f2afeff4f53c",
+      "quality": "approved"
     }
   ]
 }

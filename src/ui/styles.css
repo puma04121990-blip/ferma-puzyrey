@@ -132,3 +132,13 @@ h2{font-size:1.15rem;margin:5px 0;color:#75421e}h3{font-size:.92rem;margin:0}sec
 .hero-characters{display:block;width:min(90%,290px);height:clamp(124px,24dvh,230px);object-fit:contain;filter:drop-shadow(0 4px 5px #1e3d2366);pointer-events:none}
 .home-panel .hero button{position:relative;z-index:2;min-height:54px;margin-top:0}
 @media(max-height:650px){.brand-logo{max-height:132px}.hero-characters{height:clamp(100px,22dvh,145px)}}
+
+/* D31: building art is full-size, stages stay readable and separate from purchase. */
+#farm-cards{grid-template-columns:1fr;gap:12px}
+#farm-cards .building-card{background:linear-gradient(180deg,#c7e9ef 0%,#d1e6af 46%,#fff3d4 80%);padding:10px;gap:8px;box-shadow:0 3px 0 #805127}
+#farm-cards .building-card .building-art{width:min(100%,240px);height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 5px 3px #38501c30)}
+.building-card h3{background:linear-gradient(#fff4d2,#eec783);padding:6px 12px;border:1px solid #aa6d38;border-radius:12px}
+.building-stages{display:flex;gap:10px;align-items:center;justify-content:center}
+.building-stages span{width:26px;height:26px;display:grid;place-items:center;border:2px solid #b88949;border-radius:50%;background:#dfd3b6;color:#74502c;font-size:.8rem}
+.building-stages span[data-done=true]{background:linear-gradient(#a7df59,#4a9630);border-color:#fff1aa;color:#fff;text-shadow:0 1px 2px #315422}
+@media(min-width:420px){#farm-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}

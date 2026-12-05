@@ -287,6 +287,71 @@ const prototype:Readonly<Record<string,Asset>>={
 // Populate only after the actual binary exists and is visually approved.
 export const ART_OVERRIDES:Readonly<Partial<Record<string,Asset>>>=Object.freeze({
 
+  "garden_1": {
+    "file": "garden_1.webp",
+    "type": "webp",
+    "width": 320,
+    "height": 320,
+    "quality": "approved"
+  },
+  "garden_2": {
+    "file": "garden_2.webp",
+    "type": "webp",
+    "width": 320,
+    "height": 320,
+    "quality": "approved"
+  },
+  "garden_3": {
+    "file": "garden_3.webp",
+    "type": "webp",
+    "width": 320,
+    "height": 320,
+    "quality": "approved"
+  },
+  "barn_1": {
+    "file": "barn_1.webp",
+    "type": "webp",
+    "width": 320,
+    "height": 320,
+    "quality": "approved"
+  },
+  "barn_2": {
+    "file": "barn_2.webp",
+    "type": "webp",
+    "width": 320,
+    "height": 320,
+    "quality": "approved"
+  },
+  "barn_3": {
+    "file": "barn_3.webp",
+    "type": "webp",
+    "width": 320,
+    "height": 320,
+    "quality": "approved"
+  },
+  "mill_1": {
+    "file": "mill_1.webp",
+    "type": "webp",
+    "width": 320,
+    "height": 320,
+    "quality": "approved"
+  },
+  "mill_2": {
+    "file": "mill_2.webp",
+    "type": "webp",
+    "width": 320,
+    "height": 320,
+    "quality": "approved"
+  },
+  "mill_3": {
+    "file": "mill_3.webp",
+    "type": "webp",
+    "width": 320,
+    "height": 320,
+    "quality": "approved"
+  },
+
+
   "field_zone_1": {
     "file": "field_zone_1.webp",
     "type": "webp",
