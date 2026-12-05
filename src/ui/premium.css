@@ -1,0 +1,88 @@
+/* UI2 / D42: approved concept direction. Real art layers, live values and controls.
+   This first production pass deliberately preserves Phaser FIT and all reducers. */
+:root{--ink:#56321e;--cream:#fff7df;--gold:#ffda72;--shadow:0 6px 16px #183e2860;--play:linear-gradient(180deg,#c1fa62 0%,#77d82b 36%,#3fa616 75%,#237d10 100%);--wood:linear-gradient(155deg,#d59243,#9a521f);color:var(--ink);background:#275c37;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+body{background:linear-gradient(180deg,#1d659b30,#124a27a8),url('/assets/field_zone_1.webp') center 65%/cover fixed;background-color:#275c37}
+#app{isolation:isolate;gap:8px}
+#app:not([data-active-screen=game])>header{display:grid;justify-items:center;gap:4px;padding:4px 8px;background:transparent;border:0;box-shadow:none}
+#app:not([data-active-screen=game])>header h1{font-size:clamp(1.2rem,2.2vw,1.8rem);color:#fff4d2;text-shadow:0 2px 3px #294223}
+#app[data-active-screen=home]>header h1{display:none}
+#app>header .wallet{display:flex;justify-content:center;align-items:center;gap:5px;width:min(100%,700px);margin:0;color:#fff4db;font-size:clamp(.65rem,2.1vw,.85rem);line-height:1.15;white-space:nowrap}
+.wallet-separator{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.currency{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:3px;padding:3px 6px;border:1px solid #ffd985;border-radius:22px;background:linear-gradient(180deg,#8a4c26,#532d19);box-shadow:inset 0 1px 2px #fff3ad5c,0 2px 4px #163c2355}
+.currency img{width:24px;height:24px;flex-shrink:0;filter:drop-shadow(0 1px 1px #351a13)}
+.currency b{font-variant-numeric:tabular-nums;color:#fff;font-weight:850}
+button{border:1px solid #a34f19;border-radius:15px;box-shadow:inset 0 1px 0 #ffffff8a,0 3px 0 #3b6d24,0 4px 8px #183d2530;background:var(--play);color:#fff;text-shadow:0 1px 2px #27501d;transition:filter .14s,transform .12s}
+button:not(:disabled):hover{filter:brightness(1.08)}
+button:not(:disabled):active{transform:translateY(2px);filter:brightness(.96)}
+button:disabled{opacity:.64;filter:saturate(.55);box-shadow:none}
+button:focus-visible{outline:3px solid #fff3a1;outline-offset:2px}
+#app[data-active-screen=home] .home-panel{position:relative;isolation:isolate;overflow:hidden;padding:10px;border:1px solid #fff3bd9e;border-radius:28px;background:linear-gradient(180deg,#143f3710,#164f2199),url('/assets/field_zone_1.webp') center 60%/cover;box-shadow:0 8px 26px #183b2766;gap:6px}
+#app[data-active-screen=home] .home-panel .hero{border:0;border-radius:0;background:none;box-shadow:none;min-height:0;padding:4px;gap:0;justify-content:center}
+#app[data-active-screen=home] .hero-title h2{width:min(80%,275px);margin:0}
+#app[data-active-screen=home] .brand-logo{max-height:clamp(108px,17dvh,210px);filter:drop-shadow(0 5px 5px #16412155)}
+#app[data-active-screen=home] .hero-characters{width:min(96%,390px);height:clamp(118px,26dvh,265px);filter:drop-shadow(0 7px 5px #19401d66)}
+#app[data-active-screen=home] .hero button{min-width:min(100%,275px);min-height:50px;border:3px solid #ffdc61;border-radius:32px;background:var(--play);font-size:clamp(1rem,3vw,1.35rem);padding:7px 18px;box-shadow:inset 0 2px 1px #fff6a8,0 4px 0 #945516,0 6px 13px #19401e8c}
+#app[data-active-screen=home] .hero button::before{content:'▶';margin-right:8px}
+#app[data-active-screen=home] .home-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:6px 0 0;align-content:center}
+#app[data-active-screen=home] .home-links .game-tile{position:relative;display:grid;justify-items:center;align-content:center;gap:0;min-height:84px;min-width:0;padding:3px 2px 4px;border:2px solid #ffd768;border-radius:22px;background:radial-gradient(ellipse at 50% 20%,#fff5b766,transparent 65%),linear-gradient(160deg,#c6f38a,#65b83a 70%,#3e8529);box-shadow:inset 0 2px 0 #ffffff78,0 3px 0 #85501f,0 5px 8px #1a3b245c;color:#fff;text-align:center;font-size:.73rem;text-shadow:0 1px 2px #432b19}
+#app[data-active-screen=home] .game-tile[data-nav=map]{background:linear-gradient(150deg,#d69bff,#9140cd)}
+#app[data-active-screen=home] .game-tile[data-nav=crops]{background:linear-gradient(150deg,#ffdf71,#e89423)}
+#app[data-active-screen=home] .game-tile[data-nav=collection]{background:linear-gradient(150deg,#c892ff,#703bbd)}
+#app[data-active-screen=home] .game-tile[data-nav=shop]{background:linear-gradient(150deg,#7ce8ff,#258bd6)}
+#app[data-active-screen=home] .game-tile[data-nav=rewards]{background:linear-gradient(150deg,#ff9cbf,#cb3b7c)}
+#app[data-active-screen=home] .home-links .game-tile img{width:clamp(39px,12vw,76px);height:clamp(39px,12vw,76px);filter:drop-shadow(0 3px 2px #57371c50)}
+#app[data-active-screen=home] .home-links .game-tile span{display:block;width:100%;padding:4px 1px;border-radius:14px;background:#503014bb;line-height:1.05;overflow-wrap:anywhere}
+#app[data-active-screen=home] #reward-summary{color:#fff9de;text-shadow:0 1px 2px #123b22;font-size:.72rem}
+#app[data-active-screen=home] .home-links [data-nav=help],#app[data-active-screen=home] .home-links [data-nav=settings]{grid-column:auto;min-height:38px;border:1px solid #ffe6a3b0;background:#234b32bc;color:#fff;text-shadow:none;box-shadow:none;justify-content:center;text-align:center;font-size:.72rem}
+#app[data-active-screen=home] .home-links [data-nav=settings]{grid-column:span 2}
+#app[data-active-screen=home]>.bottom-nav{display:none}
+#app:not([data-active-screen=game])>.bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr));padding:5px;border:2px solid #efba62;border-radius:23px;background:var(--wood);gap:3px;box-shadow:var(--shadow)}
+.bottom-nav button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;min-width:0;min-height:48px;border:0;background:#fff0a51c;box-shadow:none;border-radius:13px;font-size:clamp(.52rem,1.6vw,.76rem);padding:2px;text-shadow:0 1px 2px #442618}
+.bottom-nav button img{width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 1px #52270e70)}
+.bottom-nav button[aria-current=true]{background:linear-gradient(#fff4a2,#f4a91d);color:#5d321b;text-shadow:none;outline:1px solid #fff4bc;box-shadow:0 2px 5px #45230f66}
+footer{color:#fff7de;text-shadow:0 1px 2px #244a2a;line-height:1.4}
+footer button{min-height:34px;background:#1f452da6;border:1px solid #f9dda27d;box-shadow:none;color:#fff;text-shadow:none}
+#app>section[data-screen]:not(.home-panel):not(.game-panel):not(.legal-panel){min-width:0}
+#app>section[data-screen]:not(.home-panel):not(.game-panel):not(.legal-panel)>h2{width:max-content;max-width:100%;margin:0 auto 6px;border:1px solid #ffde8a;border-radius:20px;padding:7px 20px;background:var(--wood);color:#fff8df;text-shadow:0 2px 2px #61301b;box-shadow:0 3px 0 #76421b}
+#app>section[data-screen]:not(.home-panel):not(.game-panel):not(.legal-panel)>p{color:#fff8e6;text-shadow:0 1px 3px #1b4429;text-align:center}
+.farm-card,.audio-settings,.help-panel,.legal-body,#level-result{border:1px solid #ffd98d;border-radius:22px;background:linear-gradient(150deg,#fff9e7,#f8e6b5);box-shadow:var(--shadow)}
+.farm-card button{border-color:#b99b43}
+.farm-card progress{accent-color:#58b629}
+#app[data-active-screen=game]>header{background:#214a34b8;border:1px solid #ffdb7b;border-radius:20px}
+#app[data-active-screen=game]>.bottom-nav button{background:#875123;border:1px solid #f3c779;border-radius:13px;min-height:40px;padding:2px 6px}
+#app[data-active-screen=game]>.bottom-nav button img{width:19px;height:19px}
+#app[data-active-screen=game] #game{border-color:#ffd270;box-shadow:0 2px 7px #183b2455}
+#app[data-active-screen=game] .level-hud{border:1px solid #f0c978;border-radius:15px;background:linear-gradient(#fff7df,#ffe9ae)}
+#app[data-active-screen=game] .boosters button{background:radial-gradient(ellipse at 50% 15%,#ffffff66,transparent 70%),linear-gradient(#61c8ff,#3379bd);border:1px solid #ffd780;border-radius:12px;box-shadow:inset 0 1px 0 #fff8,0 2px 0 #265a8b;color:#fff;text-shadow:0 1px 2px #174b81}
+#app[data-active-screen=game] .boosters button[aria-pressed=true]{background:linear-gradient(#f9b9ff,#8849c6);outline:2px solid #ffeb75}
+#app[data-active-screen=game] .boosters button:disabled{background:#b4ad87;box-shadow:none}
+#app[data-active-screen=game] #status{border-radius:11px;background:#fff4d5}
+@media(min-width:720px){
+ #app[data-active-screen=home] .home-panel{padding:10px 20px;gap:15px}
+ #app[data-active-screen=home] .home-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
+ #app[data-active-screen=home] .home-links .game-tile{min-height:88px;font-size:.91rem}
+ #app[data-active-screen=home] .home-links .game-tile img{width:64px;height:64px}
+ #app[data-active-screen=home] .home-links [data-nav=settings]{grid-column:auto}
+ #app[data-active-screen=home] .home-links [data-nav=help]{grid-column:auto}
+}
+@media(min-width:900px){
+ #app[data-active-screen=home] .home-panel{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);padding:12px 24px;gap:20px}
+ #app[data-active-screen=home] .hero-title h2{width:min(78%,350px)}
+ #app[data-active-screen=home] .hero-characters{width:min(95%,440px);height:clamp(140px,32dvh,300px)}
+ #app[data-active-screen=home] .home-links .game-tile{min-height:clamp(72px,13dvh,120px);font-size:clamp(.8rem,1.2vw,1rem)}
+ #app[data-active-screen=home] .home-links .game-tile img{width:clamp(45px,9dvh,85px);height:clamp(45px,9dvh,85px)}
+ #app[data-active-screen=home] .home-links [data-nav=help],#app[data-active-screen=home] .home-links [data-nav=settings]{min-height:36px;font-size:.85rem}
+}
+@media(orientation:landscape) and (min-width:640px){
+ #app[data-active-screen=game]{--field-h:min(650px,max(180px,calc(100dvh - 78px)),calc((100vw - 20px)*.48*1.4375))}
+ #app[data-active-screen=game] .controls{background:linear-gradient(150deg,#fff6dc,#f4deb2);border:1px solid #ffd78b;border-radius:15px}
+}
+@media(orientation:landscape) and (max-height:719px){
+ #app[data-active-screen=game] .controls:has(#level-result[hidden])::after{display:none}
+ #app[data-active-screen=game] .level-hud{padding:4px 7px}
+ #app[data-active-screen=game] .level-hud p{line-height:1.15}
+ #app[data-active-screen=game] .boosters button{min-height:44px}
+ #app[data-active-screen=game] .controls>button{min-height:44px}
+}
+@media(max-width:370px){.currency{padding:2px 3px;gap:1px}.currency img{width:19px;height:19px}#app>header .wallet{font-size:.59rem;gap:2px}#app[data-active-screen=home] .home-panel{padding:6px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}

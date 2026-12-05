@@ -73,14 +73,14 @@ try{
   console.log('Shot',i+1,await page.locator('#stats').innerText(),await page.locator('#status').innerText());
  }
  assert.match(await page.locator('#status').innerText(),/Уровень пройден/);
- assert.match(await page.locator('#wallet').innerText(),/Монеты 100 · Звёзды 3 · Семена 10/);
+ assert.match(await page.locator('#wallet').textContent(),/Монеты 100 · Звёзды 3 · Семена 10/);
  assert.equal(await page.locator('#level-result').getAttribute('data-outcome'),'won');
  assert.match(await page.locator('.result-reward').innerText(),/100 монет · 10 семян/);
  assert.match(await page.locator('#game').getAttribute('data-last-effects'),/pop|fall/);
  await page.screenshot({path:'browser-win.png',fullPage:true});
  await page.reload();await page.locator('.hero button').click();await page.waitForFunction(()=>!document.querySelector('#swap').disabled);
  assert.match(await page.locator('#level').innerText(),/Уровень 2/);
- assert.match(await page.locator('#wallet').innerText(),/Монеты 100 · Звёзды 3 · Семена 10/);
+ assert.match(await page.locator('#wallet').textContent(),/Монеты 100 · Звёзды 3 · Семена 10/);
  await leaveGame();await page.locator('.bottom-nav [data-nav="farm"]').click();
  assert.equal(await page.locator('#farm-cards .building-card').count(),3);
  assert.match(await page.locator('[data-building="garden"] .building-art').getAttribute('src'),/garden_1\.webp$/);
@@ -125,7 +125,7 @@ try{
  await page.reload();
  await leaveGame();await page.locator('.bottom-nav [data-nav="collection"]').click();
  assert.match(await page.locator('[data-skin="corn"]').innerText(),/Используется/);
- assert.match(await page.locator('#wallet').innerText(),/Монеты 240 · Звёзды 9 · Семена 20/);
+ assert.match(await page.locator('#wallet').textContent(),/Монеты 240 · Звёзды 9 · Семена 20/);
  await page.locator('.bottom-nav [data-nav="home"]').click();
  await page.locator('.hero button').click();
  assert.match(await page.locator('#level').innerText(),/Уровень 4/);
@@ -134,7 +134,7 @@ try{
  console.log('Full farm loop passed: two wins, harvest, cosmetic selection, reload.');
  await leaveGame();await page.locator('.bottom-nav [data-nav="shop"]').click();
  await page.locator('[data-buy="shovel"]').click();
- assert.match(await page.locator('#wallet').innerText(),/Монеты 200/);
+ assert.match(await page.locator('#wallet').textContent(),/Монеты 200/);
  assert.match(await page.locator('#shop-cards article').first().innerText(),/В наличии: 2/);
  await page.reload();await page.locator('.hero button').click();
  assert.match(await page.locator('#shovel').innerText(),/2/);
@@ -151,7 +151,7 @@ try{
  console.log('Shop loop passed: buy, spend, retry, reload.');
  await leaveGame();await page.locator('.bottom-nav [data-nav="shop"]').click();
  await page.locator('[data-buy="tractor"]').click();
- assert.match(await page.locator('#wallet').innerText(),/Монеты 125/);
+ assert.match(await page.locator('#wallet').textContent(),/Монеты 125/);
  await page.locator('.bottom-nav [data-nav="home"]').click();await page.locator('.hero button').click();
  assert.match(await page.locator('#tractor').innerText(),/· 1/);
  await page.locator('#tractor').click();await canvas.scrollIntoViewIfNeeded();await page.waitForTimeout(300);
@@ -163,7 +163,7 @@ try{
  console.log('Tractor purchase, use and retry passed.');
  await page.locator('.bottom-nav [data-nav="home"]').click();
  await page.locator('[data-nav="rewards"]').click();
- const balance=async()=>Number((await page.locator('#wallet').innerText()).match(/Монеты (\d+)/)[1]);
+ const balance=async()=>Number((await page.locator('#wallet').textContent()).match(/Монеты (\d+)/)[1]);
  const before=await balance();
  await page.locator('#claim-daily').click();assert.equal(await balance(),before+30);
  assert.equal(await page.locator('#claim-daily').isDisabled(),true);
@@ -259,17 +259,17 @@ try{
  await vkPage.evaluate(()=>sessionStorage.setItem('mockAd','unavailable'));
  await vkPage.locator('#ad-daily').click();
  await vkPage.waitForFunction(()=>document.querySelector('[data-screen="rewards"] .ad-message').textContent.includes('недоступна'));
- assert.match(await vkPage.locator('#wallet').innerText(),/Монеты 30/);
+ assert.match(await vkPage.locator('#wallet').textContent(),/Монеты 30/);
  await vkPage.evaluate(()=>sessionStorage.setItem('mockAd','cancel'));
  await vkPage.locator('#ad-daily').click();
  await vkPage.waitForFunction(()=>document.querySelector('[data-screen="rewards"] .ad-message').textContent.includes('не завершён'));
- assert.match(await vkPage.locator('#wallet').innerText(),/Монеты 30/);
+ assert.match(await vkPage.locator('#wallet').textContent(),/Монеты 30/);
  await vkPage.evaluate(()=>sessionStorage.setItem('mockAd','success'));
  await vkPage.locator('#ad-daily').click();
  await vkPage.waitForFunction(()=>{const c=JSON.parse(sessionStorage.getItem('mockCloud42')||'null');return c?.coins===60;});
  assert.equal(await vkPage.locator('#ad-daily').isDisabled(),true);
  await vkPage.reload();await vkPage.locator('.hero button').waitFor();
- assert.match(await vkPage.locator('#wallet').innerText(),/Монеты 60/);
+ assert.match(await vkPage.locator('#wallet').textContent(),/Монеты 60/);
  await vkPage.locator('[data-nav="rewards"]').click();assert.equal(await vkPage.locator('#ad-daily').isDisabled(),true);
  console.log('Mock VK ads: unavailable, cancel, confirmed reward and reload passed.');
  await vkPage.locator('.bottom-nav [data-nav="home"]').click();await vkPage.locator('.hero button').click();
@@ -282,7 +282,7 @@ try{
   await vkPage.waitForFunction(n=>document.querySelector('#stats').textContent.includes('Выстрелы: '+n+' ·'),8-i);
   await vkPage.waitForFunction(()=>!document.querySelector('#retry').disabled);
  }
- assert.match(await vkPage.locator('#wallet').innerText(),/Монеты 160/);
+ assert.match(await vkPage.locator('#wallet').textContent(),/Монеты 160/);
  await vkPage.locator('#ad-win').click();
  await vkPage.waitForFunction(()=>JSON.parse(sessionStorage.getItem('mockCloud42')||'null')?.coins===210);
  assert.equal(await vkPage.locator('#ad-win').isVisible(),false);
@@ -291,7 +291,7 @@ try{
  await vkPage.waitForFunction(()=>document.querySelector('#save-state').textContent==='Прогресс сохранён в VK');
  await vkPage.evaluate(()=>sessionStorage.setItem('mockUser','43'));
  await vkPage.reload();await vkPage.locator('.hero button').waitFor();
- assert.match(await vkPage.locator('#wallet').innerText(),/Монеты 0/);
+ assert.match(await vkPage.locator('#wallet').textContent(),/Монеты 0/);
  await vkPage.waitForFunction(()=>document.querySelector('#save-state').textContent==='Прогресс сохранён в VK');
  await vkPage.evaluate(()=>{
   sessionStorage.setItem('mockUser','42');
@@ -302,7 +302,7 @@ try{
   sessionStorage.setItem('mockCloud42',JSON.stringify(remote));
  });
  await vkPage.reload();await vkPage.locator('.hero button').waitFor();
- assert.match(await vkPage.locator('#wallet').innerText(),/Монеты 111/);
+ assert.match(await vkPage.locator('#wallet').textContent(),/Монеты 111/);
  assert.match(await vkPage.locator('#save-state').innerText(),/Конфликт сохранений VK/);
  assert.equal(await vkPage.evaluate(()=>JSON.parse(sessionStorage.getItem('mockCloud42')).coins),222);
  assert.equal(await vkPage.evaluate(()=>localStorage.getItem('bubblefarm_v2_campaign')),null);
@@ -359,6 +359,28 @@ try{
  assert.deepEqual(desktopErrors,[]);assert.deepEqual(desktopFailed,[]);
  await desktopContext.close();
  console.log('Desktop responsive layout passed: home, farm, map, 1440px and 1920px gameplay.');
+ // Short iframe: simulate the usable content area below VK/browser chrome, not monitor resolution.
+ const embedded=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1.5});
+ const framePage=await embedded.newPage();
+ await framePage.setContent('<iframe title="VK preview frame" style="border:0;width:1280px;height:540px" src="'+url+'"></iframe>');
+ const frame=framePage.frameLocator('iframe');
+ await frame.locator('.hero button').waitFor();
+ assert.equal(await frame.locator('.home-links .game-tile').count(),6);
+ assert.equal(await frame.locator('#wallet .currency').count(),3);
+ await frame.locator('.hero button').click();
+ await frame.locator('#game canvas').waitFor();
+ await frame.locator('#game canvas').evaluate(el=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ const shortFrame=await frame.locator('#app').evaluate(app=>{
+  const c=app.querySelector('#game canvas').getBoundingClientRect(),h=app.querySelector('#game').getBoundingClientRect(),controls=app.querySelector('.controls').getBoundingClientRect();
+  return {height:innerHeight,width:innerWidth,canvasBottom:c.bottom,hostBottom:h.bottom,controlsBottom:controls.bottom,canvasWidth:c.width,scrollWidth:document.documentElement.scrollWidth};
+ });
+ assert.ok(shortFrame.canvasBottom<=shortFrame.height+2&&shortFrame.hostBottom<=shortFrame.height+2,'short iframe cuts shooter '+JSON.stringify(shortFrame));
+ assert.ok(shortFrame.controlsBottom<=shortFrame.height+2,'short iframe cuts controls '+JSON.stringify(shortFrame));
+ assert.ok(shortFrame.scrollWidth<=shortFrame.width+1,'short iframe horizontal overflow');
+ await framePage.screenshot({path:'browser-vk-short-iframe.png'});
+ await embedded.close();
+ console.log('UI2 short iframe passed',JSON.stringify(shortFrame));
+
 
  assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
  await finishVkMedia();

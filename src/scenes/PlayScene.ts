@@ -313,7 +313,9 @@ export class PlayScene extends Phaser.Scene{
   }
   private refresh(){
     const s=this.state;const field=fieldAssetId(s.level.zone);if(this.fieldBackground.texture.key!==field)this.fieldBackground.setTexture(field).setDisplaySize(320,460);document.querySelector<HTMLElement>('#game')!.dataset.field=field;if(s.phase==='won'){const next=claim(this.campaign,this.attempt,s.level.id,s.stars,s.score);if(next!==this.campaign){this.earned={coins:next.coins-this.campaign.coins,seeds:next.seeds-this.campaign.seeds};this.campaign=next;this.storageOK=this.store.save(next);}}this.drawBoard();
-    document.querySelector<HTMLElement>('#wallet')!.textContent='Монеты '+this.campaign.coins+' · Звёзды '+totalStars(this.campaign)+' · Семена '+this.campaign.seeds;
+    document.querySelector<HTMLElement>('#coin-value')!.textContent=String(this.campaign.coins);
+    document.querySelector<HTMLElement>('#star-value')!.textContent=String(totalStars(this.campaign));
+    document.querySelector<HTMLElement>('#seed-value')!.textContent=String(this.campaign.seeds);
     document.querySelector<HTMLElement>('#save-state')!.textContent=this.store.message(this.storageOK);
     this.mapButtons.forEach((b,i)=>{const l=LEVELS[i],best=this.campaign.best[String(l.id)];b.disabled=!unlocked(this.campaign,l.id)||s.phase==='flying';b.setAttribute('aria-current',i===this.levelIndex?'true':'false');b.textContent='';const number=document.createElement('strong');number.textContent=String(l.id);const label=document.createElement('span');label.textContent=best?'★'.repeat(best.stars)+'☆'.repeat(3-best.stars):unlocked(this.campaign,l.id)?'Играть':'Закрыт';b.append(number,label);b.dataset.state=best?'won':unlocked(this.campaign,l.id)?'open':'locked';b.setAttribute('aria-label','Уровень '+l.id+' — '+l.name+', '+label.textContent);});
     for(const area of document.querySelectorAll<HTMLElement>('.zone-card')){

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import {prepareCampaignStore} from './services/campaignStore.ts';
 import {PlayScene} from './scenes/PlayScene.ts';
 import './ui/styles.css';
+import './ui/premium.css';
 const status=document.querySelector<HTMLElement>('#status')!;
 async function boot(){
 try {
