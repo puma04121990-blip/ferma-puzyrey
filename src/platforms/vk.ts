@@ -13,7 +13,9 @@ export function vkCandidate(search:string,embedded:boolean):boolean{
  const p=new URLSearchParams(search);return embedded&&p.get('vk_app_id')===String(APP_ID)&&p.has('vk_platform');
 }
 export class VkPlatform{
- constructor(private bridge:Bridge,readonly userId:number){}
+ private bridge:Bridge;
+ readonly userId:number;
+ constructor(bridge:Bridge,userId:number){this.bridge=bridge;this.userId=userId;}
  static async connect(bridge:Bridge,ms=3000):Promise<VkPlatform>{
   const init=record(await deadline(()=>bridge.send('VKWebAppInit'),ms));
   if(init.result!==true)throw Error('VK init refused');
