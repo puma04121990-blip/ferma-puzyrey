@@ -37,6 +37,18 @@ export class PlayScene extends Phaser.Scene{
   private cannon!:Phaser.GameObjects.Image;
   private mapButtons:HTMLButtonElement[]=[];
   private hub!:FarmHub;
+  private layoutFrame=0;
+  private layoutObserver?:ResizeObserver;
+  private syncField=()=>{
+    cancelAnimationFrame(this.layoutFrame);
+    this.layoutFrame=requestAnimationFrame(()=>{
+      if(this.hub.current()!=='game')return;
+      const host=document.querySelector<HTMLElement>('#game')!;
+      if(!host.clientWidth||!host.clientHeight)return;
+      this.scale.refresh();this.scale.updateBounds();
+      this.drawBoard();
+    });
+  };
   constructor(){super('play');}
   preload(){
     const ids=[...TYPES.map(type=>'bubble_'+type),...CROPS.map(id=>'skin_'+id),...FIELD_IDS,'ice_overlay','cannon_base','cannon_barrel','booster_bomb','booster_rainbow','booster_beam','obstacle_crate','obstacle_animal','obstacle_weed','obstacle_weed_damaged'];
@@ -55,18 +67,33 @@ export class PlayScene extends Phaser.Scene{
     this.state=start(LEVELS[this.levelIndex],this.campaign.inventory);this.newAttempt();
     const map=document.querySelector<HTMLElement>('#campaign')!;
     map.replaceChildren();
+    let zonePath:HTMLElement;
     this.mapButtons=LEVELS.map((l,i)=>{
-      if(i===0||(l.zone??1)!==(LEVELS[i-1].zone??1)){const h=document.createElement('h3');h.className='zone-heading';h.textContent=ZONES.find(z=>z.id===(l.zone??1))?.name??'';map.append(h);}
-      const b=document.createElement('button');b.type='button';b.addEventListener('click',()=>{if(!unlocked(this.campaign,l.id)||this.state.phase==='flying')return;this.hub.show('game');if(i!==this.levelIndex||this.state.phase==='won'||this.state.phase==='lost'){this.levelIndex=i;this.resetLevel();}});
-      map.append(b);return b;
+      const zone=l.zone??1;
+      if(i===0||zone!==(LEVELS[i-1].zone??1)){
+        const area=document.createElement('section');area.className='zone-card';area.dataset.zone=String(zone);
+        const heading=document.createElement('h3');heading.className='zone-heading';heading.textContent=ZONES.find(z=>z.id===zone)?.name??'';
+        const scenery=document.createElement('img');scenery.className='zone-scenery';scenery.src=assetUrl(fieldAssetId(zone));scenery.alt='';
+        const progress=document.createElement('p');progress.className='zone-progress';
+        zonePath=document.createElement('div');zonePath.className='zone-path';
+        area.append(scenery,heading,progress,zonePath);map.append(area);
+      }
+      const b=document.createElement('button');b.type='button';b.className='level-node';
+      b.dataset.level=String(l.id);
+      b.addEventListener('click',()=>{if(!unlocked(this.campaign,l.id)||this.state.phase==='flying')return;this.hub.show('game');if(i!==this.levelIndex||this.state.phase==='won'||this.state.phase==='lost'){this.levelIndex=i;this.resetLevel();}});
+      zonePath.append(b);return b;
     });
 
     this.graphics=this.add.graphics().setDepth(2);
     this.hub=new FarmHub(()=>this.campaign,(c:Campaign)=>{if(c!==this.campaign){this.campaign=c;this.state={...this.state,boosters:{...c.inventory}};this.storageOK=this.store.save(c);this.refresh();}},(screen:Screen)=>{
       this.pointerId=null;
       if(screen!=='game'){this.targetMode=null;this.state=arm(this.state,null);}
-      if(screen==='game'){this.scale.refresh();this.scale.updateBounds();requestAnimationFrame(()=>{this.scale.refresh();this.scale.updateBounds();this.drawBoard();});}
+      if(screen==='game')this.syncField();
     });
+    this.layoutObserver=new ResizeObserver(this.syncField);
+    this.layoutObserver.observe(document.querySelector<HTMLElement>('#game')!);
+    window.addEventListener('resize',this.syncField);
+    window.addEventListener('orientationchange',this.syncField);
     const navButtons=[...document.querySelectorAll<HTMLButtonElement>('[data-nav]')];
     const onNav=(e:Event)=>{if(this.state.phase==='flying')return;const b=e.currentTarget as HTMLButtonElement;this.hub.show(b.dataset.nav as Screen);};
     for(const b of navButtons)b.addEventListener('click',onNav);
@@ -121,6 +148,8 @@ export class PlayScene extends Phaser.Scene{
     window.addEventListener('blur',cancel);window.addEventListener('keydown',onKey);
     this.game.canvas.addEventListener('touchcancel',cancel);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{
+      this.layoutObserver?.disconnect();cancelAnimationFrame(this.layoutFrame);
+      window.removeEventListener('resize',this.syncField);window.removeEventListener('orientationchange',this.syncField);
       for(const b of navButtons)b.removeEventListener('click',onNav);
       for(const {button,handler} of toolHandlers)button.removeEventListener('click',handler);
       swapBtn.removeEventListener('click',onSwap);retry.removeEventListener('click',onRetry);next.removeEventListener('click',onNext);pause.removeEventListener('click',onPause);
@@ -179,7 +208,12 @@ export class PlayScene extends Phaser.Scene{
     const s=this.state;const field=fieldAssetId(s.level.zone);if(this.fieldBackground.texture.key!==field)this.fieldBackground.setTexture(field).setDisplaySize(320,460);document.querySelector<HTMLElement>('#game')!.dataset.field=field;if(s.phase==='won'){const next=claim(this.campaign,this.attempt,s.level.id,s.stars,s.score);if(next!==this.campaign){this.campaign=next;this.storageOK=this.store.save(next);}}this.drawBoard();
     document.querySelector<HTMLElement>('#wallet')!.textContent='Монеты '+this.campaign.coins+' · Звёзды '+totalStars(this.campaign)+' · Семена '+this.campaign.seeds;
     document.querySelector<HTMLElement>('#save-state')!.textContent=this.storageOK?'Прогресс сохранён на устройстве':'Сохранение недоступно: прогресс только до закрытия страницы';
-    this.mapButtons.forEach((b,i)=>{const l=LEVELS[i],best=this.campaign.best[String(l.id)];b.disabled=!unlocked(this.campaign,l.id)||s.phase==='flying';b.setAttribute('aria-current',i===this.levelIndex?'true':'false');b.textContent=l.id+' '+(best?'★'.repeat(best.stars)+'☆'.repeat(3-best.stars):unlocked(this.campaign,l.id)?'Играть':'Закрыт');});
+    this.mapButtons.forEach((b,i)=>{const l=LEVELS[i],best=this.campaign.best[String(l.id)];b.disabled=!unlocked(this.campaign,l.id)||s.phase==='flying';b.setAttribute('aria-current',i===this.levelIndex?'true':'false');b.textContent='';const number=document.createElement('strong');number.textContent=String(l.id);const label=document.createElement('span');label.textContent=best?'★'.repeat(best.stars)+'☆'.repeat(3-best.stars):unlocked(this.campaign,l.id)?'Играть':'Закрыт';b.append(number,label);b.dataset.state=best?'won':unlocked(this.campaign,l.id)?'open':'locked';b.setAttribute('aria-label','Уровень '+l.id+' — '+l.name+', '+label.textContent);});
+    for(const area of document.querySelectorAll<HTMLElement>('.zone-card')){
+      const list=LEVELS.filter(l=>(l.zone??1)===Number(area.dataset.zone));
+      const won=list.filter(l=>this.campaign.best[String(l.id)]).length;
+      area.querySelector<HTMLElement>('.zone-progress')!.textContent=won+' / '+list.length+' пройдено';
+    }
     document.querySelector<HTMLElement>('#level')!.textContent='Уровень '+s.level.id+' — '+s.level.name;
     document.querySelector<HTMLElement>('#zone')!.textContent=ZONES.find(z=>z.id===(s.level.zone??1))?.name??'';
     document.querySelector<HTMLElement>('#stats')!.textContent='Выстрелы: '+s.shots+' · Очки: '+s.score+' · Осталось: '+s.grid.cells.size;

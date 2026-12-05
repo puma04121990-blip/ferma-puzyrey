@@ -105,3 +105,21 @@ h2{font-size:1.15rem;margin:5px 0;color:#75421e}h3{font-size:.92rem;margin:0}sec
 .home-links [data-nav=shop],.home-links [data-nav=rewards]{grid-column:auto}
 .home-links [data-nav=help]{min-height:44px}
 .map-panel{background:url('/assets/field_zone_1.webp') center/cover}
+
+/* D28: five distinct illustrated regions, readable numbered level nodes. */
+#campaign{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:4px;max-height:68dvh;overflow-y:auto;overscroll-behavior:contain}
+.zone-card{position:relative;isolation:isolate;overflow:hidden;border:2px solid #8a582c;border-radius:16px;padding:10px;background:#d3d9aa;box-shadow:0 3px 0 #805127}
+.zone-card .zone-scenery{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 65%;z-index:-2}
+.zone-card::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#fff0ccaa,#31542b35)}
+.zone-card .zone-heading{margin:0 auto 4px;max-width:95%;background:linear-gradient(#fff4d2,#eec783);border:1px solid #ab783e;color:#55311b;box-shadow:0 2px 0 #805127;font-size:.95rem}
+.zone-card .zone-progress{width:max-content;margin:6px auto 10px;padding:4px 10px;border-radius:10px;background:#fff2cde6;font-size:.76rem}
+.zone-path{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;position:relative;isolation:isolate;padding:4px 12px 12px}
+.zone-path::before{content:'';position:absolute;inset:5px 25%;border:5px dotted #ffe5a7bb;border-radius:48%;z-index:-1;pointer-events:none}
+#campaign .level-node{min-width:0;width:min(100%,108px);min-height:60px;justify-self:center;transform:none;border:3px solid #fff0ae;border-radius:24px;display:grid;align-content:center;justify-items:center;gap:2px;background:linear-gradient(#a7df59,#4a9630);box-shadow:0 3px 0 #754524,0 5px 8px #2b3c2470}
+#campaign .level-node strong{font-size:1.28rem;line-height:1}
+#campaign .level-node span{font-size:.67rem;line-height:1.1}
+#campaign .level-node[data-state=won]{background:linear-gradient(#ffda79,#d68c2b)}
+#campaign .level-node[data-state=locked]{background:linear-gradient(#c0baa7,#817e70);border-color:#e4ddc8;opacity:.88}
+#campaign .level-node[aria-current=true]{outline:3px solid #fff9b0;outline-offset:2px}
+/* Keep a strict physical canvas bound even before Phaser processes resize. */
+#app[data-active-screen=game] #game{position:relative;min-width:0}

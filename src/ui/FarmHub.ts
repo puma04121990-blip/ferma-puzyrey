@@ -17,6 +17,7 @@ export class FarmHub {
   for(const panel of document.querySelectorAll<HTMLElement>('[data-screen]'))panel.hidden=panel.dataset.screen!==screen;
   for(const button of document.querySelectorAll<HTMLButtonElement>('[data-nav]'))button.setAttribute('aria-current',String(button.dataset.nav===screen));
   this.onScreen(screen);this.render();
+  if(screen==='map'){const map=document.querySelector<HTMLElement>('#campaign')!;const current=map.querySelector<HTMLElement>('[aria-current=true]');if(current){const r=current.getBoundingClientRect(),m=map.getBoundingClientRect();map.scrollTop+=r.top-m.top-map.clientHeight*.35;}}
  }
  current(){return this.screen;}
  setBusy(busy:boolean){for(const b of document.querySelectorAll<HTMLButtonElement>('[data-nav]'))b.disabled=busy;}

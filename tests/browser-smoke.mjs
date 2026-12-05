@@ -139,11 +139,13 @@ try{
  await page.locator('.bottom-nav [data-nav="home"]').click();await page.locator('.hero button').click();
  console.log('Rewards passed: daily claim, achievement claim, duplicate prevention and reload.');
  for(const [width,height] of [[320,568],[360,640],[430,932],[844,390],[1280,720]]){
-  await page.setViewportSize({width,height});await page.waitForTimeout(200);
+  await page.setViewportSize({width,height});
+  await page.waitForFunction(()=>{const h=document.querySelector('#game').getBoundingClientRect(),c=document.querySelector('#game canvas').getBoundingClientRect();return c.width>0&&c.height>0&&c.width<=h.width+2&&c.height<=h.height+2&&Math.abs(c.width/c.height-320/460)<.025;});
   const layout=await page.evaluate(()=>({w:innerWidth,scrollW:document.documentElement.scrollWidth,game:document.querySelector('#game').getBoundingClientRect().toJSON(),canvas:document.querySelector('#game canvas').getBoundingClientRect().toJSON(),controls:document.querySelector('.controls').getBoundingClientRect().toJSON(),buttons:[...document.querySelectorAll('.controls button,.bottom-nav button')].filter(e=>e.getClientRects().length).map(e=>({id:e.id||e.dataset.nav,...e.getBoundingClientRect().toJSON()}))}));
   assert.ok(layout.scrollW<=layout.w+1,'horizontal overflow '+width);
   assert.ok(layout.game.bottom<=layout.controls.top+1||layout.game.right<=layout.controls.left+1,'overlapping game and controls '+width);
   assert.ok(Math.abs(layout.canvas.width/layout.canvas.height-320/460)<.025,'canvas aspect '+width);
+  assert.ok(layout.canvas.left>=layout.game.left-3&&layout.canvas.top>=layout.game.top-3&&layout.canvas.right<=layout.game.right+3&&layout.canvas.bottom<=layout.game.bottom+3,'canvas clipped '+width);
   assert.ok(layout.canvas.width>={320:235,360:280,430:400,844:210,1280:400}[width],'canvas too small '+width+' '+layout.canvas.width);
   for(const b of layout.buttons){assert.ok(b.width>=44-1&&b.height>=44-1,'small touch target '+b.id+' '+width+' '+b.width+'x'+b.height);}
   console.log('Viewport',width,height,'field',Math.round(layout.game.width),Math.round(layout.game.height),'actual canvas',Math.round(layout.canvas.width),Math.round(layout.canvas.height));
@@ -161,6 +163,10 @@ try{
  });
  await zonePage.reload();
  await zonePage.locator('.bottom-nav [data-nav="map"]').click();
+ assert.equal(await zonePage.locator('.zone-card').count(),5);
+ assert.equal(await zonePage.locator('.zone-scenery').count(),5);
+ assert.equal(await zonePage.locator('#campaign .level-node').count(),50);
+ await zonePage.screenshot({path:'browser-map.png',fullPage:true});
  for(const [id,zone] of [[7,1],[11,2],[21,3],[31,4],[41,5]]){
    await zonePage.locator('#campaign button').nth(id-1).click();
    await zonePage.waitForFunction(z=>document.querySelector('#game').dataset.field==='field_zone_'+z,zone);
