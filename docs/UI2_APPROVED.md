@@ -20,11 +20,11 @@ The campaign is one connected vertical route at every viewport. Five distinct la
 
 ### Asset availability — updated 2026-12-05
 
-Ten original approved UI2 concept PNGs have been recovered from the ChatGPT Library and visually identified by screen content. They are not yet committed as binary files in this repository. Their semantic filenames, original Library filenames, dimensions, sizes and SHA-256 values are listed in [the UI2 source inventory](references/ui2/README.md).
+Ten original approved UI2 concept PNGs have been recovered from the ChatGPT Library, visually identified and committed as individual binary files under [docs/references/ui2/](references/ui2/). Their semantic filenames, original Library filenames, dimensions, sizes and SHA-256 values are listed in [the UI2 source inventory](references/ui2/README.md).
 
 The exported PNGs contain no embedded generation-ID metadata, so an exact file-to-generation-ID mapping is not asserted. The approval generation IDs above remain authoritative. The existing ferma_art_git_transfer.txt bundle still contains only five bubble textures and is not the source of these ten concepts.
 
-Current UI2 implementation uses approved logo/character/building WebP assets plus custom SVG scene illustrations. Those SVG scenes are a working art pass, not final 2.5D artwork. Do not claim pixel-exact comparison until the original PNGs are committed to this directory and the actual screens are compared at matched viewports. Do not use a whole-screen concept image as the clickable interface; preserve live UI and extract separate scene layers.
+Current UI2 implementation uses approved logo/character/building WebP assets plus custom SVG scene illustrations. Those SVG scenes are a working art pass, not final 2.5D artwork. The original PNGs are now committed to this directory. Do not claim pixel-exact comparison until actual screens are captured and compared at matched viewports. Do not use a whole-screen concept image as the clickable interface; preserve live UI and extract separate scene layers.
 
 ### D46 scene artwork
 The live implementation now includes separate original vector scenes for farm landscape (portrait and wide), campaign road, harvest garden, collection album, market stall, rewards meadow and victory confetti. These are decorative backgrounds only; all cards, progress, currency, actions and game state remain live HTML/game UI.

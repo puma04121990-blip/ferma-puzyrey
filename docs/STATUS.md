@@ -6,7 +6,7 @@
 - [x] Утверждено направление из четырёх серий концептов, критерии выбора — ART_DIRECTION.
 - [x] Документация: MASTER_PROMPT, AGENTS, GDD, TECH_SPEC, ART_DIRECTION, VK_RELEASE_QA, ROADMAP, STATUS.
 ## Не выполнено
-- [ ] Бинарные исходники UI2 в Git: все 10 оригинальных PNG найдены в Library, визуально идентифицированы и внесены в docs/references/ui2/README.md; сами бинарники ещё нужно импортировать в этот каталог из transfer archive.
+- [x] Бинарные исходники UI2 в Git: все 10 оригинальных PNG импортированы отдельными файлами в docs/references/ui2/; размеры и ZIP CRC проверены, SHA-256 совпадают с локально проверенным архивом и манифестом.
 - [x] Добавлен каркас v2: TypeScript, Vite, Phaser, отдельный build-v2, техническая сцена, standalone storage contract, первые модули.
 - [x] Чистая сетка и правила совпадения/падения; 4 unit-теста прошли в локальном Node 22.16 с глобальным tsc 5.8.3 (ядро).
 - [x] Предыдущий каркас 59decf4: GitHub Actions run 47278040063 успешно установил зависимости, выполнил typecheck, 4 теста, сборку и сохранил артефакты preview/lock.
@@ -141,3 +141,6 @@ D50 IMPLEMENTATION 2026-12-05: проведён качественный review 
 D50 VERIFIED 2026-12-05: commit bb9cbf7bca58c271884efdf3a7fd4a434640b252 — CI run 47515929431 SUCCESS. Typecheck, 145/145 unit tests, production build, complete Chromium browser smoke, full farm/shop/reward flows, touch/viewport checks (320×568, 360×640, 390×844, 430×932, 844×390, 1280×720, desktop 1440/1920) and VK short iframe 1280×540 passed. Browser screenshots were inspected: the farm scene is more layered on portrait and desktop, but remains vector artwork rather than final raster 2.5D art. VK Hosting DEV deployment SUCCESS, uploaded version 1796471230. DEV URL: https://stage-app54692985-f4d8054f7abd.pages.vk-apps.ru/index.html. Production not deployed. main and legacy-v1 remain at 793ff150c8146b8f52ac3cb258df45140ea71f08; only remake-v2 changed.
 
 D50 source package check: transfer ZIP ferma-ui2-originals.zip SHA-256 771fe1ea1b19f5fa0f4dc8dc501a5a86412578fcc7af694ab525896b56d36bac; all 10 PNG sizes and SHA-256 values match MANIFEST.md. The ZIP is available as a ChatGPT attachment, but the ten binary PNGs are still not committed to GitHub. Exact matched-aspect/pixel-diff review therefore remains open.
+
+
+D51 UI2 SOURCE IMPORT 2026-12-05: GitHub ZIP blob `c1f21e634d9c9b42dc285c6a86c693cc88322d36` совпадает с Git blob SHA локально проверенного архива (26,194,477 байт; SHA-256 `771fe1ea1b19f5fa0f4dc8dc501a5a86412578fcc7af694ab525896b56d36bac`). Все 10 PNG извлечены из GitHub-hosted ZIP; размеры соответствуют манифесту, CRC-32 проверены. Отдельные бинарные файлы добавлены в docs/references/ui2/. Следующий этап — сопоставимая по пропорциям визуальная сверка каждого экрана и отдельные художественные слои. Игровая механика, экономика, SDK, реклама и интеграции в D51 не менялись.

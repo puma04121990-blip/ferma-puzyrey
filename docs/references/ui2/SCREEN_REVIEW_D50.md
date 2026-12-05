@@ -42,3 +42,8 @@ This is a qualitative screen-by-screen review, not a pixel-diff acceptance. The 
 - VK Hosting DEV: uploaded version `1796471230`; https://stage-app54692985-f4d8054f7abd.pages.vk-apps.ru/index.html
 - Production was not deployed; `main` and `legacy-v1` remain unchanged.
 - Transfer ZIP SHA-256 and all ten PNG hashes were verified locally, but the PNG binaries are still not committed in GitHub. This review is qualitative, not a pixel-diff or final UI2 acceptance.
+
+
+## D51 source import status (2026-12-05)
+
+The ten original concept PNGs are now committed individually in docs/references/ui2/. The ZIP blob was verified identical to the local archive; all ten extracted sizes and ZIP CRC-32 checks passed, and per-file SHA-256 values match the inventory. This closes source-file availability only. The D50 review remains qualitative: it did not use matched-aspect source captures or pixel-diff. The next visual acceptance step must capture each live screen at the same aspect ratio as its approved source (portrait 941×1672 or landscape 1672×941, or a documented common scaled viewport), then record visible differences. No full-screen reference may replace live UI.

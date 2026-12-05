@@ -94,3 +94,6 @@ D50: first focused visual refinement based on the recovered UI2 references and C
 
 
 D50 VERIFIED: portrait and wide farm SVG scenery updated; CI and Chromium E2E green, 145/145 unit tests, responsive/touch and short-iframe checks passed; VK DEV version 1796471230. Remaining: original UI2 PNG binary import to GitHub, matched-aspect review, then separate art iterations for selected-skin preview, crop progression and victory composition. Do not copy fictional event, bundle or currency-purchase features from concept images.
+
+
+D51: all ten approved UI2 source PNGs imported individually into docs/references/ui2/ from the GitHub-hosted archive. Archive identity, image sizes and CRC-32 were verified; SHA-256 values match the previously verified local package and the inventory. Next: capture current screens at matching aspect ratios, compare against the original concepts, document qualitative differences separately from any pixel-diff, then implement only layered art changes that preserve live UI and gameplay systems. Production remains untouched.

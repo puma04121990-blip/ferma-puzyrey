@@ -1,8 +1,8 @@
 # UI2 source image inventory
 
-Status: ten original approved concept PNGs were recovered from the ChatGPT Library on 2026-12-05 and visually identified by screen content. They are not yet committed as binary files in this repository.
+Status: all ten original approved concept PNGs are committed as individual binary files in this directory (D51 import, 2026-12-05).
 
-The companion transfer archive uses the semantic filenames in the first column. Copy those files into this directory after uploading the archive contents to GitHub.
+The semantic PNG filenames in the first column are present in this directory. The original transfer archive remains here as ferma-ui2-originals.zip for provenance.
 
 | Screen | Transfer filename | Original Library filename | Dimensions | Bytes | SHA-256 |
 |---|---|---|---:|---:|---|
@@ -23,7 +23,7 @@ The companion transfer archive uses the semantic filenames in the first column. 
 - ferma_art_git_transfer.txt contains the five bubble textures only; it is not the source of these ten concept images.
 - Keep the full-screen concepts as visual references only. Do not use a whole screenshot as the clickable game UI. Extract separate background/foreground art layers; keep text, buttons, counters, progress, and game state live.
 - Concept-only numbers and features are not product requirements. Preserve the actual product scope: 50 levels, 3 buildings, 5 crops, 10 skins, 6 boosters, and 9 achievements.
-- After the PNGs are committed here, compare the actual UI against each reference at matched viewports before replacing provisional scene art.
+- The PNGs are committed here. Compare actual UI screenshots against each reference at matched viewports before replacing provisional scene art.
 
 
 ## Transfer archive validation — 2026-12-05
@@ -32,3 +32,12 @@ The companion transfer archive uses the semantic filenames in the first column. 
 - Archive SHA-256: `771fe1ea1b19f5fa0f4dc8dc501a5a86412578fcc7af694ab525896b56d36bac`
 - Validation: all ten PNGs extracted from the ZIP; each file size and SHA-256 matched the corresponding row in `MANIFEST.md`.
 - Important: this confirms the transfer package, not GitHub storage. The ten binary PNGs are still not committed in this repository.
+
+
+## Binary import verification — D51 (2026-12-05)
+
+- Source ZIP: `ferma-ui2-originals.zip`, retained in this directory.
+- GitHub ZIP blob SHA: `c1f21e634d9c9b42dc285c6a86c693cc88322d36`, identical to the Git blob SHA of the locally verified archive (26,194,477 bytes; SHA-256 `771fe1ea1b19f5fa0f4dc8dc501a5a86412578fcc7af694ab525896b56d36bac`).
+- All ten PNGs extracted from the GitHub-hosted ZIP. Uncompressed sizes matched the manifest and ZIP CRC-32 checks passed.
+- Each PNG is stored individually in this directory. Per-file SHA-256 and dimensions are listed above and were independently checked against the local archive.
+- The full-screen concepts remain visual references only; do not use them as interactive screens or add concept-only gameplay/economy features.
