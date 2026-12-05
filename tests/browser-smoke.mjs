@@ -23,7 +23,18 @@ try{
  page.on('pageerror',e=>errors.push(String(e)));
  page.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('/favicon.ico'))failed.push(r.url());});
  const url='http://127.0.0.1:'+server.address().port+'/';
- const leaveGame=async()=>{if(await page.locator('#app').getAttribute('data-active-screen')==='game')await page.locator('.bottom-nav [data-nav="home"]').click();};
+ const leaveGame=async()=>{
+  // After reload the HTML's initial screen attribute is "game" until Phaser
+  // mounts and FarmHub selects "home". Wait for actual state before clicking.
+  await page.waitForFunction(()=>{
+   const app=document.querySelector('#app'),home=document.querySelector('.bottom-nav [data-nav="home"]');
+   return !!app&&(app.dataset.activeScreen!=='game'||!!home?.getClientRects().length);
+  });
+  if(await page.locator('#app').getAttribute('data-active-screen')==='game'){
+   await page.locator('.bottom-nav [data-nav="home"]').click();
+   await page.waitForFunction(()=>document.querySelector('#app')?.dataset.activeScreen==='home');
+  }
+ };
  await page.goto(url);
  await page.locator('.home-links img').first().waitFor();
  assert.equal(await page.locator('.home-links img').count(),6);
