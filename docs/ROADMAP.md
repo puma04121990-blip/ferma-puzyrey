@@ -73,3 +73,5 @@ D44: дальнейшая визуальная проработка урожая
 D45 VERIFIED: first complete visual pass for home, navigation, campaign map, farm, gameplay, harvest/collection/shop/rewards and victory is deployed to VK DEV, CI/browser E2E green. Remaining: compare each screen pixel-by-pixel against the original approved generation images once source files are imported; deepen the art assets and effects; verify in the actual VK app/browser at the user's display scale. Production remains untouched.
 
 D46: добавлены отдельные фоновые сцены урожая, коллекции, магазина и наград; подтвердить по browser screenshots и CI. Следом — визуальная полировка и проверка actual VK DEV, затем сверка с исходными концептами после импорта.
+
+D46 VERIFIED: all principal screens now have their own scene artwork; full browser E2E and VK DEV deployment succeeded. Next: refine art and compare against imported approved source concepts; verify the live stage build in actual VK client and user desktop/browser scaling.

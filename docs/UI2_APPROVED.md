@@ -20,3 +20,6 @@ The campaign is one connected vertical route at every viewport. Five distinct la
 
 ### Asset availability
 The original approved UI2 generation images are referenced by their generation IDs above but were not present in the repository or the available `ferma_art_git_transfer.txt` bundle (which contains only the five bubble textures). Current UI2 art uses the existing approved logo/characters/building WebP assets plus original SVG scene illustrations created for this branch. Do not claim pixel-exact comparison against the missing source concepts; preserve their IDs and import originals when supplied.
+
+### D46 scene artwork
+The live implementation now includes separate original vector scenes for farm landscape (portrait and wide), campaign road, harvest garden, collection album, market stall, rewards meadow and victory confetti. These are decorative backgrounds only; all cards, progress, currency, actions and game state remain live HTML/game UI.
