@@ -16,7 +16,7 @@ vk-hosting-config.json:
 
 Workflow задаёт MINI_APPS_ENVIRONMENT=dev, MINI_APPS_ACCESS_TOKEN из GitHub Secret и CI_URLS=true. Официальная реализация CLI отображает dev как отдельный environment bit и передаёт update_dev / update_prod в запрос хостинга. Workflow дополнительно проверяет, что update_prod строго false и update_dev строго true до запуска тестов.
 
-CI запускается на push в remake-v2 и pull_request для тестирования. Деплой job выполняется только для push или workflow_dispatch на refs/heads/remake-v2, после needs: checks. PR никогда не получает VK secret. При отсутствии секрета job выдаёт warning и пропускает deploy. Ручной workflow_dispatch позволяет повторить deploy без нового коммита.
+CI запускается на push в remake-v2 и pull_request для тестирования. Деплой job выполняется только для push на refs/heads/remake-v2, после needs: checks. PR никогда не получает VK secret. При отсутствии секрета job выдаёт warning и пропускает deploy. После добавления секрета владелец может открыть последний успешный run в Actions и выбрать Re-run all jobs: повторно запустятся проверки и dev-деплой с уже доступным secret. Любой следующий push в remake-v2 также запускает деплой автоматически.
 
 ## Однократная настройка секрета владельцем
 1. В VK Developer Portal открыть приложение 54692985 -> «Разработка» -> «Ключи доступа». Нужен service token самого приложения (официальный README CLI разрешает user token или service token deployable application). Не брать секреты из чужого/другого приложения.
