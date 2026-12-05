@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200" preserveAspectRatio="none">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#8bd3ed"/><stop offset="1" stop-color="#f8eab0"/></linearGradient><linearGradient id="grass" x2="0" y2="1"><stop stop-color="#a4dc59"/><stop offset="1" stop-color="#3d963e"/></linearGradient><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff19b"/><stop offset="1" stop-color="#e69a19"/></linearGradient></defs>
+<rect width="900" height="1200" fill="url(#sky)"/><g fill="#fff" opacity=".8"><ellipse cx="165" cy="170" rx="70" ry="24"/><ellipse cx="210" cy="150" rx="42" ry="30"/><ellipse cx="250" cy="170" rx="52" ry="22"/><ellipse cx="680" cy="220" rx="68" ry="22"/></g>
+<path d="M0 530Q160 390 340 485T700 440T900 470V1200H0Z" fill="#b8dd83"/><path d="M0 680Q170 530 390 630T900 590V1200H0Z" fill="url(#grass)"/><path d="M0 930Q200 820 420 910T900 870V1200H0Z" fill="#3c933e"/>
+<!-- trophy -->
+<path d="M320 425H580V640Q580 770 450 800Q320 770 320 640Z" fill="url(#gold)" stroke="#b66a12" stroke-width="18"/><path d="M320 470H220Q210 610 360 640M580 470H680Q690 610 540 640" fill="none" stroke="#e8a32b" stroke-width="42"/><path d="M410 795H490V900H570V970H330V900H410Z" fill="#b8772c" stroke="#7c4c28" stroke-width="16"/><path d="m450 480 30 55 64 9-47 45 11 64-58-30-58 30 11-64-47-45 64-9Z" fill="#fff5b6"/>
+<!-- award ribbons -->
+<path d="M360 430 330 260 430 340M540 430 570 260 470 340" fill="#e85a46" stroke="#a9332a" stroke-width="14"/><g fill="#ffe17a"><path d="m115 320 15 31 35 5-25 24 6 35-31-16-31 16 6-35-25-24 35-5Z"/><path d="m780 355 12 26 30 4-22 21 5 29-25-14-26 14 5-29-21-21 29-4Z"/></g>
+<g fill="#fff3c7"><circle cx="140" cy="820" r="9"/><circle cx="760" cy="850" r="9"/><circle cx="180" cy="900" r="8"/><circle cx="720" cy="940" r="8"/></g>
+</svg>

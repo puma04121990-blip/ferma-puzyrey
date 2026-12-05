@@ -132,6 +132,7 @@ try{
  await completeLevel([0,216,184,32],10);
  await leaveGame();await page.locator(':is(.bottom-nav,.home-links) [data-nav="crops"]:visible').click();
  assert.match(await page.locator('#crop-card').innerText(),/2 из 2/);
+ assert.match(await page.locator('#crop-card').evaluate(el=>getComputedStyle(el).backgroundImage),/harvest-garden\.svg/);
  assert.equal(await page.locator('[data-crop="corn"]').getAttribute('data-growth'),'ripe');
  await page.screenshot({path:'browser-harvest.png',fullPage:true});
  const growth=await page.locator('[data-crop="corn"] .crop-growth').boundingBox(),harvestButton=await page.getByRole('button',{name:'Собрать урожай',exact:true}).boundingBox();
@@ -144,6 +145,8 @@ try{
  await leaveGame();await page.locator(':is(.bottom-nav,.home-links) [data-nav="collection"]:visible').click();
  assert.match(await page.locator('[data-skin="corn"]').innerText(),/Используется/);
  assert.match(await page.locator('#wallet').textContent(),/Монеты 240 · Звёзды 9 · Семена 20/);
+ assert.match(await page.locator('#skin-cards').evaluate(el=>getComputedStyle(el).backgroundImage),/collection-album\.svg/);
+ await page.screenshot({path:'browser-collection.png',fullPage:true});
  await page.locator('.bottom-nav [data-nav="home"]').click();
  await page.locator('.hero button').click();
  assert.match(await page.locator('#level').innerText(),/Уровень 4/);
@@ -151,6 +154,8 @@ try{
  await page.screenshot({path:'browser-mobile.png',fullPage:true});
  console.log('Full farm loop passed: two wins, harvest, cosmetic selection, reload.');
  await leaveGame();await page.locator(':is(.bottom-nav,.home-links) [data-nav="shop"]:visible').click();
+ assert.match(await page.locator('#shop-cards').evaluate(el=>getComputedStyle(el).backgroundImage),/shop-market\.svg/);
+ await page.screenshot({path:'browser-shop.png',fullPage:true});
  await page.locator('[data-buy="shovel"]').click();
  assert.match(await page.locator('#wallet').textContent(),/Монеты 200/);
  assert.match(await page.locator('#shop-cards article').first().innerText(),/В наличии: 2/);
@@ -186,6 +191,8 @@ try{
  await page.locator('#claim-daily').click();assert.equal(await balance(),before+30);
  assert.equal(await page.locator('#claim-daily').isDisabled(),true);
  await page.locator('[data-achievement="first_win"]').click();assert.equal(await balance(),before+80);
+ assert.match(await page.locator('#achievement-cards').evaluate(el=>getComputedStyle(el).backgroundImage),/rewards-meadow\.svg/);
+ await page.screenshot({path:'browser-rewards.png',fullPage:true});
  await page.reload();await page.locator('[data-nav="rewards"]').click();
  assert.equal(await balance(),before+80);
  assert.equal(await page.locator('#claim-daily').isDisabled(),true);

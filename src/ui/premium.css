@@ -160,3 +160,16 @@ footer button{min-height:34px;background:#1f452da6;border:1px solid #f9dda27d;bo
 /* D45: wide farm scene for desktop; portrait art remains reserved for phone layouts. */
 @media(min-width:900px){#app[data-active-screen=farm] #farm-cards.farm-landscape{background-image:linear-gradient(180deg,#eaf7d422,#2c762018),url('/ui/farm-landscape-wide.svg');background-size:cover;background-position:center 55%}}
 #app[data-active-screen=home] .home-links [data-nav=help],#app[data-active-screen=home] .home-links [data-nav=settings]{min-height:44px}
+
+/* D46: dedicated scenes for harvest, collection, shop and achievements. */
+#app[data-active-screen=crops] #crop-card{padding:12px;border:3px solid #f3d48c;border-radius:26px;background:linear-gradient(180deg,#ffffff22,#194c2622),url('/ui/harvest-garden.svg') center/100% 100% no-repeat;box-shadow:0 7px 18px #183e2860}
+#app[data-active-screen=crops] #crop-card .farm-card{background:#fff8e6e8;border-color:#f1d08b;backdrop-filter:blur(2px)}
+#app[data-active-screen=collection] #skin-cards{padding:12px;border:3px solid #e8c68a;border-radius:26px;background:linear-gradient(180deg,#2c1a4a28,#2c1a4a20),url('/ui/collection-album.svg') center/100% 100% no-repeat;box-shadow:0 7px 18px #183e2860}
+#app[data-active-screen=collection] #skin-cards .farm-card{background:#fff7e6e8;backdrop-filter:blur(2px)}
+#app[data-active-screen=shop] #shop-cards{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;border:3px solid #eac57f;border-radius:26px;background:linear-gradient(180deg,#ffffff28,#3e5b2022),url('/ui/shop-market.svg') center/100% 100% no-repeat;box-shadow:0 7px 18px #183e2860}
+#app[data-active-screen=shop] #shop-cards .farm-card{background:#fff6dff0;backdrop-filter:blur(2px)}
+#app[data-active-screen=rewards] #achievement-cards{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;border:3px solid #f1d18a;border-radius:26px;background:linear-gradient(180deg,#ffffff20,#1c55251f),url('/ui/rewards-meadow.svg') center/100% 100% no-repeat;box-shadow:0 7px 18px #183e2860}
+#app[data-active-screen=rewards] #achievement-cards .farm-card{background:#fff7e2e8;backdrop-filter:blur(2px)}
+#app[data-active-screen=rewards] #daily-reward{padding:8px;border:2px solid #f3d48c;border-radius:22px;background:linear-gradient(145deg,#fff8df,#e9c978);box-shadow:0 4px 0 #8e5a29}
+#app[data-active-screen=rewards] #daily-reward .farm-card{background:transparent;border:0;box-shadow:none}
+@media(min-width:900px){#app[data-active-screen=shop] #shop-cards,#app[data-active-screen=rewards] #achievement-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200" preserveAspectRatio="none">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#84d0e9"/><stop offset="1" stop-color="#e9efbd"/></linearGradient><linearGradient id="wood" x2="0" y2="1"><stop stop-color="#d89a50"/><stop offset="1" stop-color="#88502a"/></linearGradient></defs>
+<rect width="900" height="1200" fill="url(#sky)"/><path d="M0 720Q190 590 410 680T900 630V1200H0Z" fill="#77c34d"/><path d="M0 930Q220 810 450 900T900 850V1200H0Z" fill="#478f39"/>
+<!-- market stall -->
+<path d="M75 340H825V960H75Z" fill="#dca35a" stroke="#86512d" stroke-width="22"/><path d="M100 385H800V935H100Z" fill="#f3d9a1" stroke="#a56a38" stroke-width="14"/>
+<path d="M55 360 150 165H750L845 360Z" fill="#fff2cf" stroke="#96582e" stroke-width="18"/><path d="M55 360 150 165H250L210 360M345 165H445L455 360H325M550 165H650L700 360H600M750 165H845L845 360H745" fill="#e84d3a" stroke="#a33a2a" stroke-width="8"/>
+<path d="M100 500H800M100 720H800" stroke="#9c5e30" stroke-width="25"/><path d="M135 515H765M135 735H765" stroke="#f6d69a" stroke-width="7"/>
+<!-- crates -->
+<g fill="url(#wood)" stroke="#754626" stroke-width="10"><path d="M140 550H330V700H140Z"/><path d="M360 550H545V700H360Z"/><path d="M575 550H760V700H575Z"/><path d="M190 765H385V910H190Z"/><path d="M500 765H700V910H500Z"/></g>
+<g stroke="#f2c77f" stroke-width="9"><path d="M140 600H330M140 650H330M360 600H545M360 650H545M575 600H760M575 650H760M190 815H385M190 865H385M500 815H700M500 865H700"/></g>
+<!-- produce -->
+<g fill="#e64d3e"><circle cx="190" cy="535" r="28"/><circle cx="255" cy="530" r="30"/><circle cx="420" cy="530" r="29"/><circle cx="485" cy="530" r="27"/></g><g fill="#69b83d"><path d="M190 505q-22-24 0-35 22 18 0 35M255 500q-20-25 0-35 20 20 0 35M420 500q-20-25 0-35 20 20 0 35"/></g>
+<g fill="#f6c642"><ellipse cx="625" cy="535" rx="18" ry="32"/><ellipse cx="690" cy="535" rx="18" ry="32"/></g>
+<g fill="#fff1c8"><circle cx="100" cy="1010" r="9"/><circle cx="820" cy="1000" r="9"/></g>
+</svg>
