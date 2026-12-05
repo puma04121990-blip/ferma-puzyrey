@@ -83,3 +83,5 @@ D47 VERIFIED: micro-motion and reduced-motion behavior passed Chromium E2E and d
 D48.1: correct E2E navigation helper semantics: preserve any already-open non-game screen; only exit when game is active. Re-run full browser flow and all viewport/touch checks before deploying to VK DEV.
 
 D48.2: E2E navigation helper now accepts all settled non-game screens and only waits for canvas while game is active. Validate full farm loop and deployment.
+
+D48.2 VERIFIED: full CI and browser E2E green; current tested branch deployed to VK DEV version 1796469295. Next high-value work is source-accurate art review: import the original approved UI2 concept images, compare each screen at matched viewport, then replace provisional vector scene layers with final layered art. No production release until user review and explicit approval.
