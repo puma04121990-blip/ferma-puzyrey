@@ -23,3 +23,6 @@ The original approved UI2 generation images are referenced by their generation I
 
 ### D46 scene artwork
 The live implementation now includes separate original vector scenes for farm landscape (portrait and wide), campaign road, harvest garden, collection album, market stall, rewards meadow and victory confetti. These are decorative backgrounds only; all cards, progress, currency, actions and game state remain live HTML/game UI.
+
+### D47 motion
+Subtle CTA shimmer, current-node pulse, selected-booster pulse, card hover response and victory entrance animation are decorative only. `prefers-reduced-motion: reduce` disables looping/entrance effects. No gameplay timing or mechanics are changed.

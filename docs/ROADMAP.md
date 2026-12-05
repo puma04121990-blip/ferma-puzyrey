@@ -77,3 +77,5 @@ D46: добавлены отдельные фоновые сцены урожа�
 D46 VERIFIED: all principal screens now have their own scene artwork; full browser E2E and VK DEV deployment succeeded. Next: refine art and compare against imported approved source concepts; verify the live stage build in actual VK client and user desktop/browser scaling.
 
 D47: микроанимации и поддержка prefers-reduced-motion добавлены; подтвердить новым Chromium E2E.
+
+D47 VERIFIED: micro-motion and reduced-motion behavior passed Chromium E2E and deployed to VK DEV. Remaining high-priority item is exact visual comparison against the original approved source images once they are imported; then actual VK client review.
