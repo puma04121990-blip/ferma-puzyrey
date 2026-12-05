@@ -1,10 +1,12 @@
 {
-  "static_path": "build",
+  "static_path": "build-v2",
   "app_id": 54692985,
   "endpoints": {
     "mobile": "index.html",
     "web": "index.html",
     "mvk": "index.html"
   },
+  "update_dev": true,
+  "update_prod": false,
   "noprompt": true
 }

@@ -4,8 +4,12 @@ on:
     branches: [remake-v2]
   pull_request:
     branches: [remake-v2]
+  workflow_dispatch:
+
 permissions:
   contents: read
+  actions: read
+
 jobs:
   checks:
     runs-on: ubuntu-24.04
@@ -19,6 +23,21 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Verify VK deploy config is dev-only
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const cfg = JSON.parse(readFileSync('vk-hosting-config.json', 'utf8'));
+          const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+          if (cfg.app_id !== 54692985) throw new Error('Unexpected VK app_id');
+          if (cfg.static_path !== 'build-v2') throw new Error('VK deploy must use build-v2');
+          if (cfg.update_dev !== true || cfg.update_prod !== false) throw new Error('VK deploy must explicitly target dev only');
+          if (pkg.homepage !== './') throw new Error('VK deploy requires homepage ./');
+          for (const endpoint of ['mobile', 'mvk', 'web']) {
+            if (cfg.endpoints?.[endpoint] !== 'index.html') throw new Error('Missing endpoint: ' + endpoint);
+          }
+          console.log('VK deployment config verified: dev only; production disabled.');
+          NODE
       - name: Install browser smoke tooling (not runtime dependencies)
         run: |
           npm install --no-save --package-lock=false playwright@1.58.2
@@ -60,3 +79,47 @@ jobs:
             ferma-puzyrey-v2-preview.zip
             preview-sha256.txt
           if-no-files-found: error
+
+  deploy-vk-dev:
+    name: Deploy to VK Hosting (dev only)
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/remake-v2'
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: vk-hosting-dev
+      cancel-in-progress: false
+    steps:
+      - name: Check out the exact tested commit
+        uses: actions/checkout@v4
+      - name: Download the build artifact from the successful checks job
+        uses: actions/download-artifact@v4
+        with:
+          name: remake-v2-preview
+          path: build-v2
+      - name: Verify deployment payload
+        run: |
+          test -s build-v2/index.html
+          test -s build-v2/terms.html
+          test -s build-v2/privacy.html
+          test -s vk-hosting-config.json
+          echo "Verified build-v2 payload for VK App 54692985."
+      - name: Check whether the VK token is configured
+        id: token
+        env:
+          VK_MINI_APPS_ACCESS_TOKEN: ${{ secrets.VK_MINI_APPS_ACCESS_TOKEN }}
+        run: |
+          if [ -z "${VK_MINI_APPS_ACCESS_TOKEN:-}" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::VK dev deployment skipped. Add repository secret VK_MINI_APPS_ACCESS_TOKEN to enable it."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy to VK Hosting dev environment only
+        if: steps.token.outputs.configured == 'true'
+        env:
+          MINI_APPS_ACCESS_TOKEN: ${{ secrets.VK_MINI_APPS_ACCESS_TOKEN }}
+          MINI_APPS_ENVIRONMENT: dev
+          CI_URLS: 'true'
+        run: |
+          npm exec --yes --package=@vkontakte/vk-miniapps-deploy@1.0.4 -- vk-miniapps-deploy
