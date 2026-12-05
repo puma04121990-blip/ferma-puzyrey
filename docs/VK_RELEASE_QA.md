@@ -23,3 +23,5 @@ main/build/index.html; Pages https://puma04121990-blip.github.io/ferma-puzyrey/i
 D28: предыдущий CI прошёл, но лог выявил обрезку canvas в альбомном режиме. Введён ResizeObserver и тест реального вхождения canvas; новый результат ожидается. Не считать M1/M4 закрытыми до подтверждения и проверки WebView.
 
 D29: CI D28 не прошёл тест увеличения canvas. Введён явный setParentSize, ожидание фактического FIT (не старого размера), возврат в портрет и touch-выстрел в landscape. Новый CI ожидается.
+
+D34: реализован первый VK adapter, подробности docs/VK_INTEGRATION.md. Не отмечать release gate VK/Storage выполненным до запуска внутри VK и проверки двух устройств. Реклама ещё не включена.

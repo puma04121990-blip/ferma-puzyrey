@@ -17,7 +17,7 @@ import {FarmHub} from '../ui/FarmHub.ts';
 import type {Screen} from '../ui/FarmHub.ts';
 import type {Campaign} from '../meta/campaign.ts';
 import {GameAudio} from '../services/GameAudio.ts';
-import {CampaignStore} from '../services/campaignStore.ts';
+import {campaignStore} from '../services/campaignStore.ts';
 const TYPES:MatchType[]=['red','green','yellow','purple','orange'];
 const NAMES:Record<MatchType,string>={red:'Красный',green:'Зелёный',yellow:'Жёлтый',purple:'Фиолетовый',orange:'Оранжевый'};
 export class PlayScene extends Phaser.Scene{
@@ -30,7 +30,7 @@ export class PlayScene extends Phaser.Scene{
   private paused=false;
   private targetMode:TargetBooster|null=null;
   private audio=new GameAudio();
-  private store=new CampaignStore();
+  private store=campaignStore();
   private campaign=this.store.load();
   private attempt=0;
   private storageOK=true;
@@ -174,6 +174,7 @@ export class PlayScene extends Phaser.Scene{
       window.removeEventListener('scroll',updateBounds,true);
       window.removeEventListener('blur',cancel);window.removeEventListener('keydown',onKey);this.game.canvas.removeEventListener('touchcancel',cancel);
     });
+    this.store.onChange(()=>{document.querySelector<HTMLElement>('#save-state')!.textContent=this.store.message(this.storageOK);});
     this.refresh();this.hub.show('home');
   }
   private acceptAction(next:State){
@@ -268,7 +269,7 @@ export class PlayScene extends Phaser.Scene{
   private refresh(){
     const s=this.state;const field=fieldAssetId(s.level.zone);if(this.fieldBackground.texture.key!==field)this.fieldBackground.setTexture(field).setDisplaySize(320,460);document.querySelector<HTMLElement>('#game')!.dataset.field=field;if(s.phase==='won'){const next=claim(this.campaign,this.attempt,s.level.id,s.stars,s.score);if(next!==this.campaign){this.earned={coins:next.coins-this.campaign.coins,seeds:next.seeds-this.campaign.seeds};this.campaign=next;this.storageOK=this.store.save(next);}}this.drawBoard();
     document.querySelector<HTMLElement>('#wallet')!.textContent='Монеты '+this.campaign.coins+' · Звёзды '+totalStars(this.campaign)+' · Семена '+this.campaign.seeds;
-    document.querySelector<HTMLElement>('#save-state')!.textContent=this.storageOK?'Прогресс сохранён на устройстве':'Сохранение недоступно: прогресс только до закрытия страницы';
+    document.querySelector<HTMLElement>('#save-state')!.textContent=this.store.message(this.storageOK);
     this.mapButtons.forEach((b,i)=>{const l=LEVELS[i],best=this.campaign.best[String(l.id)];b.disabled=!unlocked(this.campaign,l.id)||s.phase==='flying';b.setAttribute('aria-current',i===this.levelIndex?'true':'false');b.textContent='';const number=document.createElement('strong');number.textContent=String(l.id);const label=document.createElement('span');label.textContent=best?'★'.repeat(best.stars)+'☆'.repeat(3-best.stars):unlocked(this.campaign,l.id)?'Играть':'Закрыт';b.append(number,label);b.dataset.state=best?'won':unlocked(this.campaign,l.id)?'open':'locked';b.setAttribute('aria-label','Уровень '+l.id+' — '+l.name+', '+label.textContent);});
     for(const area of document.querySelectorAll<HTMLElement>('.zone-card')){
       const list=LEVELS.filter(l=>(l.zone??1)===Number(area.dataset.zone));
