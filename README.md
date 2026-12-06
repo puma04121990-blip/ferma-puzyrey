@@ -27,5 +27,5 @@ python3 -m http.server 8000
 Документация: [AGENTS.md](AGENTS.md), [статус](docs/STATUS.md), [план](docs/DEVELOPMENT_PLAN.md), [геометрия](docs/GAMEPLAY_TECH.md), [компоновка](docs/GAMEPLAY_LAYOUT_SPEC.md).
 
 CI:
-- [Game prototype CI — run 47654116994](https://github.com/puma04121990-blip/ferma-puzyrey/actions/runs/47654116994) — success.
-- [UI browser smoke — run 47654116954](https://github.com/puma04121990-blip/ferma-puzyrey/actions/runs/47654116954) — success.
+- [Game prototype CI — run 47662299008](https://github.com/puma04121990-blip/ferma-puzyrey/actions/runs/47662299008) — success.
+- [UI browser smoke — run 47662299027](https://github.com/puma04121990-blip/ferma-puzyrey/actions/runs/47662299027) — success.
