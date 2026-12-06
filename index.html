@@ -19,7 +19,7 @@
         <img src="./assets/ui/icons/icon-heart.png" alt="Жизни" /> <b>—</b>
       </div>
       <div class="level-status">
-        <strong>Ферма Пузырей</strong>
+        <img class="brand-logo" src="./assets/ui/logo-farm.webp" alt="Ферма Пузырей" />
       </div>
       <div class="hud-counter coins" title="Монеты: правила пока не утверждены">
         <img src="./assets/ui/icons/icon-coin.png" alt="Монеты" /> <b>—</b>
@@ -48,19 +48,18 @@
     <div class="arena" id="arena">
       <canvas id="field" aria-label="Поле: наведите и отпустите, чтобы выстрелить" tabindex="0"></canvas>
       <span class="field-hint" id="field-hint">Наведи на плоды и отпусти</span>
+      <div class="shot-line">
+        <div class="shots-plaque"><span>Выстрелы</span> <strong id="shots">19</strong></div>
+        <div class="queue">
+          <button id="swap" type="button" class="swap-button" aria-label="Поменять текущий и следующий плоды" title="Сменить фрукт">
+            <img src="./assets/ui/icons/icon-swap.png" alt="" />
+          </button>
+          <img id="next-fruit" src="./assets/fruits/apple.png" alt="Следующий плод" />
+        </div>
+      </div>
     </div>
   </div>
   <footer class="bottom-hud">
-    <div class="shot-line">
-      <div class="shots-plaque">Выстрелы <strong id="shots">19</strong></div>
-      <div class="queue">
-        <span>Следующий:</span>
-        <button id="swap" type="button" class="swap-button" aria-label="Поменять текущий и следующий плоды" title="Сменить фрукт">
-          <img src="./assets/ui/icons/icon-swap.png" alt="" />
-        </button>
-        <img id="next-fruit" src="./assets/fruits/apple.png" alt="Следующий плод" />
-      </div>
-    </div>
     <div class="boosters" aria-label="Бустеры ещё не подключены">
       <button type="button" disabled title="Радужный плод: в разработке"><img src="./assets/boosters/rainbow.png" alt="" /> <span>Радуга</span></button>
       <button type="button" disabled title="Бомба: в разработке"><img src="./assets/boosters/bomb.png" alt="" /> <span>Бомба</span></button>

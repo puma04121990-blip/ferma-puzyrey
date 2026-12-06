@@ -50,6 +50,9 @@ async def inspect_viewport(browser, width, height):
         arenaWrap: rect('.arena-wrap'),
         arena: rect('.arena'),
         field: rect('#field'),
+        logo: rect('.brand-logo'),
+        shots: rect('.shots-plaque'),
+        queue: rect('.queue'),
         arenaBorder: parseFloat(getComputedStyle(document.querySelector('.arena')).borderTopWidth),
         arenaBackgroundImage: getComputedStyle(document.querySelector('.arena')).backgroundImage,
         bottom: rect('.bottom-hud'),
@@ -73,6 +76,12 @@ async def inspect_viewport(browser, width, height):
     assert metrics["arena"]["top"] >= wrapper["top"] - 1
     assert metrics["arena"]["bottom"] <= wrapper["bottom"] + 1
     assert 0 <= wrapper["height"] - metrics["arena"]["height"] <= 8, f"Empty space around playfield: {metrics}"
+    assert metrics["logo"]["width"] >= 75 and metrics["logo"]["height"] >= 48, metrics["logo"]
+    center = field["left"] + field["width"] / 2
+    assert metrics["shots"]["right"] < center - field["width"] * .125, metrics
+    assert metrics["queue"]["left"] > center + field["width"] * .125, metrics
+    for control in ("shots", "queue"):
+        assert metrics[control]["top"] >= field["top"] + field["height"] * .81, metrics
     assert metrics["arenaBorder"] >= 8, f"Wood-frame border missing: {metrics['arenaBorder']}"
     assert metrics["arenaBackgroundImage"] == "none", f"Field background is covered: {metrics['arenaBackgroundImage']}"
     assert metrics["arena"]["top"] >= metrics["top"]["bottom"] - 1, f"Arena overlaps HUD: {metrics}"
