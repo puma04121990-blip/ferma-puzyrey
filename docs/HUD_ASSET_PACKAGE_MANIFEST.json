@@ -1,0 +1,56 @@
+{
+  "package": "ferma-puzyrey-hud-stage3",
+  "version": 1,
+  "status": "candidate assets; visual approval provisional until integrated game review",
+  "asset_count": 6,
+  "assets": [
+    {
+      "path": "assets/effects/aim-contact.png",
+      "width": 160,
+      "height": 160,
+      "bytes": 27904,
+      "sha256": "bba5b50c19f954a61db5cc92711401f0ebe1f47ba973fad0d4998e276c01514f",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/effects/aim-dot.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 4911,
+      "sha256": "f399f8303bfd98059a8353515ede81b6c6a293ba564ccc074f97a3e2198c5e17",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/icons/icon-coin.png",
+      "width": 256,
+      "height": 256,
+      "bytes": 63344,
+      "sha256": "ed0d1c12d9ebaa386287509418c425f7e8b787e1ac0b3f01c2f92776e65a71f5",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/icons/icon-heart.png",
+      "width": 256,
+      "height": 256,
+      "bytes": 54786,
+      "sha256": "4fccb3758b2231c14df9d581567a0ad665d165e153d3ceed89cf238244797378",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/icons/icon-swap.png",
+      "width": 256,
+      "height": 256,
+      "bytes": 59209,
+      "sha256": "2701ca018563c8c2f7dcca1d277a5d98804d58f4bee108ceb8664472e8305f23",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/icons/star-empty.png",
+      "width": 256,
+      "height": 256,
+      "bytes": 40823,
+      "sha256": "1947395bf4056534c892599d81998b1768e190eda1c96409879c6413e319b7b1",
+      "mode": "RGBA"
+    }
+  ]
+}
