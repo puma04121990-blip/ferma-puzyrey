@@ -24,3 +24,5 @@ python3 -m http.server 8000
 **GitHub Pages/Production/SDK/реклама не изменялись.** `index.html` на `main` сам по себе не означает публикацию в Production. Визуальная приёмка по [оригиналу gameplay-b](docs/concepts/gameplay-b.png) ещё впереди.
 
 Документация: [AGENTS.md](AGENTS.md), [статус](docs/STATUS.md), [план](docs/DEVELOPMENT_PLAN.md), [геометрия](docs/GAMEPLAY_TECH.md), [компоновка](docs/GAMEPLAY_LAYOUT_SPEC.md).
+
+CI ядра и арт-пакета: [Game prototype CI — run 47649168406](https://github.com/puma04121990-blip/ferma-puzyrey/actions/runs/47649168406), **success**.
