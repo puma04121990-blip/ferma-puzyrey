@@ -119,6 +119,31 @@ async def test_mouse_input(browser):
     await context.close()
 
 
+async def capture_cannon_aim(browser):
+    context = await browser.new_context(viewport={"width": 390, "height": 844})
+    page = await context.new_page()
+    await page.goto(URL, wait_until="networkidle")
+    await page.wait_for_timeout(350)
+    field = await page.locator("#field").bounding_box()
+    assert field
+    ARTIFACTS.mkdir(exist_ok=True)
+
+    for label, fraction in [("left", 0.24), ("right", 0.76)]:
+        await page.mouse.move(
+            field["x"] + field["width"] * fraction,
+            field["y"] + field["height"] * 0.48,
+            steps=5,
+        )
+        await page.wait_for_timeout(150)
+        assert not await page.locator("#swap").is_disabled(), f"Aiming disabled swap on {label}"
+        shots = (await page.locator("#shots").inner_text()).strip()
+        assert shots == "19", f"Aiming consumed a shot on {label}: {shots}"
+        await page.screenshot(path=str(ARTIFACTS / f"cannon-aim-{label}.png"), full_page=True)
+
+    print("PASS cannon aim preview renders on both sides without spending a shot")
+    await context.close()
+
+
 async def test_touch_input(browser):
     context = await browser.new_context(
         viewport={"width": 390, "height": 844},
@@ -189,6 +214,7 @@ async def main():
             for width, height in VIEWPORTS:
                 await inspect_viewport(browser, width, height)
             await test_mouse_input(browser)
+            await capture_cannon_aim(browser)
             await test_touch_input(browser)
             await browser.close()
     finally:
