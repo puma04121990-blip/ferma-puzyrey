@@ -50,3 +50,5 @@
 
 ## Общий пакет этапа 2
 Подготовлен ZIP из 32 PNG (плоды, пушка, фон, бустеры, панели, кнопки, иконки). Манифест с размерами, режимом цвета, байтами и SHA-256: [ASSET_PACKAGE_MANIFEST.json](ASSET_PACKAGE_MANIFEST.json). Архив проверен локально: все 32 PNG читаются, совпадают размеры и SHA-256. Для загрузки в GitHub создан workflow [import-assets.yml](../.github/workflows/import-assets.yml); архив ожидает загрузки пользователем в docs/ferma-puzyrey-stage2-assets.zip. До успешного Actions-run файлы не считаются импортированными.
+
+Полный перечень 32 файлов, размеры, RGB/RGBA и SHA-256 вынесены в [ASSET_PACKAGE_MANIFEST.json](ASSET_PACKAGE_MANIFEST.json). Архив `ferma-puzyrey-stage2-assets.zip` прошёл локальную проверку всех 32 PNG; проверка workflow повторена локально теми же условиями. Ожидает загрузки в `docs/` и запуска GitHub Actions. Отдельные heart, coin, swap, star-empty, aim-dot и aim-contact пока отсутствуют; не считать HUD полностью завершённым.
