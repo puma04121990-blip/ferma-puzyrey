@@ -85,6 +85,19 @@ async def test_mouse_input(browser):
     page = await context.new_page()
     await page.goto(URL, wait_until="networkidle")
     await page.wait_for_timeout(350)
+
+    await page.locator("#pause").click()
+    await page.wait_for_function(
+        "!document.querySelector('#modal').classList.contains('hidden')",
+        timeout=2000,
+    )
+    assert await page.locator("#modal").is_visible(), "Pause modal did not open"
+    await page.locator("#resume").click()
+    await page.wait_for_function(
+        "document.querySelector('#modal').classList.contains('hidden')",
+        timeout=2000,
+    )
+
     field = await page.locator("#field").bounding_box()
     assert field
     x = field["x"] + field["width"] / 2
@@ -102,11 +115,7 @@ async def test_mouse_input(browser):
     await page.locator("#swap").click()
     after = (await page.locator("#shots").inner_text()).strip()
     assert before == after == "18", f"Swap consumed a shot: {before} -> {after}"
-    await page.locator("#pause").click()
-    assert await page.locator("#modal").is_visible(), "Pause modal did not open"
-    await page.locator("#resume").click()
-    assert not await page.locator("#modal").is_visible(), "Resume did not close pause modal"
-    print("PASS mouse input, one-shot accounting, free swap, pause/resume")
+    print("PASS pause/resume, mouse shot, one-shot accounting and free swap")
     await context.close()
 
 
