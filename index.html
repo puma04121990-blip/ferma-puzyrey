@@ -12,12 +12,12 @@
 <main class="game-shell" aria-label="Игровой экран Фермы Пузырей">
   <header class="top-hud">
     <div class="hud-primary">
-      <button id="pause" class="icon-button" type="button" title="Пауза" aria-label="Пауза">
-        <img src="./assets/ui/icons/icon-pause.png" alt="" />
+      <button id="home" class="icon-button" type="button" disabled title="Главное меню пока не подключено" aria-label="Главное меню">
+        <img src="./assets/ui/icons/icon-home.png" alt="" />
       </button>
       <div class="level-status">
         <strong>Ферма Пузырей</strong>
-        <span>ПРОТОТИП · УРОВЕНЬ 1</span>
+        <span>ИГРОВОЙ ПРОТОТИП</span>
       </div>
       <div class="hud-counter" title="Жизни: правила пока не утверждены">
         <img src="./assets/ui/icons/icon-heart.png" alt="Жизни" /> <b>—</b>
@@ -25,10 +25,16 @@
       <div class="hud-counter" title="Монеты: правила пока не утверждены">
         <img src="./assets/ui/icons/icon-coin.png" alt="Монеты" /> <b>—</b>
       </div>
+      <button id="pause" class="icon-button" type="button" title="Пауза" aria-label="Пауза">
+        <img src="./assets/ui/icons/icon-pause.png" alt="" />
+      </button>
     </div>
     <div class="hud-secondary">
-      <span class="objective">Цель: очистить поле</span>
-      <span class="score-label">Убрано: <b id="score">0</b></span>
+      <div class="level-objective">
+        <strong class="level-chip">Уровень 1</strong>
+        <span class="objective">Цель: очистить поле</span>
+        <span class="score-label">Убрано: <b id="score">0</b></span>
+      </div>
       <div class="stars" aria-label="Награды не настроены">
         <img src="./assets/ui/icons/star-empty.png" alt="" />
         <img src="./assets/ui/icons/star-empty.png" alt="" />
@@ -47,10 +53,10 @@
       <div class="shots-plaque">Выстрелы <strong id="shots">19</strong></div>
       <div class="queue">
         <span>Следующий:</span>
-        <img id="next-fruit" src="./assets/fruits/apple.png" alt="Следующий плод" />
         <button id="swap" type="button" class="swap-button" aria-label="Поменять текущий и следующий плоды" title="Сменить фрукт">
           <img src="./assets/ui/icons/icon-swap.png" alt="" />
         </button>
+        <img id="next-fruit" src="./assets/fruits/apple.png" alt="Следующий плод" />
       </div>
     </div>
     <div class="boosters" aria-label="Бустеры ещё не подключены">
