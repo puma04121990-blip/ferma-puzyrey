@@ -134,7 +134,17 @@ swapButton.addEventListener('click', () => game.swap());
 pauseButton.addEventListener('click', () => game.pause());
 resumeButton.addEventListener('click', () => game.resume());
 restartButton.addEventListener('click', () => { game = new BubbleGame(); uiSnapshot = ''; });
-document.addEventListener('visibilitychange', () => { if (document.hidden) game.pause(); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  // Cancel the unfinished gesture before pause records the phase to resume.
+  const interruptedPointer = pointerId;
+  pointerId = null;
+  game.cancelAim();
+  if (interruptedPointer !== null && canvas.hasPointerCapture(interruptedPointer)) {
+    canvas.releasePointerCapture(interruptedPointer);
+  }
+  game.pause();
+});
 window.addEventListener('resize', render);
 function frame(timestamp) {
   const dt = lastTime ? (timestamp - lastTime) / 1000 : 0;
