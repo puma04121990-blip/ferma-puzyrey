@@ -52,10 +52,10 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 .image-action { min-height: 47px; min-width: 135px; padding: 8px 14px; border: 0; background: url('../assets/ui/button-green.png') center / 100% 100% no-repeat; color: #fff8c6; font-weight: 900; font-size: 14px; text-shadow: 1px 2px 2px #275616; }
 .image-action.alt { background-image: url('../assets/ui/button-orange.png'); text-shadow: 1px 2px 2px #87400b; }
 @media (max-height: 660px) {
-  .top-hud { min-height: 84px; padding-block: 4px; }
+  .top-hud { min-height: 92px; padding-block: 4px; }
   .bottom-hud { min-height: 116px; padding-block: 2px; }
   .boosters { height: 56px; }
-  .arena { width: min(100%,430px,calc((100dvh - 205px) * 8 / 9.8)); }
+  .arena { width: min(100%,430px,calc((100dvh - 222px) * 8 / 9.8)); }
 }
 @media (max-width: 345px) {
   .top-hud { padding-inline: 5px; }
