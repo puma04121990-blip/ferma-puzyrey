@@ -72,7 +72,11 @@ function render() {
   paintSprite('cannonBarrel', 0, -.33, 1.55);
   ctx.restore();
   if (game.flight) paintSprite(game.flight.fruit, game.flight.position.x, game.flight.position.y, .92);
-  else paintSprite(game.current, ORIGIN.x, ORIGIN.y - .35, .76);
+  else {
+    const fruitX = ORIGIN.x + Math.sin(a) * .5;
+    const fruitY = ORIGIN.y + .15 - Math.cos(a) * .5;
+    paintSprite(game.current, fruitX, fruitY, .76);
+  }
 }
 function updateUI() {
   const signature = [game.phase,game.shots,game.score,game.current,game.next,game.board.size].join('|');
