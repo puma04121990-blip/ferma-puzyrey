@@ -68,3 +68,32 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
   .stars { padding-inline: 2px; }
   .stars img { width: 14px; height: 14px; }
 }
+
+[hidden] { display: none !important; }
+.country-menu { align-items: center; gap: clamp(4px, 2.5cqw, 12px); }
+.menu-logo { width: min(81%, 370px); height: clamp(120px, 34dvh, 286px); object-fit: contain; filter: drop-shadow(0 8px 5px #27190e70); }
+.menu-hero { position: relative; width: min(86%, 410px); height: clamp(136px, 30dvh, 285px); }
+.menu-hero img { position: absolute; object-fit: contain; filter: drop-shadow(0 4px 3px #40270e80); }
+.hero-base { inset: auto auto 3% 24%; width: 52%; height: 66%; }
+.hero-barrel { left: 36%; bottom: 28%; width: 36%; height: 65%; transform: rotate(22deg); }
+.hero-apple { left: 46%; bottom: 56%; width: 19%; height: 33%; }
+.hero-grape { left: 13%; bottom: 2%; width: 28%; height: 52%; }
+.hero-pear { left: 29%; bottom: -2%; width: 24%; height: 50%; }
+.hero-orange { left: 53%; bottom: -3%; width: 24%; height: 40%; }
+.hero-watermelon { left: 66%; bottom: 2%; width: 27%; height: 44%; }
+.menu-play { width: min(74%, 310px); height: clamp(58px, 19cqw, 90px); font-size: clamp(23px, 7cqw, 36px); }
+.country-map { align-items: center; gap: 8px; background-position: center bottom; background-size: auto 190%, cover; }
+.map-header { position: relative; width: min(98%, 430px); min-height: 55px; display: flex; align-items: center; justify-content: center; gap: 4px; background: url('../assets/ui/panel-wood-wide.png') center / 100% 100% no-repeat; text-shadow: 1px 2px 2px #4e2914; padding-inline: 8px; }
+.map-header h1 { font-size: clamp(19px, 6cqw, 28px); margin: 0; }
+.map-trail { width: min(87%, 365px); height: clamp(250px, 53dvh, 510px); position: relative; }
+.map-trail svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 2px 1px #58431380); }
+.map-stop { position: absolute; width: clamp(58px, 20cqw, 84px); min-height: 56px; aspect-ratio: 1.24; display: grid; place-items: center; border: 4px solid #ffc96a; border-radius: 50%; color: #fff3cc; font-size: clamp(22px, 7cqw, 36px); font-weight: 900; box-shadow: inset 0 0 0 2px #815024, 0 4px 0 #673815, 0 6px 6px #44320e7d; text-shadow: 0 2px 2px #503511; }
+.map-stop.playable { bottom: 15%; left: 46%; background: radial-gradient(ellipse at 42% 23%, #93db48, #39851b 72%); }
+.map-stop.playable[data-complete=true] { background: radial-gradient(ellipse at 42% 23%, #e8ba47, #946112 78%); }
+.map-stop.future { bottom: 54%; left: 15%; background: linear-gradient(#d7b583,#8a6e53); }
+#map-status { margin: 0; padding: 6px 16px; border-radius: 18px; color: #fff3d4; background: #59321ee6; font-weight: 800; text-align: center; }
+.map-tutorial { width: min(70%, 220px); }
+.tutorial-banner { position: absolute; z-index: 3; left: 50%; top: 16%; transform: translateX(-50%); width: min(88%, 330px); min-height: 36px; display: grid; place-items: center; padding: 5px 8px; pointer-events: none; text-align: center; color: #57260f; background: #ffedc5 url('../assets/ui/panel-cream-wide.png') center / 100% 100% no-repeat; border: 2px solid #d88d35; border-radius: 12px; font-size: clamp(12px, 3.9cqw, 18px); font-weight: 900; box-shadow: 0 2px 3px #54341f80; }
+.modal-inner { border: 3px solid #d89433; border-radius: 20px; box-shadow: 0 4px 0 #85491d, 0 10px 24px #32180eb5; }
+
+.win-art { display: block; width: 58px; height: 58px; object-fit: contain; margin: -5px auto 4px; filter: drop-shadow(0 3px 4px #a95b27aa); }

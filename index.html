@@ -4,15 +4,49 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#7e431f" />
-  <title>Ферма Пузырей — игровой прототип</title>
+  <title>Ферма Пузырей</title>
   <link rel="stylesheet" href="./src/style.css" />
-  <script type="module" src="./src/main.mjs"></script>
+  <script type="module" src="./src/navigation.mjs"></script>
 </head>
 <body>
-<main class="game-shell" aria-label="Игровой экран Фермы Пузырей">
-  <header class="top-hud">
+<main>
+<section id="menu-screen" class="game-shell country-menu" aria-label="Главное меню">
+  <img class="menu-logo" src="./assets/ui/logo-farm.webp" alt="Ферма Пузырей" />
+  <div class="menu-hero" aria-hidden="true">
+    <img class="hero-base" src="./assets/cannon/cannon-base.png" alt="" />
+    <img class="hero-barrel" src="./assets/cannon/cannon-barrel.png" alt="" />
+    <img class="hero-apple" src="./assets/fruits/apple.png" alt="" />
+    <img class="hero-grape" src="./assets/fruits/grape.png" alt="" />
+    <img class="hero-pear" src="./assets/fruits/pear.png" alt="" />
+    <img class="hero-orange" src="./assets/fruits/orange.png" alt="" />
+    <img class="hero-watermelon" src="./assets/fruits/watermelon.png" alt="" />
+  </div>
+  <button type="button" class="image-action menu-play" id="menu-play">▶ Играть</button>
+</section>
+<section id="map-screen" class="game-shell country-map" aria-label="Карта уровней" hidden>
+  <header class="map-header">
+    <button id="map-back" type="button" class="icon-button" aria-label="В главное меню">
+      <img src="./assets/ui/icons/icon-home.png" alt="" />
+    </button>
+    <h1>Карта уровней</h1>
+  </header>
+  <div class="map-trail" aria-label="Маршрут по саду">
+    <svg viewBox="0 0 300 360" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M56 360 C 30 302, 196 330, 198 263 S 53 216, 75 158 S 198 124, 219 68 S 236 28, 269 0"
+        fill="none" stroke="#ae652e" stroke-width="31" stroke-linecap="round" />
+      <path d="M56 360 C 30 302, 196 330, 198 263 S 53 216, 75 158 S 198 124, 219 68 S 236 28, 269 0"
+        fill="none" stroke="#f4c679" stroke-width="22" stroke-linecap="round" />
+    </svg>
+    <button id="map-level" type="button" class="map-stop playable" aria-label="Играть: уровень 1">1</button>
+    <span class="map-stop future" title="Следующие уровни в разработке">🔒</span>
+  </div>
+  <p id="map-status" aria-live="polite"></p>
+  <button type="button" class="image-action alt map-tutorial" id="map-tutorial">Обучение</button>
+</section>
+<section id="game-screen" class="game-shell" aria-label="Игровой экран Фермы Пузырей" hidden>
+  <header id="game-top" class="top-hud">
     <div class="hud-primary">
-      <button id="home" class="icon-button" type="button" disabled title="Главное меню пока не подключено" aria-label="Главное меню">
+      <button id="home" class="icon-button" type="button" title="К карте" aria-label="К карте">
         <img src="./assets/ui/icons/icon-home.png" alt="" />
       </button>
       <div class="hud-counter lives" title="Жизни: правила пока не утверждены">
@@ -30,7 +64,7 @@
     </div>
     <div class="hud-secondary">
       <div class="level-plaque">
-        <strong class="level-chip">Уровень 1</strong>
+        <strong class="level-chip" id="level-label">Уровень 1</strong>
       </div>
       <div class="objective-panel">
         <span class="objective-label">Цель:</span>
@@ -44,9 +78,10 @@
       </div>
     </div>
   </header>
-  <div class="arena-wrap">
+  <div id="game-arena" class="arena-wrap">
     <div class="arena" id="arena">
       <canvas id="field" aria-label="Поле: наведите и отпустите, чтобы выстрелить" tabindex="0"></canvas>
+      <div id="tutorial-banner" class="tutorial-banner" hidden>Собери 3 одинаковых фрукта</div>
       <span class="field-hint" id="field-hint">Наведи на плоды и отпусти</span>
       <div class="shot-line">
         <div class="shots-plaque"><span>Выстрелы</span> <strong id="shots">19</strong></div>
@@ -59,7 +94,7 @@
       </div>
     </div>
   </div>
-  <footer class="bottom-hud">
+  <footer id="game-bottom" class="bottom-hud">
     <div class="boosters" aria-label="Бустеры ещё не подключены">
       <button type="button" disabled title="Радужный плод: в разработке"><img src="./assets/boosters/rainbow.png" alt="" /> <span>Радуга</span></button>
       <button type="button" disabled title="Бомба: в разработке"><img src="./assets/boosters/bomb.png" alt="" /> <span>Бомба</span></button>
@@ -69,14 +104,18 @@
   </footer>
   <div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-inner">
+      <img id="win-art" class="win-art" src="./assets/fruits/apple.png" alt="" hidden />
       <h2 id="modal-title">Пауза</h2>
       <p id="modal-description">Игра приостановлена.</p>
       <div class="modal-actions">
         <button type="button" id="resume" class="image-action">Продолжить</button>
-        <button type="button" id="restart" class="image-action alt">Начать заново</button>
+        <button type="button" id="modal-next" class="image-action" hidden>Первый уровень</button>
+        <button type="button" id="restart" class="image-action alt">Повторить</button>
+        <button type="button" id="modal-map" class="image-action alt">К карте</button>
       </div>
     </div>
   </div>
+</section>
 </main>
 </body>
 </html>

@@ -16,6 +16,75 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
+async def play_first_level(page):
+    await page.add_init_script(
+        "localStorage.setItem('babyl-farms:campaign:v1', JSON.stringify({tutorial:true, orchard:false}))"
+    )
+    response = await page.goto(URL, wait_until="networkidle")
+    await page.locator("#menu-play").click()
+    await page.locator("#map-level").click()
+    await page.locator("#field").wait_for(state="visible")
+    return response
+
+
+async def test_campaign(browser):
+    context = await browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    page = await context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    await page.goto(URL, wait_until="networkidle")
+    assert await page.locator("#menu-screen").is_visible()
+    assert not await page.locator("#game-screen").is_visible()
+    await page.screenshot(path=str(ARTIFACTS / "campaign-menu.png"))
+    await page.locator("#menu-play").click()
+    assert await page.locator("#map-screen").is_visible()
+    await page.screenshot(path=str(ARTIFACTS / "campaign-map.png"))
+    await page.locator("#map-level").click()
+    assert (await page.locator("#shots").inner_text()).strip() == "1"
+    assert await page.locator("#tutorial-banner").is_visible()
+    await page.screenshot(path=str(ARTIFACTS / "campaign-tutorial.png"))
+
+    async def shoot(x):
+        field = await page.locator("#field").bounding_box()
+        assert field
+        await page.mouse.click(field["x"] + field["width"] * x / 8, field["y"] + 1)
+
+    await shoot(.4)
+    await page.wait_for_function("document.querySelector('#modal-title').textContent === 'Попробуй ещё!'")
+    assert not await page.locator("#modal-next").is_visible()
+    await page.locator("#restart").click()
+    assert await page.locator("#tutorial-banner").is_visible()
+    assert (await page.locator("#shots").inner_text()).strip() == "1"
+    await shoot(4)
+    await page.wait_for_function("document.querySelector('#modal-title').textContent === 'Обучение пройдено!'")
+    await page.locator("#modal-next").click()
+    assert (await page.locator("#level-label").inner_text()).strip() == "Уровень 1"
+    assert not await page.locator("#tutorial-banner").is_visible()
+    for i, (x, swap) in enumerate(((.5, False), (3.5, True), (1.5, False), (5.5, False))):
+        if swap:
+            await page.locator("#swap").click()
+        await shoot(x)
+        await page.wait_for_function(
+            "(remaining) => Number(document.querySelector('#shots').textContent) === remaining",
+            arg=11 - i,
+        )
+        if i < 3:
+            await page.wait_for_function("!document.querySelector('#swap').disabled")
+    await page.wait_for_function("document.querySelector('#modal-title').textContent === 'Уровень пройден!'")
+    assert (await page.locator("#score").inner_text()).strip() in (await page.locator("#modal-description").inner_text())
+    await page.screenshot(path=str(ARTIFACTS / "campaign-win.png"))
+    await page.locator("#modal-map").click()
+    assert (await page.locator("#map-status").inner_text()).strip() == "Уровень 1 пройден"
+    await page.reload(wait_until="networkidle")
+    await page.locator("#menu-play").click()
+    assert (await page.locator("#map-status").inner_text()).strip() == "Уровень 1 пройден"
+    await page.locator("#map-level").click()
+    assert (await page.locator("#level-label").inner_text()).strip() == "Уровень 1"
+    assert not errors, errors
+    await context.close()
+    print("PASS campaign: menu, map, tutorial loss/retry/win, level win, saved progress")
+
+
 async def inspect_viewport(browser, width, height):
     mobile = width <= 430
     context = await browser.new_context(
@@ -30,7 +99,7 @@ async def inspect_viewport(browser, width, height):
     page.on("pageerror", lambda error: page_errors.append(str(error)))
     page.on("requestfailed", lambda request: failed_requests.append(request.url))
 
-    response = await page.goto(URL, wait_until="networkidle")
+    response = await play_first_level(page)
     assert response and response.ok, f"Page load failed at {width}x{height}"
     await page.wait_for_function("Array.from(document.images).every(img => img.complete)")
     await page.wait_for_timeout(400)
@@ -89,7 +158,7 @@ async def inspect_viewport(browser, width, height):
     assert metrics["bottom"]["bottom"] <= height + 1
     assert all(image["loaded"] for image in metrics["images"]), f"Broken DOM image at {width}x{height}: {metrics['images']}"
     assert all(control["width"] >= 44 and control["height"] >= 44 for control in metrics["controls"]), metrics["controls"]
-    assert await page.locator("#home").is_disabled(), "Home placeholder must stay disabled until a menu exists"
+    assert await page.locator("#home").is_enabled(), "Back-to-map button is unavailable"
     assert await page.locator(".hud-counter").count() == 2
     assert await page.locator(".objective-panel").is_visible()
     assert await page.locator(".stars img").count() == 3
@@ -106,7 +175,7 @@ async def inspect_viewport(browser, width, height):
 async def test_mouse_input(browser):
     context = await browser.new_context(viewport={"width": 1280, "height": 720})
     page = await context.new_page()
-    await page.goto(URL, wait_until="networkidle")
+    await play_first_level(page)
     await page.wait_for_timeout(350)
 
     await page.locator("#pause").click()
@@ -130,14 +199,14 @@ async def test_mouse_input(browser):
     await page.mouse.move(x + 24, y - 45, steps=5)
     await page.mouse.up()
     await page.wait_for_function(
-        "document.querySelector('#shots').textContent.trim() === '18'",
+        "document.querySelector('#shots').textContent.trim() === '11'",
         timeout=4000,
     )
     await page.wait_for_function("!document.querySelector('#swap').disabled", timeout=4000)
     before = (await page.locator("#shots").inner_text()).strip()
     await page.locator("#swap").click()
     after = (await page.locator("#shots").inner_text()).strip()
-    assert before == after == "18", f"Swap consumed a shot: {before} -> {after}"
+    assert before == after == "11", f"Swap consumed a shot: {before} -> {after}"
     print("PASS pause/resume, mouse shot, one-shot accounting and free swap")
     await context.close()
 
@@ -145,7 +214,7 @@ async def test_mouse_input(browser):
 async def capture_cannon_aim(browser):
     context = await browser.new_context(viewport={"width": 390, "height": 844})
     page = await context.new_page()
-    await page.goto(URL, wait_until="networkidle")
+    await play_first_level(page)
     await page.wait_for_timeout(350)
     field = await page.locator("#field").bounding_box()
     assert field
@@ -160,7 +229,7 @@ async def capture_cannon_aim(browser):
         await page.wait_for_timeout(150)
         assert not await page.locator("#swap").is_disabled(), f"Aiming disabled swap on {label}"
         shots = (await page.locator("#shots").inner_text()).strip()
-        assert shots == "19", f"Aiming consumed a shot on {label}: {shots}"
+        assert shots == "12", f"Aiming consumed a shot on {label}: {shots}"
         await page.screenshot(path=str(ARTIFACTS / f"cannon-aim-{label}.png"), full_page=True)
 
     print("PASS cannon aim preview renders on both sides without spending a shot")
@@ -175,7 +244,7 @@ async def test_touch_input(browser):
         has_touch=True,
     )
     page = await context.new_page()
-    await page.goto(URL, wait_until="networkidle")
+    await play_first_level(page)
     await page.wait_for_timeout(350)
     field = await page.locator("#field").bounding_box()
     assert field
@@ -199,7 +268,7 @@ async def test_touch_input(browser):
     })
     await page.wait_for_timeout(150)
     shots_after_cancel = (await page.locator("#shots").inner_text()).strip()
-    assert shots_after_cancel == "19", f"Touch cancel fired a shot: {shots_after_cancel}"
+    assert shots_after_cancel == "12", f"Touch cancel fired a shot: {shots_after_cancel}"
 
     await cdp.send("Input.dispatchTouchEvent", {
         "type": "touchStart",
@@ -214,7 +283,7 @@ async def test_touch_input(browser):
         "touchPoints": [],
     })
     await page.wait_for_function(
-        "document.querySelector('#shots').textContent.trim() === '18'",
+        "document.querySelector('#shots').textContent.trim() === '11'",
         timeout=4000,
     )
     print("PASS touch drag fires once; touch cancel fires zero shots")
@@ -239,6 +308,7 @@ async def main():
             await test_mouse_input(browser)
             await capture_cannon_aim(browser)
             await test_touch_input(browser)
+            await test_campaign(browser)
             await browser.close()
     finally:
         server.shutdown()

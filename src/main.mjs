@@ -29,6 +29,37 @@ for (const [name, path] of Object.entries(paths)) {
   sprites[name] = image;
 }
 let game = new BubbleGame();
+let currentLevel = null;
+let resultHandler = null;
+let resultSent = false;
+let active = true;
+
+export function startRound(config, onResult) {
+  stopRound();
+  currentLevel = config;
+  resultHandler = onResult;
+  resultSent = false;
+  game = new BubbleGame(config);
+  active = true;
+  uiSnapshot = '';
+  updateUI();
+  render();
+}
+
+export function stopRound() {
+  active = false;
+  cancelTouch();
+}
+
+function cancelTouch() {
+  const interruptedPointer = pointerId;
+  pointerId = null;
+  game.cancelAim();
+  if (interruptedPointer !== null && canvas.hasPointerCapture(interruptedPointer)) {
+    canvas.releasePointerCapture(interruptedPointer);
+  }
+}
+
 let pointerId = null;
 let lastTime = 0;
 let uiSnapshot = '';
@@ -47,13 +78,24 @@ function resizeCanvas() {
   }
 }
 function render() {
+  if (!active) return;
   resizeCanvas();
+  if (!canvas.width || !canvas.height) return;
   const sx = canvas.width / COLS, sy = canvas.height / FIELD_HEIGHT;
   ctx.setTransform(sx, 0, 0, sy, 0, 0);
   ctx.clearRect(0, 0, COLS, FIELD_HEIGHT);
   for (const [key, fruit] of game.board) {
     const [row, col] = parseKey(key);
     const pos = cellCenter(row, col);
+    if (currentLevel?.id === 'tutorial') {
+      ctx.save();
+      ctx.strokeStyle = '#fff4af';
+      ctx.lineWidth = .05;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, .48, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
     paintSprite(fruit, pos.x, pos.y, .98);
   }
   const aim = game.phase === 'aiming' ? game.aimPath
@@ -84,6 +126,9 @@ function updateUI() {
   const signature = [game.phase,game.shots,game.score,game.current,game.next,game.board.size].join('|');
   if (signature === uiSnapshot) return;
   uiSnapshot = signature;
+  const tutorial = currentLevel?.id === 'tutorial';
+  document.getElementById('level-label').textContent = currentLevel?.label ?? 'Уровень 1';
+  document.getElementById('tutorial-banner').hidden = !tutorial || !['ready', 'aiming'].includes(game.phase);
   shotsLabel.textContent = String(game.shots);
   scoreLabel.textContent = String(game.score);
   nextFruit.src = `./assets/fruits/${game.next}.png`;
@@ -92,9 +137,22 @@ function updateUI() {
   const ended = game.phase === 'won' || game.phase === 'lost';
   modal.classList.toggle('hidden', !(paused || ended));
   resumeButton.hidden = !paused;
-  document.getElementById('modal-title').textContent = paused ? 'Пауза' : game.phase === 'won' ? 'Победа!' : 'Попробуй ещё';
+  const nextButton = document.getElementById('modal-next');
+  nextButton.hidden = !(tutorial && game.phase === 'won');
+  restartButton.hidden = !!(tutorial && game.phase === 'won');
+  document.getElementById('win-art').hidden = game.phase !== 'won';
+  for (const id of ['game-top', 'game-arena', 'game-bottom']) {
+    document.getElementById(id).inert = paused || ended;
+  }
+  if (ended && !resultSent) {
+    resultSent = true;
+    resultHandler?.({ level: currentLevel?.id, won: game.phase === 'won' });
+    (nextButton.hidden ? (game.phase === 'won' ? document.getElementById('modal-map') : restartButton) : nextButton).focus?.();
+  }
+  document.getElementById('modal-title').textContent = paused ? 'Пауза' : game.phase === 'won' ? (tutorial ? 'Обучение пройдено!' : 'Уровень пройден!') : 'Попробуй ещё!';
   document.getElementById('modal-description').textContent = paused ? 'Продолжить игру?' :
     ended ? `Убрано плодов: ${game.score}. Осталось выстрелов: ${game.shots}.` : '';
+  hint.textContent = tutorial ? 'Наведи яблоко на пару и отпусти' : 'Наведи на плоды и отпусти';
   hint.hidden = game.phase !== 'ready' || game.shots < 1;
 }
 function toGamePoint(event) {
@@ -103,13 +161,14 @@ function toGamePoint(event) {
     y:(event.clientY - r.top) * FIELD_HEIGHT / r.height};
 }
 canvas.addEventListener('pointerdown', e => {
-  if (pointerId !== null || !['ready','aiming'].includes(game.phase)) return;
+  if (!active || pointerId !== null || !['ready','aiming'].includes(game.phase)) return;
   pointerId = e.pointerId;
   canvas.setPointerCapture(e.pointerId);
   game.aim(toGamePoint(e));
   e.preventDefault();
 });
 canvas.addEventListener('pointermove', e => {
+  if (!active) return;
   if (pointerId === e.pointerId || (pointerId === null && e.pointerType === 'mouse')) {
     if (['ready','aiming'].includes(game.phase)) game.aim(toGamePoint(e));
   }
@@ -127,33 +186,42 @@ canvas.addEventListener('pointerleave', e => {
   if (pointerId === null && e.pointerType === 'mouse') game.cancelAim();
 });
 canvas.addEventListener('keydown', e => {
-  if (e.key === 'Enter' || e.key === ' ') {
+  if (active && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
     if (['ready','aiming'].includes(game.phase)) game.fire({x:4,y:0});
   }
 });
 swapButton.addEventListener('click', () => game.swap());
-pauseButton.addEventListener('click', () => game.pause());
-resumeButton.addEventListener('click', () => game.resume());
-restartButton.addEventListener('click', () => { game = new BubbleGame(); uiSnapshot = ''; });
+pauseButton.addEventListener('click', () => {
+  if (!active) return;
+  cancelTouch();
+  game.pause();
+  updateUI();
+  resumeButton.focus?.();
+});
+resumeButton.addEventListener('click', () => {
+  if (!game.resume()) return;
+  updateUI();
+  canvas.focus?.();
+});
+restartButton.addEventListener('click', () => {
+  startRound(currentLevel ?? undefined, resultHandler);
+  canvas.focus?.();
+});
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) return;
-  // Cancel the unfinished gesture before pause records the phase to resume.
-  const interruptedPointer = pointerId;
-  pointerId = null;
-  game.cancelAim();
-  if (interruptedPointer !== null && canvas.hasPointerCapture(interruptedPointer)) {
-    canvas.releasePointerCapture(interruptedPointer);
-  }
+  if (!active || !document.hidden) return;
+  cancelTouch();
   game.pause();
 });
 window.addEventListener('resize', render);
 function frame(timestamp) {
   const dt = lastTime ? (timestamp - lastTime) / 1000 : 0;
   lastTime = timestamp;
-  game.step(dt);
-  updateUI();
-  render();
+  if (active) {
+    game.step(dt);
+    updateUI();
+    render();
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
