@@ -66,7 +66,7 @@ async def inspect_viewport(browser, width, height):
     assert metrics["scrollHeight"] <= height + 1, f"Vertical overflow at {width}x{height}: {metrics}"
     assert metrics["arena"]["width"] > 0 and metrics["arena"]["height"] > 0
     assert metrics["arenaBorder"] >= 8, f"Wood-frame border missing: {metrics['arenaBorder']}"
-    assert metrics["arena"]["top"] >= metrics["top"]["bottom"] - 1
+    assert metrics["arena"]["top"] >= metrics["top"]["bottom"] - 1, f"Arena overlaps HUD: {metrics}"
     assert metrics["arena"]["bottom"] <= metrics["bottom"]["top"] + 1
     assert metrics["bottom"]["bottom"] <= height + 1
     assert all(image["loaded"] for image in metrics["images"]), f"Broken DOM image at {width}x{height}: {metrics['images']}"
