@@ -7,7 +7,7 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 .game-shell { width: min(100%, 520px); margin: 0 auto; min-height: 100dvh; height: 100dvh; padding: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left)); display: flex; flex-direction: column; isolation: isolate; overflow: hidden; background: linear-gradient(180deg,#9ccdeb 0%,#dcebd0 70%,#8cba63 100%); box-shadow: 0 0 0 6px #864919,0 0 36px #342419; }
 .top-hud { flex: 0 0 auto; z-index: 2; background: url('../assets/ui/panel-wood-wide.png') center / 100% 100% no-repeat; min-height: 102px; color: #fff1c8; padding: 5px 8px 7px; text-shadow: 1px 2px 2px #4d270e; }
 .hud-primary { display: flex; align-items: center; gap: 2px; min-height: 44px; }
-.icon-button { border: 0; background: transparent; padding: 0; flex: 0 0 42px; width: 42px; height: 44px; display: grid; place-items: center; }
+.icon-button { border: 0; background: transparent; padding: 0; flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; display: grid; place-items: center; }
 .icon-button img { width: 36px; height: 36px; object-fit: contain; border-radius: 50%; }
 #home img { filter: hue-rotate(205deg) saturate(1.2) brightness(1.08); }
 #pause img { filter: hue-rotate(285deg) saturate(1.15) brightness(1.04); }
