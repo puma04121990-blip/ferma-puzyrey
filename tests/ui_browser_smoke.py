@@ -1,0 +1,161 @@
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+import asyncio
+
+from playwright.async_api import async_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+ARTIFACTS = ROOT / "artifacts"
+VIEWPORTS = [(320, 568), (360, 640), (390, 844), (1280, 720), (1920, 1080)]
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, _format, *_args):
+        pass
+
+
+async def inspect_viewport(browser, width, height):
+    mobile = width <= 430
+    context = await browser.new_context(
+        viewport={"width": width, "height": height},
+        device_scale_factor=1,
+        is_mobile=mobile,
+        has_touch=mobile,
+    )
+    page = await context.new_page()
+    page_errors = []
+    failed_requests = []
+    page.on("pageerror", lambda error: page_errors.append(str(error)))
+    page.on("requestfailed", lambda request: failed_requests.append(request.url))
+
+    response = await page.goto(URL, wait_until="networkidle")
+    assert response and response.ok, f"Page load failed at {width}x{height}"
+    await page.wait_for_function("Array.from(document.images).every(img => img.complete)")
+    await page.wait_for_timeout(400)
+
+    metrics = await page.evaluate("""() => {
+      const rect = selector => {
+        const r = document.querySelector(selector).getBoundingClientRect();
+        return {left:r.left, top:r.top, right:r.right, bottom:r.bottom, width:r.width, height:r.height};
+      };
+      return {
+        width: innerWidth,
+        height: innerHeight,
+        scrollWidth: document.documentElement.scrollWidth,
+        scrollHeight: document.documentElement.scrollHeight,
+        shell: rect('.game-shell'),
+        top: rect('.top-hud'),
+        arenaWrap: rect('.arena-wrap'),
+        arena: rect('.arena'),
+        bottom: rect('.bottom-hud'),
+        images: [...document.images].map(img => ({
+          src: img.getAttribute('src'),
+          loaded: img.complete && img.naturalWidth > 0
+        })),
+        controls: ['#pause', '#swap'].map(selector => {
+          const r = document.querySelector(selector).getBoundingClientRect();
+          return {selector, width:r.width, height:r.height};
+        })
+      };
+    }""")
+
+    assert metrics["scrollWidth"] <= width + 1, f"Horizontal overflow at {width}x{height}: {metrics}"
+    assert metrics["scrollHeight"] <= height + 1, f"Vertical overflow at {width}x{height}: {metrics}"
+    assert metrics["arena"]["width"] > 0 and metrics["arena"]["height"] > 0
+    assert metrics["arena"]["top"] >= metrics["top"]["bottom"] - 1
+    assert metrics["arena"]["bottom"] <= metrics["bottom"]["top"] + 1
+    assert metrics["bottom"]["bottom"] <= height + 1
+    assert all(image["loaded"] for image in metrics["images"]), f"Broken DOM image at {width}x{height}: {metrics['images']}"
+    assert all(control["width"] >= 44 and control["height"] >= 44 for control in metrics["controls"]), metrics["controls"]
+    assert await page.locator("#home").is_disabled(), "Home placeholder must stay disabled until a menu exists"
+    assert await page.locator(".boosters button:disabled").count() == 4
+
+    ARTIFACTS.mkdir(exist_ok=True)
+    await page.screenshot(path=str(ARTIFACTS / f"ui-{width}x{height}.png"), full_page=True)
+    assert not page_errors, f"JavaScript errors at {width}x{height}: {page_errors}"
+    assert not failed_requests, f"Failed requests at {width}x{height}: {failed_requests}"
+    print(f"PASS viewport {width}x{height}: arena {metrics['arena']['width']:.0f}x{metrics['arena']['height']:.0f}; no overflow; assets loaded")
+    await context.close()
+
+
+async def test_mouse_input(browser):
+    context = await browser.new_context(viewport={"width": 1280, "height": 720})
+    page = await context.new_page()
+    await page.goto(URL, wait_until="networkidle")
+    await page.wait_for_timeout(350)
+    field = await page.locator("#field").bounding_box()
+    assert field
+    x = field["x"] + field["width"] / 2
+    y = field["y"] + field["height"] * 0.48
+    await page.mouse.move(x, y + 35)
+    await page.mouse.down()
+    await page.mouse.move(x + 24, y - 45, steps=5)
+    await page.mouse.up()
+    await page.wait_for_function(
+        "document.querySelector('#shots').textContent.trim() === '18'",
+        timeout=4000,
+    )
+    await page.wait_for_function("!document.querySelector('#swap').disabled", timeout=4000)
+    before = (await page.locator("#shots").inner_text()).strip()
+    await page.locator("#swap").click()
+    after = (await page.locator("#shots").inner_text()).strip()
+    assert before == after == "18", f"Swap consumed a shot: {before} -> {after}"
+    await page.locator("#pause").click()
+    assert await page.locator("#modal").is_visible(), "Pause modal did not open"
+    await page.locator("#resume").click()
+    assert not await page.locator("#modal").is_visible(), "Resume did not close pause modal"
+    print("PASS mouse input, one-shot accounting, free swap, pause/resume")
+    await context.close()
+
+
+async def test_touch_input(browser):
+    context = await browser.new_context(
+        viewport={"width": 390, "height": 844},
+        device_scale_factor=1,
+        is_mobile=True,
+        has_touch=True,
+    )
+    page = await context.new_page()
+    await page.goto(URL, wait_until="networkidle")
+    await page.wait_for_timeout(350)
+    field = await page.locator("#field").bounding_box()
+    assert field
+    await page.touchscreen.tap(
+        field["x"] + field["width"] / 2,
+        field["y"] + field["height"] * 0.45,
+    )
+    await page.wait_for_function(
+        "document.querySelector('#shots').textContent.trim() === '18'",
+        timeout=4000,
+    )
+    print("PASS touch tap produces exactly one shot")
+    await context.close()
+
+
+async def main():
+    ARTIFACTS.mkdir(exist_ok=True)
+    server = ThreadingHTTPServer(
+        ("127.0.0.1", 0),
+        partial(QuietHandler, directory=str(ROOT)),
+    )
+    global URL
+    URL = f"http://127.0.0.1:{server.server_address[1]}/"
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        async with async_playwright() as playwright:
+            browser = await playwright.chromium.launch()
+            for width, height in VIEWPORTS:
+                await inspect_viewport(browser, width, height)
+            await test_mouse_input(browser)
+            await test_touch_input(browser)
+            await browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
