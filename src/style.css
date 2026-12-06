@@ -23,11 +23,11 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 .objective-panel { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 34px; padding: 4px 8px; background: url('../assets/ui/panel-cream-wide.png') center / 100% 100% no-repeat; color: #63320f; text-shadow: none; font-size: inherit; }
 .objective-label, .objective, .score-label { white-space: nowrap; }
 .objective { overflow: hidden; text-overflow: ellipsis; }
-.score-label { flex: 0 0 auto; padding-left: 4px; border-left: 1px solid #98632e; font-size: .92em; }
+.score-label { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; padding-left: 4px; border-left: 1px solid #98632e; font-size: .92em; }
 .stars { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; gap: 0; min-height: 31px; margin: 0; padding: 1px 4px; border: 2px solid #dba044; border-radius: 999px; background: linear-gradient(180deg,#2c9b3b,#105322); box-shadow: inset 0 1px 3px #ffffff66,0 1px 2px #40200d; }
 .stars img { width: clamp(14px, 4.5vw, 20px); height: clamp(14px, 4.5vw, 20px); object-fit: contain; }
 .arena-wrap { min-height: 0; min-width: 0; flex: 1 1 auto; display: grid; place-items: center; overflow: hidden; background: url('../assets/backgrounds/gameplay-orchard.png') center / cover no-repeat; }
-.arena { position: relative; width: min(100%, 430px, calc((100dvh - 244px) * 8 / 9.8)); aspect-ratio: 8 / 9.8; overflow: hidden; border: 9px solid transparent; border-radius: 18px; background: linear-gradient(transparent,transparent) padding-box,linear-gradient(90deg,#5b2c11 0%,#d18a3d 15%,#7a3d17 32%,#e0a04a 50%,#804018 70%,#d08b3f 86%,#5b2c11 100%) border-box; box-shadow: inset 0 0 0 2px #f6d184,inset 0 0 0 4px #6c3514,0 5px 11px #442e1c66; }
+.arena { position: relative; width: min(100%, 430px, calc((100dvh - 244px) * 8 / 9.8)); aspect-ratio: 8 / 9.8; overflow: hidden; border: 9px solid #8b4a1f; border-radius: 18px; background: transparent; box-shadow: inset 0 0 0 2px #f6d184,inset 0 0 0 4px #6c3514,0 5px 11px #442e1c66; }
 .arena::after { content: ''; position: absolute; z-index: 2; inset: 1px; border: 2px solid #f2bf61; border-radius: 10px; box-shadow: inset 0 0 0 2px #6e3515; pointer-events: none; }
 #field { position: relative; z-index: 1; display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; user-select: none; }
 .field-hint { position: absolute; z-index: 3; left: 50%; bottom: 18%; transform: translateX(-50%); pointer-events: none; width: max-content; max-width: 95%; padding: 3px 8px; background: #55331899; border-radius: 10px; font-size: 11px; font-weight: bold; text-align: center; }
@@ -69,6 +69,7 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
   .level-plaque { padding-inline: 4px; }
   .objective-panel { gap: 2px; padding-inline: 4px; }
   .score-label { padding-left: 2px; }
+  .score-caption { display: none; }
   .stars { padding-inline: 2px; }
   .stars img { width: 14px; height: 14px; }
   .shots-plaque { padding-inline: 14px; }
