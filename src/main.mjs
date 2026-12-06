@@ -53,7 +53,7 @@ function render() {
   for (const [key, fruit] of game.board) {
     const [row, col] = parseKey(key);
     const pos = cellCenter(row, col);
-    paintSprite(fruit, pos.x, pos.y, 1.02);
+    paintSprite(fruit, pos.x, pos.y, .98);
   }
   const aim = game.phase === 'aiming' ? game.aimPath
     : game.phase === 'paused' && game.pauseFrom === 'aiming' ? game.aimPath : null;
@@ -70,7 +70,7 @@ function render() {
   ctx.rotate(a);
   paintSprite('cannonBarrel', 0, -.33, 1.55);
   ctx.restore();
-  paintSprite('cannonBase', ORIGIN.x, ORIGIN.y + .37, 1.7);
+  paintSprite('cannonBase', ORIGIN.x, ORIGIN.y + .1, 1.7, 1.2);
   if (game.flight) paintSprite(game.flight.fruit, game.flight.position.x, game.flight.position.y, .92);
   else paintSprite(game.current, ORIGIN.x, ORIGIN.y - .35, .76);
 }
