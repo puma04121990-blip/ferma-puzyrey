@@ -1,0 +1,268 @@
+/** Deterministic, DOM-independent Bubble Shooter geometry and rules. Units: fruit diameter = 1. */
+export const FRUITS = Object.freeze(['apple', 'pear', 'grape', 'orange', 'watermelon']);
+export const COLS = 8;
+export const MAX_ROWS = 9;
+export const RADIUS = 0.5;
+export const ROW_STEP = Math.sqrt(3) / 2;
+export const FIELD_HEIGHT = 9.8;
+export const ORIGIN = Object.freeze({ x: COLS / 2, y: 9.08 });
+export const SHOT_SPEED = 13; // fruit diameters per second
+const EPS = 1e-8;
+
+export const cellKey = (row, col) => `${row}:${col}`;
+export const parseKey = (key) => key.split(':').map(Number);
+export const rowColumns = (row) => row % 2 === 0 ? COLS : COLS - 1;
+export function validCell(row, col) {
+  return Number.isInteger(row) && row >= 0 && row < MAX_ROWS &&
+    Number.isInteger(col) && col >= 0 && col < rowColumns(row);
+}
+export function cellCenter(row, col) {
+  if (!validCell(row, col)) throw new RangeError(`Invalid cell ${row},${col}`);
+  return { x: col + 0.5 + (row % 2) * 0.5, y: RADIUS + row * ROW_STEP };
+}
+export function neighbors(row, col) {
+  if (!validCell(row, col)) return [];
+  const offsets = row % 2 === 0
+    ? [[0, -1], [0, 1], [-1, -1], [-1, 0], [1, -1], [1, 0]]
+    : [[0, -1], [0, 1], [-1, 0], [-1, 1], [1, 0], [1, 1]];
+  return offsets.map(([dr, dc]) => [row + dr, col + dc])
+    .filter(([r, c]) => validCell(r, c)).map(([r, c]) => cellKey(r, c));
+}
+export function makeBoard(layout) {
+  if (!Array.isArray(layout) || layout.length > MAX_ROWS) throw new TypeError('Invalid level rows');
+  const board = new Map();
+  layout.forEach((row, r) => {
+    if (!Array.isArray(row) || row.length > rowColumns(r)) throw new TypeError(`Invalid row ${r}`);
+    row.forEach((fruit, c) => {
+      if (fruit == null) return;
+      if (!FRUITS.includes(fruit)) throw new TypeError(`Unknown fruit ${fruit}`);
+      board.set(cellKey(r, c), fruit);
+    });
+  });
+  return board;
+}
+export function groupFrom(board, startKey, match = (fruit, first) => fruit === first) {
+  const first = board.get(startKey);
+  if (!first) return [];
+  const seen = new Set([startKey]), queue = [startKey];
+  for (let i = 0; i < queue.length; ++i) {
+    const [r, c] = parseKey(queue[i]);
+    for (const key of neighbors(r, c)) {
+      if (!seen.has(key) && board.has(key) && match(board.get(key), first)) {
+        seen.add(key); queue.push(key);
+      }
+    }
+  }
+  return queue;
+}
+export function resolvePlacement(board, key, fruit) {
+  if (!FRUITS.includes(fruit) || board.has(key)) throw new Error('Invalid placement');
+  const [r, c] = parseKey(key);
+  if (!validCell(r, c)) throw new RangeError('Outside grid');
+  const next = new Map(board);
+  next.set(key, fruit);
+  const matched = groupFrom(next, key);
+  const popped = matched.length >= 3 ? matched : [];
+  for (const k of popped) next.delete(k);
+  const attached = new Set();
+  const queue = [];
+  for (const k of next.keys()) {
+    if (parseKey(k)[0] === 0) { attached.add(k); queue.push(k); }
+  }
+  for (let i = 0; i < queue.length; i++) {
+    const [row, col] = parseKey(queue[i]);
+    for (const k of neighbors(row, col)) {
+      if (next.has(k) && !attached.has(k)) { attached.add(k); queue.push(k); }
+    }
+  }
+  const dropped = [];
+  for (const k of next.keys()) if (!attached.has(k)) { dropped.push(k); next.delete(k); }
+  return { board: next, popped, dropped, removed: popped.length + dropped.length };
+}
+
+function directionFor(target, origin) {
+  if (!Number.isFinite(target?.x) || !Number.isFinite(target?.y)) throw new TypeError('Invalid aim target');
+  // angle is measured from the upward vertical axis.
+  const upAngle = Math.atan2(target.x - origin.x, Math.max(origin.y - target.y, 0.01));
+  const a = Math.min(1.23, Math.max(-1.23, upAngle));
+  return { x: Math.sin(a), y: -Math.cos(a), angle: a };
+}
+function distance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+/** Continuous ray / circle intersection: the projectile radius is included. */
+function fruitHit(board, from, dir, limit) {
+  let first = null;
+  for (const key of board.keys()) {
+    const [row, col] = parseKey(key);
+    const center = cellCenter(row, col);
+    const ox = center.x - from.x, oy = center.y - from.y;
+    const along = ox * dir.x + oy * dir.y;
+    const perpSq = ox * ox + oy * oy - along * along;
+    if (perpSq > 4 * RADIUS * RADIUS + EPS) continue;
+    const t = along - Math.sqrt(Math.max(0, 4 * RADIUS * RADIUS - perpSq));
+    if (t > EPS && t <= limit + EPS && (!first || t < first.t)) first = { key, t };
+  }
+  return first;
+}
+/** An identical path drives both aiming preview and actual projectile animation. */
+export function traceShot(board, target, origin = ORIGIN) {
+  const initial = directionFor(target, origin);
+  const dir = { x: initial.x, y: initial.y };
+  let from = { x: origin.x, y: origin.y };
+  const segments = [];
+  for (let bounce = 0; bounce <= 40; bounce++) {
+    const left = RADIUS, right = COLS - RADIUS;
+    const wallT = dir.x > EPS ? (right - from.x) / dir.x : dir.x < -EPS ? (left - from.x) / dir.x : Infinity;
+    const ceilingT = (RADIUS - from.y) / dir.y;
+    const boundary = Math.min(wallT, ceilingT);
+    if (!Number.isFinite(boundary) || boundary <= EPS) throw new Error('Invalid trajectory');
+    const collision = fruitHit(board, from, dir, boundary);
+    const kind = collision ? 'fruit' : ceilingT <= wallT + EPS ? 'ceiling' : 'wall';
+    const t = collision?.t ?? boundary;
+    const to = { x: from.x + dir.x * t, y: from.y + dir.y * t };
+    if (kind === 'wall') to.x = dir.x < 0 ? left : right;
+    if (kind === 'ceiling') to.y = RADIUS;
+    segments.push({ from, to, kind, hitKey: collision?.key ?? null, length: distance(from, to) });
+    if (kind !== 'wall') {
+      const totalLength = segments.reduce((n, s) => n + s.length, 0);
+      return { segments, totalLength, contact: { ...to, kind, hitKey: collision?.key ?? null }, angle: initial.angle };
+    }
+    from = to;
+    dir.x *= -1;
+  }
+  throw new Error('Too many bounces');
+}
+export function pathPoint(trace, travel) {
+  let remaining = Math.max(0, travel);
+  for (const segment of trace.segments) {
+    if (remaining <= segment.length) {
+      const t = segment.length ? remaining / segment.length : 1;
+      return { x: segment.from.x + (segment.to.x - segment.from.x) * t,
+        y: segment.from.y + (segment.to.y - segment.from.y) * t };
+    }
+    remaining -= segment.length;
+  }
+  return { x: trace.contact.x, y: trace.contact.y };
+}
+export function snapCell(board, contact) {
+  const candidates = [];
+  if (contact.kind === 'fruit' && contact.hitKey && board.has(contact.hitKey)) {
+    const [r, c] = parseKey(contact.hitKey);
+    for (const key of neighbors(r, c)) if (!board.has(key)) candidates.push(key);
+  } else if (contact.kind === 'ceiling') {
+    for (let c = 0; c < COLS; c++) {
+      const key = cellKey(0, c);
+      if (!board.has(key)) candidates.push(key);
+    }
+  }
+  candidates.sort((a, b) => {
+    const da = distance(cellCenter(...parseKey(a)), contact);
+    const db = distance(cellCenter(...parseKey(b)), contact);
+    return da - db || a.localeCompare(b);
+  });
+  return candidates[0] ?? null;
+}
+function seededRandom(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+export const DEMO_LEVEL = Object.freeze({
+  label: 'Демонстрационный уровень',
+  shots: 19,
+  seed: 20261206,
+  rows: [
+    ['apple', 'apple', 'grape', 'grape', 'pear', 'pear', 'orange', 'orange'],
+    ['apple', 'grape', 'grape', 'pear', 'pear', 'orange', 'watermelon'],
+    ['grape', 'grape', 'pear', 'pear', 'orange', 'watermelon', 'watermelon', 'orange'],
+    ['grape', 'pear', 'pear', 'orange', 'watermelon', 'watermelon', 'orange'],
+    [null, null, null, 'apple', 'apple', null, null, null]
+  ]
+});
+export class BubbleGame {
+  constructor({ rows = DEMO_LEVEL.rows, shots = DEMO_LEVEL.shots,
+    seed = DEMO_LEVEL.seed, current, next } = {}) {
+    if (!Number.isInteger(shots) || shots <= 0) throw new RangeError('shots must be positive');
+    this.board = makeBoard(rows);
+    this.random = seededRandom(seed);
+    this.shots = shots;
+    this.phase = this.board.size === 0 ? 'won' : 'ready';
+    this.score = 0;
+    this.current = current ?? this.chooseFruit();
+    this.next = next ?? this.chooseFruit();
+    this.aimPath = null;
+    this.flight = null;
+    this.lastResolution = null;
+    this.pauseFrom = null;
+  }
+  chooseFruit() {
+    const available = [...new Set(this.board.values())].sort();
+    const types = available.length ? available : FRUITS;
+    return types[Math.floor(this.random() * types.length)];
+  }
+  aim(target) {
+    if (this.phase !== 'ready' && this.phase !== 'aiming') return null;
+    this.aimPath = traceShot(this.board, target);
+    this.phase = 'aiming';
+    return this.aimPath;
+  }
+  cancelAim() {
+    if (this.phase === 'aiming') { this.aimPath = null; this.phase = 'ready'; return true; }
+    return false;
+  }
+  swap() {
+    if (this.phase !== 'ready' && this.phase !== 'aiming') return false;
+    [this.current, this.next] = [this.next, this.current];
+    return true;
+  }
+  fire(target) {
+    if (this.phase !== 'ready' && this.phase !== 'aiming') return false;
+    const path = target ? traceShot(this.board, target) : this.aimPath;
+    if (!path) return false;
+    this.flight = { ...path, travel: 0, fruit: this.current, position: { ...ORIGIN } };
+    this.shots -= 1;
+    this.current = this.next;
+    this.next = this.chooseFruit();
+    this.aimPath = null;
+    this.phase = 'flying';
+    return true;
+  }
+  step(seconds) {
+    if (this.phase !== 'flying') return false;
+    if (!Number.isFinite(seconds) || seconds < 0) throw new RangeError('Invalid dt');
+    this.flight.travel += Math.min(seconds, 0.1) * SHOT_SPEED;
+    this.flight.position = pathPoint(this.flight, this.flight.travel);
+    if (this.flight.travel < this.flight.totalLength) return true;
+    this.phase = 'resolving';
+    const cell = snapCell(this.board, this.flight.contact);
+    if (!cell) {
+      this.lastResolution = { blocked: true, popped: [], dropped: [], removed: 0 };
+      this.phase = 'lost';
+    } else {
+      const resolved = resolvePlacement(this.board, cell, this.flight.fruit);
+      this.board = resolved.board;
+      this.score += resolved.removed;
+      this.lastResolution = { ...resolved, cell, blocked: false };
+      this.phase = this.board.size === 0 ? 'won'
+        : (this.shots === 0 || [...this.board.keys()].some(k => parseKey(k)[0] === MAX_ROWS - 1)) ? 'lost' : 'ready';
+    }
+    this.flight = null;
+    return true;
+  }
+  pause() {
+    if (this.phase === 'paused' || this.phase === 'won' || this.phase === 'lost') return false;
+    this.pauseFrom = this.phase;
+    this.phase = 'paused';
+    return true;
+  }
+  resume() {
+    if (this.phase !== 'paused') return false;
+    this.phase = this.pauseFrom;
+    this.pauseFrom = null;
+    return true;
+  }
+}

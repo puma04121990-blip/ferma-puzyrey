@@ -1,0 +1,11 @@
+{
+  "name": "ferma-puzyrey-remake",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "node --check src/engine.mjs && node --check src/main.mjs && npm test"
+  },
+  "engines": { "node": ">=20" }
+}

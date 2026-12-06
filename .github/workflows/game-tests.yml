@@ -1,0 +1,71 @@
+name: Game prototype CI
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'index.html'
+      - 'package.json'
+      - '.github/workflows/game-tests.yml'
+      - 'docs/ASSET_PACKAGE_MANIFEST.json'
+      - 'docs/HUD_ASSET_PACKAGE_MANIFEST.json'
+      - 'assets/**'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'index.html'
+      - 'package.json'
+      - '.github/workflows/game-tests.yml'
+      - 'assets/**'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: JavaScript syntax and game engine tests
+        run: npm run check
+      - name: Verify all 38 imported assets against both manifests
+        run: |
+          python3 - <<'PY'
+          import json, hashlib, struct
+          from pathlib import Path
+          manifests = ['docs/ASSET_PACKAGE_MANIFEST.json', 'docs/HUD_ASSET_PACKAGE_MANIFEST.json']
+          assets = []
+          for manifest in manifests:
+              info = json.loads(Path(manifest).read_text(encoding='utf-8'))
+              assert len(info['assets']) == info['asset_count']
+              assets.extend(info['assets'])
+          assert len(assets) == 38
+          paths = [asset['path'] for asset in assets]
+          assert len(set(paths)) == 38
+          for item in assets:
+              path = Path(item['path'])
+              assert path.is_file(), f'Missing: {path}'
+              data = path.read_bytes()
+              assert len(data) == item['bytes'], f'Length mismatch: {path}'
+              assert hashlib.sha256(data).hexdigest() == item['sha256'], f'SHA-256 mismatch: {path}'
+              assert data[:8] == b'\x89PNG\r\n\x1a\n' and data[12:16] == b'IHDR', f'Invalid PNG: {path}'
+              width, height = struct.unpack('>II', data[16:24])
+              assert (width, height) == (item['width'], item['height']), f'Dimensions mismatch: {path}'
+              mode = {2: 'RGB', 6: 'RGBA'}.get(data[25]); assert mode == item['mode'], f'Wrong color type: {path}'
+          print('PASS 38/38 PNG: sizes, dimensions, SHA-256, color types')
+          PY
+      - name: HTML and asset path smoke check
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path('index.html').read_text(encoding='utf-8')
+          for path in re.findall(r'(?:src|href)="\./([^"]+)"', html):
+              assert Path(path).exists(), path
+          for filename in ['src/engine.mjs','src/main.mjs','src/style.css']:
+              assert Path(filename).is_file()
+          print('PASS HTML references and entry files')
+          PY
