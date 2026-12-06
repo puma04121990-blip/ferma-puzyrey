@@ -1,0 +1,264 @@
+{
+  "package": "ferma-puzyrey-stage2-assets",
+  "version": 1,
+  "status": "candidate assets; visual approval remains provisional until integrated review",
+  "asset_count": 32,
+  "assets": [
+    {
+      "path": "assets/backgrounds/gameplay-orchard.png",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2069935,
+      "sha256": "2f8cbd74bee03d8556a3d74279c8d86599dd75742f00883533b24fc4082eba29",
+      "mode": "RGB"
+    },
+    {
+      "path": "assets/boosters/aim.png",
+      "width": 256,
+      "height": 256,
+      "bytes": 80570,
+      "sha256": "1e836768a1ba85f0081faa02313c9994c2440d08af97c5077057119950b44f3d",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/boosters/bomb.png",
+      "width": 256,
+      "height": 256,
+      "bytes": 61821,
+      "sha256": "d2a597d91e38c116e3ae007cdfd0ef65df827b694703689543299c6f9e7d8c02",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/boosters/fireball.png",
+      "width": 256,
+      "height": 256,
+      "bytes": 68655,
+      "sha256": "881aca7d7f2463a4d428801e8727ce7e39b14e0c4a795649de734f9880d69455",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/boosters/rainbow.png",
+      "width": 256,
+      "height": 256,
+      "bytes": 74928,
+      "sha256": "1b814097799b8ece4fbec91ae34513ae89896ce2f3096867d638078fd2b7584f",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/cannon/cannon-barrel.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 270107,
+      "sha256": "8616a75603b603e70a7b82abdc997e25d4d71ffd7534b3067069e2e6a45c63fd",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/cannon/cannon-base.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 218825,
+      "sha256": "b4a38ec6234734424187753c4d27efc6030915f46f63b3f32e46b5dba3140ec9",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/fruits/apple.png",
+      "width": 256,
+      "height": 256,
+      "bytes": 69623,
+      "sha256": "845d81287d97d615f821da570b2e1121cc2a4d6a8619940964e9b14a5c950d3c",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/fruits/grape.png",
+      "width": 256,
+      "height": 256,
+      "bytes": 69720,
+      "sha256": "0f96a2da38db09c496c4ef950a83eb227d60d74cfa7e9206e9917a9a6ec20379",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/fruits/orange.png",
+      "width": 256,
+      "height": 256,
+      "bytes": 70352,
+      "sha256": "28a8675d1bbbf0e56356a8c2319e146edb3d75c8ef05c7b5ca01eae9d56682db",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/fruits/pear.png",
+      "width": 256,
+      "height": 256,
+      "bytes": 52997,
+      "sha256": "1aaabd300a9d5191ffee701c5e8743cfc24309957bc76ea4f74a20ff7236074e",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/fruits/watermelon.png",
+      "width": 256,
+      "height": 256,
+      "bytes": 72112,
+      "sha256": "5743a6ef5d91e604164bf551653a36ea5b9ff79ab279b3a8867d22d30e808dc7",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/button-close.png",
+      "width": 211,
+      "height": 207,
+      "bytes": 69381,
+      "sha256": "ee3f8ca56bac2ad3be568414e5ba2050fa4e01278255b914866335e20669a5b6",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/button-green.png",
+      "width": 500,
+      "height": 191,
+      "bytes": 108049,
+      "sha256": "aed3490961fd6e65d12c41a2f96a707bcd58b14027afd908396a5dfd1b0463d8",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/button-orange.png",
+      "width": 506,
+      "height": 190,
+      "bytes": 106997,
+      "sha256": "a780315a2e78fa08bc8b588d7a60c60667be9daf7d60d84dfdb00f875c375a32",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/icons/icon-home.png",
+      "width": 113,
+      "height": 101,
+      "bytes": 18109,
+      "sha256": "ad150401119f1478519b1ed8501d6aa2618472e4c3f380a11e1f2433e9ca8ce8",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/icons/icon-info.png",
+      "width": 137,
+      "height": 126,
+      "bytes": 24795,
+      "sha256": "aeeaf45046174dd497470db1d01a9fc38daef8a0a38dcb028aaf59e8f13898a7",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/icons/icon-level-list.png",
+      "width": 124,
+      "height": 101,
+      "bytes": 20090,
+      "sha256": "b1251f4b37390b18a44e2d2468cbcc1e64655685b4ed3c6f0d63304c65bab0ab",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/icons/icon-next.png",
+      "width": 108,
+      "height": 100,
+      "bytes": 17168,
+      "sha256": "3504464f05437a3ee3095aad9b4a0bfef0e77949920be2e13fb63c1147afbe5f",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/icons/icon-pause.png",
+      "width": 100,
+      "height": 100,
+      "bytes": 14754,
+      "sha256": "18ff0fed6c8d5adf6e1c925238b762eeab9dd9d23c8a0f740133b3aac1956b0b",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/icons/icon-restart.png",
+      "width": 117,
+      "height": 101,
+      "bytes": 19881,
+      "sha256": "ad1aff2998e5893b80cbbad00304cba7094da317a501ad023146e6b56faf2c12",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/icons/icon-settings.png",
+      "width": 132,
+      "height": 126,
+      "bytes": 27047,
+      "sha256": "ae82237de4ebeae5f8655c0de8c3303b3dec6ca709a9d4a8996ccf11f7892dcc",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/icons/icon-sound-off.png",
+      "width": 97,
+      "height": 101,
+      "bytes": 15982,
+      "sha256": "ccd4376ad9fbd8733ecfbcb93b16a3ca31f16216a5bfe270e18d967b99fb5e22",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/icons/icon-sound-on.png",
+      "width": 102,
+      "height": 101,
+      "bytes": 17427,
+      "sha256": "a8b91adc95591d2a10009ec6f978aec12bc0658dd6ee471076b3adb7d340cbf1",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/icons/icon-trophy.png",
+      "width": 162,
+      "height": 126,
+      "bytes": 31668,
+      "sha256": "9bd52e66116d92d3ad1abcb8a4ea557aa398fa3a36b182ca9ed9f4a9ab58b18e",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/icons/lock-gold.png",
+      "width": 100,
+      "height": 110,
+      "bytes": 21539,
+      "sha256": "43a61acf170dfda808b302a36aeeb8b5c95376faec9c5594bed60c4a6766f029",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/icons/lock-silver.png",
+      "width": 107,
+      "height": 110,
+      "bytes": 23001,
+      "sha256": "4f1d84bbec698895f33f69c4e773801aa03215962a607e81b3c4d1704a6bfc51",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/icons/lock-steel.png",
+      "width": 107,
+      "height": 108,
+      "bytes": 22476,
+      "sha256": "d6effc0ac9cb8c82c81746d53798f01685cde6828bb652dc707206aaf9420309",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/icons/star-filled.png",
+      "width": 116,
+      "height": 109,
+      "bytes": 21260,
+      "sha256": "94a64a6ad88ff9e67c08bfd93b36d9a292604f22a65c4880e8cc6c94975348e6",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/panel-cream-wide.png",
+      "width": 1355,
+      "height": 257,
+      "bytes": 456580,
+      "sha256": "99202f7494ced783d722aea91e68a755bed90e2ea8b75f232d1132b159259f71",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/panel-wood-wide.png",
+      "width": 1288,
+      "height": 308,
+      "bytes": 493084,
+      "sha256": "ca698cf3a01e4615f9e929af740cc3ac4d7989972fc81349643fbff686c5b107",
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/ui/plaque-wood-small.png",
+      "width": 851,
+      "height": 197,
+      "bytes": 217662,
+      "sha256": "67b8563763d7bd3236a97bd84d1ec8bba9775bd064288bd63cea580291b6f463",
+      "mode": "RGBA"
+    }
+  ]
+}
