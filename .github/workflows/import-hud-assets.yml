@@ -1,0 +1,63 @@
+name: Import HUD and aiming assets
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/ferma-puzyrey-hud-assets.zip'
+      - '.github/workflows/import-hud-assets.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-hud-assets
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and extract HUD assets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import hashlib, json, struct, zipfile
+
+          archive = Path('docs/ferma-puzyrey-hud-assets.zip')
+          expected = json.loads(Path('docs/HUD_ASSET_PACKAGE_MANIFEST.json').read_text(encoding='utf-8'))
+          assert expected['package'] == 'ferma-puzyrey-hud-stage3'
+          assets = expected['assets']
+          assert len(assets) == expected['asset_count'] == 6
+          names = {x['path'] for x in assets}
+          assert len(names) == len(assets), 'Duplicate paths in manifest'
+
+          with zipfile.ZipFile(archive) as z:
+              files = {i.filename for i in z.infolist() if not i.is_dir()}
+              assert files == names | {'hud-asset-package-manifest.json'}, 'Unexpected or missing ZIP entries'
+              assert json.loads(z.read('hud-asset-package-manifest.json')) == expected, 'Embedded manifest differs'
+              for item in assets:
+                  name = item['path']
+                  path = PurePosixPath(name)
+                  assert not path.is_absolute() and '..' not in path.parts and name.startswith('assets/'), f'Unsafe path: {name}'
+                  data = z.read(name)
+                  assert len(data) == item['bytes'], f'{name}: byte length mismatch'
+                  assert hashlib.sha256(data).hexdigest() == item['sha256'], f'{name}: SHA-256 mismatch'
+                  assert data[:8] == bytes([137,80,78,71,13,10,26,10]) and data[12:16] == b'IHDR', f'{name}: invalid PNG'
+                  width, height = struct.unpack('>II', data[16:24])
+                  assert (width, height) == (item['width'], item['height']), f'{name}: dimensions mismatch'
+                  assert data[25] == 6, f'{name}: expected RGBA PNG'
+                  dest = Path(name)
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  dest.write_bytes(data)
+                  print(f"PASS {name} {width}x{height} RGBA SHA-256")
+          PY
+      - name: Commit imported HUD assets and remove archive
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- assets/
+          git rm -- docs/ferma-puzyrey-hud-assets.zip
+          git commit -m "Import verified HUD and aiming assets"
+          git push origin HEAD:main
