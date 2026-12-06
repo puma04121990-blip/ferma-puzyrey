@@ -65,12 +65,12 @@ function render() {
     paintSprite('aimContact', aim.contact.x, aim.contact.y, .48);
   }
   const a = game.flight?.angle ?? aim?.angle ?? 0;
+  paintSprite('cannonBase', ORIGIN.x, ORIGIN.y + .1, 1.7, 1.2);
   ctx.save();
   ctx.translate(ORIGIN.x, ORIGIN.y + .15);
   ctx.rotate(a);
   paintSprite('cannonBarrel', 0, -.33, 1.55);
   ctx.restore();
-  paintSprite('cannonBase', ORIGIN.x, ORIGIN.y + .1, 1.7, 1.2);
   if (game.flight) paintSprite(game.flight.fruit, game.flight.position.x, game.flight.position.y, .92);
   else paintSprite(game.current, ORIGIN.x, ORIGIN.y - .35, .76);
 }
