@@ -1,0 +1,40 @@
+name: UI browser smoke
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'src/**'
+      - 'assets/**'
+      - 'tests/ui_browser_smoke.py'
+      - '.github/workflows/ui-browser-smoke.yml'
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'src/**'
+      - 'assets/**'
+      - 'tests/ui_browser_smoke.py'
+      - '.github/workflows/ui-browser-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright
+        run: |
+          python -m pip install --disable-pip-version-check playwright
+          python -m playwright install --with-deps chromium
+      - name: Test viewport layout and mouse/touch input
+        run: python tests/ui_browser_smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-browser-screenshots
+          path: artifacts/*.png
+          if-no-files-found: warn
+          retention-days: 7
