@@ -290,6 +290,49 @@ async def test_touch_input(browser):
     await context.close()
 
 
+async def test_vk_launch(browser):
+    context = await browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    standalone = await context.new_page()
+    requested = []
+    standalone.on("request", lambda request: requested.append(request.url))
+    await standalone.goto(URL, wait_until="networkidle")
+    assert await standalone.locator("#menu-play").is_visible()
+    assert not any("vk-bridge.min.js" in url for url in requested), requested
+    await standalone.close()
+
+    web = await context.new_page()
+    await web.route("**/vk-shell.html", lambda route: route.fulfill(content_type="text/html", body="""
+      <script>
+        window.initCount = 0;
+        addEventListener('message', (event) => {
+          if (event.source === document.querySelector('iframe').contentWindow &&
+              event.data?.type === 'vk-connect' && event.data?.handler === 'VKWebAppInit') {
+            window.initCount++;
+            document.querySelector('#platform-spinner').hidden = true;
+          }
+        });
+      </script>
+      <p id="platform-spinner">Loading</p>
+      <iframe src="/?vk_app_id=54692985&amp;vk_platform=mobile_web"></iframe>
+    """))
+    await web.goto(URL + "vk-shell.html")
+    await web.locator("#platform-spinner").wait_for(state="hidden")
+    assert await web.evaluate("window.initCount") == 1
+    assert await web.frame_locator("iframe").locator("#menu-play").is_visible()
+    await web.close()
+
+    native = await context.new_page()
+    await native.add_init_script("""
+      window.nativeInitCount = 0;
+      window.AndroidBridge = { VKWebAppInit() { window.nativeInitCount++; } };
+    """)
+    await native.goto(URL + "?vk_app_id=54692985&vk_platform=mobile_android")
+    await native.wait_for_function("window.nativeInitCount === 1")
+    assert await native.locator("#menu-play").is_visible()
+    await context.close()
+    print("PASS VK startup: mobile web iframe and Android bridge; standalone does not load SDK")
+
+
 async def main():
     ARTIFACTS.mkdir(exist_ok=True)
     server = ThreadingHTTPServer(
@@ -309,6 +352,7 @@ async def main():
             await capture_cannon_aim(browser)
             await test_touch_input(browser)
             await test_campaign(browser)
+            await test_vk_launch(browser)
             await browser.close()
     finally:
         server.shutdown()
