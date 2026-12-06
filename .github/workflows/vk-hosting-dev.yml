@@ -1,10 +1,6 @@
 name: VK Hosting - dev only
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/vk-hosting-dev.yml'
   workflow_dispatch:
     inputs:
       update_dev_url:
@@ -21,7 +17,7 @@ concurrency:
 
 jobs:
   deploy-dev:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '4cc489e43ec2879657100c4b0596d93fe745e295')
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 7
     steps:
@@ -52,7 +48,7 @@ jobs:
           MINI_APPS_ACCESS_TOKEN: ${{ secrets.MINI_APPS_ACCESS_TOKEN }}
           MINI_APPS_ENVIRONMENT: dev
           CI_URLS: 'true'
-          UPDATE_DEV_URL: ${{ (github.event_name == 'push' || inputs.update_dev_url) && '1' || '0' }}
+          UPDATE_DEV_URL: ${{ inputs.update_dev_url && '1' || '0' }}
         run: |
           if [ -z "$MINI_APPS_ACCESS_TOKEN" ]; then
             echo "::error::Missing required repository secret MINI_APPS_ACCESS_TOKEN"
