@@ -49,6 +49,7 @@ async def inspect_viewport(browser, width, height):
         top: rect('.top-hud'),
         arenaWrap: rect('.arena-wrap'),
         arena: rect('.arena'),
+        field: rect('#field'),
         arenaBorder: parseFloat(getComputedStyle(document.querySelector('.arena')).borderTopWidth),
         arenaBackgroundImage: getComputedStyle(document.querySelector('.arena')).backgroundImage,
         bottom: rect('.bottom-hud'),
@@ -66,6 +67,12 @@ async def inspect_viewport(browser, width, height):
     assert metrics["scrollWidth"] <= width + 1, f"Horizontal overflow at {width}x{height}: {metrics}"
     assert metrics["scrollHeight"] <= height + 1, f"Vertical overflow at {width}x{height}: {metrics}"
     assert metrics["arena"]["width"] > 0 and metrics["arena"]["height"] > 0
+    field = metrics["field"]
+    assert abs(field["width"] / field["height"] - 8 / 9.8) < .006, f"Stretched playfield: {field}"
+    wrapper = metrics["arenaWrap"]
+    assert metrics["arena"]["top"] >= wrapper["top"] - 1
+    assert metrics["arena"]["bottom"] <= wrapper["bottom"] + 1
+    assert 0 <= wrapper["height"] - metrics["arena"]["height"] <= 8, f"Empty space around playfield: {metrics}"
     assert metrics["arenaBorder"] >= 8, f"Wood-frame border missing: {metrics['arenaBorder']}"
     assert metrics["arenaBackgroundImage"] == "none", f"Field background is covered: {metrics['arenaBackgroundImage']}"
     assert metrics["arena"]["top"] >= metrics["top"]["bottom"] - 1, f"Arena overlaps HUD: {metrics}"

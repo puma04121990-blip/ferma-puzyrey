@@ -1,4 +1,5 @@
 import { BubbleGame, ORIGIN, COLS, FIELD_HEIGHT, cellCenter, parseKey, pathPoint } from './engine.mjs';
+import { loadedFruitCenter, fruitInFlight, LOADED_SIZE } from './presentation.mjs';
 
 const canvas = document.getElementById('field');
 const ctx = canvas.getContext('2d');
@@ -65,17 +66,18 @@ function render() {
     paintSprite('aimContact', aim.contact.x, aim.contact.y, .48);
   }
   const a = game.flight?.angle ?? aim?.angle ?? 0;
-  paintSprite('cannonBase', ORIGIN.x, ORIGIN.y + .1, 1.7, 1.2);
+  paintSprite('cannonBase', ORIGIN.x, ORIGIN.y + .08, 2.01, 1.24);
   ctx.save();
-  ctx.translate(ORIGIN.x, ORIGIN.y + .15);
+  ctx.translate(ORIGIN.x, ORIGIN.y);
   ctx.rotate(a);
-  paintSprite('cannonBarrel', 0, -.33, 1.55);
+  paintSprite('cannonBarrel', 0, -.38, 1.8);
   ctx.restore();
-  if (game.flight) paintSprite(game.flight.fruit, game.flight.position.x, game.flight.position.y, .92);
-  else {
-    const fruitX = ORIGIN.x + Math.sin(a) * .5;
-    const fruitY = ORIGIN.y + .15 - Math.cos(a) * .5;
-    paintSprite(game.current, fruitX, fruitY, .76);
+  if (game.flight) {
+    const { x, y, size } = fruitInFlight(game.flight);
+    paintSprite(game.flight.fruit, x, y, size);
+  } else {
+    const { x, y } = loadedFruitCenter(a);
+    paintSprite(game.current, x, y, LOADED_SIZE);
   }
 }
 function updateUI() {

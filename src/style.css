@@ -4,7 +4,7 @@ html, body { margin: 0; min-height: 100%; }
 body { background: radial-gradient(ellipse at center, #b37d43 0%, #633d25 75%, #2c2119 100%); }
 button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline-offset: 3px; }
-.game-shell { width: min(100%, 520px); margin: 0 auto; min-height: 100dvh; height: 100dvh; padding: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left)); display: flex; flex-direction: column; isolation: isolate; overflow: hidden; background: linear-gradient(180deg,#9ccdeb 0%,#dcebd0 70%,#8cba63 100%); box-shadow: 0 0 0 6px #864919,0 0 36px #342419; }
+.game-shell { width: min(100%, 520px); margin: 0 auto; min-height: 100dvh; height: 100dvh; padding: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left)); display: flex; flex-direction: column; justify-content: center; container-type: inline-size; isolation: isolate; overflow: hidden; background: url('../assets/backgrounds/gameplay-orchard.png') center / cover no-repeat, linear-gradient(180deg,#9ccdeb 0%,#dcebd0 70%,#8cba63 100%); box-shadow: 0 0 0 6px #864919,0 0 36px #342419; }
 .top-hud { flex: 0 0 auto; z-index: 2; background: url('../assets/ui/panel-wood-wide.png') center / 100% 100% no-repeat; min-height: 102px; color: #fff1c8; padding: 5px 8px 7px; text-shadow: 1px 2px 2px #4d270e; }
 .hud-primary { display: flex; align-items: center; gap: 2px; min-height: 44px; }
 .icon-button { border: 0; background: transparent; padding: 0; flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; display: grid; place-items: center; }
@@ -26,10 +26,10 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 .score-label { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; padding-left: 4px; border-left: 1px solid #98632e; font-size: .92em; }
 .stars { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; gap: 0; min-height: 31px; margin: 0; padding: 1px 4px; border: 2px solid #dba044; border-radius: 999px; background: linear-gradient(180deg,#2c9b3b,#105322); box-shadow: inset 0 1px 3px #ffffff66,0 1px 2px #40200d; }
 .stars img { width: clamp(14px, 4.5vw, 20px); height: clamp(14px, 4.5vw, 20px); object-fit: contain; }
-.arena-wrap { min-height: 0; min-width: 0; flex: 1 1 auto; display: grid; place-items: center; overflow: hidden; background: url('../assets/backgrounds/gameplay-orchard.png') center / cover no-repeat; }
-.arena { position: relative; width: min(100%, 430px, calc((100dvh - 244px) * 8 / 9.8)); aspect-ratio: 8 / 9.8; overflow: hidden; border: 9px solid #8b4a1f; border-radius: 18px; background: transparent; box-shadow: inset 0 0 0 2px #f6d184,inset 0 0 0 4px #6c3514,0 5px 11px #442e1c66; }
-.arena::after { content: ''; position: absolute; z-index: 2; inset: 1px; border: 2px solid #f2bf61; border-radius: 10px; box-shadow: inset 0 0 0 2px #6e3515; pointer-events: none; }
-#field { position: relative; z-index: 1; display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; user-select: none; }
+.arena-wrap { min-height: 0; min-width: 0; flex: 1 1 auto; max-height: calc((min(100cqw, 430px) - 18px) * 9.8 / 8 + 22px); display: grid; place-items: center; container-type: size; overflow: hidden; }
+.arena { position: relative; width: min(100%, 430px, calc((100cqh - 22px) * 8 / 9.8 + 18px)); overflow: hidden; border: 9px solid #a66025; border-color: #db984c #91501d #713a16 #bb762d; border-radius: 18px; background: transparent; box-shadow: inset 0 0 0 2px #f6d184,inset 0 0 0 4px #6c3514,0 5px 11px #442e1c66; }
+.arena::after { content: ''; position: absolute; z-index: 2; inset: 1px; border: 2px solid #f2bf61; border-color: #f7d184 #c18137 #905023 #dfa450; border-radius: 10px; box-shadow: inset 0 0 0 2px #6e3515; pointer-events: none; }
+#field { position: relative; z-index: 1; display: block; width: 100%; height: auto; aspect-ratio: 8 / 9.8; cursor: crosshair; touch-action: none; user-select: none; }
 .field-hint { position: absolute; z-index: 3; left: 50%; bottom: 18%; transform: translateX(-50%); pointer-events: none; width: max-content; max-width: 95%; padding: 3px 8px; background: #55331899; border-radius: 10px; font-size: 11px; font-weight: bold; text-align: center; }
 .bottom-hud { flex: 0 0 auto; z-index: 2; min-height: 127px; padding: 5px 12px 4px; background: url('../assets/ui/panel-wood-wide.png') center / 100% 100% no-repeat; color: #fff0c1; text-shadow: 1px 1px 2px #59300c; }
 .shot-line { min-height: 51px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -55,7 +55,6 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
   .top-hud { min-height: 92px; padding-block: 4px; }
   .bottom-hud { min-height: 116px; padding-block: 2px; }
   .boosters { height: 56px; }
-  .arena { width: min(100%,430px,calc((100dvh - 222px) * 8 / 9.8)); }
 }
 @media (max-width: 345px) {
   .top-hud { padding-inline: 5px; }
