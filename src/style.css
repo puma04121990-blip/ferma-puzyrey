@@ -22,10 +22,10 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 .score-label { font-size: .94em; }
 .stars { display: flex; flex: 0 0 auto; gap: 0; margin-left: auto; }
 .stars img { width: 19px; height: 19px; object-fit: contain; }
-.arena-wrap { min-height: 0; min-width: 0; flex: 1 1 auto; display: grid; place-items: center; overflow: hidden; }
-.arena { position: relative; width: min(100%, 430px, calc((100dvh - 238px) * 8 / 9.8)); aspect-ratio: 8 / 9.8; overflow: hidden; border: 3px solid #c47a21; border-radius: 12px; box-shadow: inset 0 0 0 2px #ffe0a2,0 5px 11px #442e1c66; background: #b6dba7 url('../assets/backgrounds/gameplay-orchard.png') center center / cover no-repeat; }
+.arena-wrap { min-height: 0; min-width: 0; flex: 1 1 auto; display: grid; place-items: center; overflow: hidden; background: url('../assets/backgrounds/gameplay-orchard.png') center / cover no-repeat; }
+.arena { position: relative; width: min(100%, 430px, calc((100dvh - 238px) * 8 / 9.8)); aspect-ratio: 8 / 9.8; overflow: hidden; border: 3px solid #c47a21; border-radius: 12px; box-shadow: inset 0 0 0 2px #ffe0a2,0 5px 11px #442e1c66; background: transparent; }
 #field { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; user-select: none; }
-.field-hint { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); pointer-events: none; width: max-content; max-width: 95%; padding: 3px 8px; background: #55331899; border-radius: 10px; font-size: 11px; font-weight: bold; text-align: center; }
+.field-hint { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); pointer-events: none; width: max-content; max-width: 95%; padding: 3px 8px; background: #55331899; border-radius: 10px; font-size: 11px; font-weight: bold; text-align: center; }
 .bottom-hud { flex: 0 0 auto; z-index: 2; min-height: 127px; padding: 5px 12px 4px; background: url('../assets/ui/panel-wood-wide.png') center / 100% 100% no-repeat; color: #fff0c1; text-shadow: 1px 1px 2px #59300c; }
 .shot-line { min-height: 51px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .shots-plaque { background: url('../assets/ui/plaque-wood-small.png') center / 100% 100% no-repeat; padding: 10px 24px; font-size: 14px; white-space: nowrap; font-weight: 800; }
