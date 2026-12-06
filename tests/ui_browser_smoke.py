@@ -131,15 +131,45 @@ async def test_touch_input(browser):
     await page.wait_for_timeout(350)
     field = await page.locator("#field").bounding_box()
     assert field
-    await page.touchscreen.tap(
-        field["x"] + field["width"] / 2,
-        field["y"] + field["height"] * 0.45,
-    )
+    start_x = field["x"] + field["width"] / 2
+    start_y = field["y"] + field["height"] * 0.72
+    target_x = start_x + 22
+    target_y = field["y"] + field["height"] * 0.45
+    cdp = await context.new_cdp_session(page)
+
+    await cdp.send("Input.dispatchTouchEvent", {
+        "type": "touchStart",
+        "touchPoints": [{"x": start_x, "y": start_y, "id": 1}],
+    })
+    await cdp.send("Input.dispatchTouchEvent", {
+        "type": "touchMove",
+        "touchPoints": [{"x": target_x, "y": target_y, "id": 1}],
+    })
+    await cdp.send("Input.dispatchTouchEvent", {
+        "type": "touchCancel",
+        "touchPoints": [],
+    })
+    await page.wait_for_timeout(150)
+    shots_after_cancel = (await page.locator("#shots").inner_text()).strip()
+    assert shots_after_cancel == "19", f"Touch cancel fired a shot: {shots_after_cancel}"
+
+    await cdp.send("Input.dispatchTouchEvent", {
+        "type": "touchStart",
+        "touchPoints": [{"x": start_x, "y": start_y, "id": 2}],
+    })
+    await cdp.send("Input.dispatchTouchEvent", {
+        "type": "touchMove",
+        "touchPoints": [{"x": target_x, "y": target_y, "id": 2}],
+    })
+    await cdp.send("Input.dispatchTouchEvent", {
+        "type": "touchEnd",
+        "touchPoints": [],
+    })
     await page.wait_for_function(
         "document.querySelector('#shots').textContent.trim() === '18'",
         timeout=4000,
     )
-    print("PASS touch tap produces exactly one shot")
+    print("PASS touch drag fires once; touch cancel fires zero shots")
     await context.close()
 
 
