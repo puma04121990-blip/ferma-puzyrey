@@ -60,7 +60,7 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 @media (max-width: 345px) {
   .top-hud { padding-inline: 5px; }
   .hud-primary { gap: 0; }
-  .icon-button { flex-basis: 40px; width: 40px; }
+  .icon-button { flex-basis: 44px; width: 44px; min-width: 44px; }
   .icon-button img { width: 33px; height: 33px; }
   .hud-counter { min-width: 34px; padding-inline: 2px; }
   .hud-counter img { width: 21px; height: 21px; }
