@@ -25,24 +25,21 @@
   <button type="button" class="image-action menu-play" id="menu-play">▶ Играть</button>
 </section>
 <section id="map-screen" class="game-shell country-map" aria-label="Карта уровней" hidden>
-  <header class="map-header">
-    <button id="map-back" type="button" class="icon-button" aria-label="В главное меню">
-      <img src="./assets/ui/icons/icon-home.png" alt="" />
-    </button>
-    <h1>Карта уровней</h1>
-  </header>
-  <div class="map-trail" aria-label="Маршрут по саду">
-    <svg viewBox="0 0 300 360" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M56 360 C 30 302, 196 330, 198 263 S 53 216, 75 158 S 198 124, 219 68 S 236 28, 269 0"
-        fill="none" stroke="#ae652e" stroke-width="31" stroke-linecap="round" />
-      <path d="M56 360 C 30 302, 196 330, 198 263 S 53 216, 75 158 S 198 124, 219 68 S 236 28, 269 0"
-        fill="none" stroke="#f4c679" stroke-width="22" stroke-linecap="round" />
-    </svg>
-    <button id="map-level" type="button" class="map-stop playable" aria-label="Играть: уровень 1">1</button>
-    <span class="map-stop future" title="Следующие уровни в разработке">🔒</span>
+  <div class="map-fit">
+    <div class="map-sheet">
+      <header class="map-header">
+        <button id="map-back" type="button" class="icon-button" aria-label="В главное меню">
+          <span aria-hidden="true">❮</span>
+        </button>
+        <h1>Карта уровней</h1>
+      </header>
+      <ol class="map-trail" id="map-trail" aria-label="Маршрут по саду"></ol>
+    </div>
+    <footer class="map-footer">
+      <p id="map-status" aria-live="polite"></p>
+      <button type="button" class="image-action alt map-tutorial" id="map-tutorial">Обучение</button>
+    </footer>
   </div>
-  <p id="map-status" aria-live="polite"></p>
-  <button type="button" class="image-action alt map-tutorial" id="map-tutorial">Обучение</button>
 </section>
 <section id="game-screen" class="game-shell" aria-label="Игровой экран Фермы Пузырей" hidden>
   <header id="game-top" class="top-hud">
@@ -107,6 +104,7 @@
     <div class="modal-inner">
       <img id="win-art" class="win-art" src="./assets/fruits/apple.png" alt="" hidden />
       <h2 id="modal-title">Пауза</h2>
+      <div id="result-stars" class="stars result-stars" hidden></div>
       <p id="modal-description">Игра приостановлена.</p>
       <div class="modal-actions">
         <button type="button" id="resume" class="image-action">Продолжить</button>

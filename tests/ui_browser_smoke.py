@@ -38,16 +38,17 @@ async def test_campaign(browser):
     await page.screenshot(path=str(ARTIFACTS / "campaign-menu.png"))
     await page.locator("#menu-play").click()
     assert await page.locator("#map-screen").is_visible()
+    assert await page.locator(".map-medal:disabled").count() == 7
     await page.screenshot(path=str(ARTIFACTS / "campaign-map.png"))
     await page.locator("#map-level").click()
     assert (await page.locator("#shots").inner_text()).strip() == "1"
     assert await page.locator("#tutorial-banner").is_visible()
     await page.screenshot(path=str(ARTIFACTS / "campaign-tutorial.png"))
 
-    async def shoot(x):
+    async def shoot(x, y=0):
         field = await page.locator("#field").bounding_box()
         assert field
-        await page.mouse.click(field["x"] + field["width"] * x / 8, field["y"] + 1)
+        await page.mouse.click(field["x"] + field["width"] * x / 8, field["y"] + max(1, field["height"] * y / 9.8))
 
     await shoot(.4)
     await page.wait_for_function("document.querySelector('#modal-title').textContent === 'Попробуй ещё!'")
@@ -73,16 +74,62 @@ async def test_campaign(browser):
     await page.wait_for_function("document.querySelector('#modal-title').textContent === 'Уровень пройден!'")
     assert (await page.locator("#score").inner_text()).strip() in (await page.locator("#modal-description").inner_text())
     await page.screenshot(path=str(ARTIFACTS / "campaign-win.png"))
+    assert await page.locator("#result-stars img[src$='star-filled.png']").count() == 3
+    await page.locator("#modal-next").click()
+    assert await page.locator("#level-label").inner_text() == "Уровень 2"
+    for i, (x, y, swap) in enumerate(((.25, 3, True), (.25, 3, False), (6.25, 5, True))):
+        if swap:
+            await page.locator("#swap").click()
+        await shoot(x, y)
+        if i < 2:
+            await page.wait_for_function(
+                "(n) => Number(document.querySelector('#shots').textContent) === n && !document.querySelector('#swap').disabled",
+                arg=11 - i,
+            )
     await page.locator("#modal-map").click()
-    assert (await page.locator("#map-status").inner_text()).strip() == "Уровень 1 пройден"
+    assert await page.locator("#map-status").inner_text() == "Уровень 3 открыт · ★ 6/24"
     await page.reload(wait_until="networkidle")
     await page.locator("#menu-play").click()
-    assert (await page.locator("#map-status").inner_text()).strip() == "Уровень 1 пройден"
-    await page.locator("#map-level").click()
-    assert (await page.locator("#level-label").inner_text()).strip() == "Уровень 1"
+    assert await page.locator("#map-status").inner_text() == "Уровень 3 открыт · ★ 6/24"
+    assert await page.locator("#map-level-4").is_disabled()
+    await page.locator("#map-level-3").tap()
+    assert await page.locator("#level-label").inner_text() == "Уровень 3"
     assert not errors, errors
     await context.close()
     print("PASS campaign: menu, map, tutorial loss/retry/win, level win, saved progress")
+
+
+async def inspect_map(browser, width, height):
+    context = await browser.new_context(viewport={"width": width, "height": height},
+        is_mobile=width <= 430, has_touch=width <= 430, reduced_motion="reduce")
+    page = await context.new_page()
+    broken = []
+    page.on("response", lambda r: broken.append(r.url) if r.status >= 400 else None)
+    await page.goto(URL)
+    await page.locator("#menu-play").click()
+    await page.wait_for_load_state("networkidle")
+    assert not broken, broken
+    sheet = await page.locator(".map-sheet").bounding_box()
+    assert sheet and abs(sheet["width"] / sheet["height"] - 2 / 3) < .003
+    bounds = []
+    for idx, el in enumerate(await page.locator(".map-medal").all()):
+        rect = await el.bounding_box()
+        assert rect and min(rect["width"], rect["height"]) >= 44, (idx, rect)
+        assert rect["x"] >= sheet["x"] and rect["y"] >= sheet["y"]
+        assert rect["x"] + rect["width"] <= sheet["x"] + sheet["width"]
+        assert rect["y"] + rect["height"] <= sheet["y"] + sheet["height"]
+        assert not any(min(rect["x"]+rect["width"], b["x"]+b["width"]) > max(rect["x"], b["x"]) and
+            min(rect["y"]+rect["height"], b["y"]+b["height"]) > max(rect["y"], b["y"]) for b in bounds)
+        bounds.append(rect)
+    if height >= 480:
+        for el in [page.locator("#map-back"), page.locator("#map-tutorial")]:
+            rect = await el.bounding_box()
+            assert rect and 0 <= rect["y"] and rect["y"] + rect["height"] <= height
+    await page.screenshot(path=str(ARTIFACTS / f"map-{width}x{height}.png"))
+    await page.locator("#map-tutorial").click()
+    assert await page.locator("#tutorial-banner").is_visible()
+    await context.close()
+    print(f"PASS map {width}x{height}: full scene, 8 targets, tutorial reachable")
 
 
 async def inspect_viewport(browser, width, height):
@@ -351,6 +398,8 @@ async def main():
             await test_mouse_input(browser)
             await capture_cannon_aim(browser)
             await test_touch_input(browser)
+            for width, height in [(320, 480), (360, 640), (390, 844), (1280, 720)]:
+                await inspect_map(browser, width, height)
             await test_campaign(browser)
             await test_vk_launch(browser)
             await browser.close()

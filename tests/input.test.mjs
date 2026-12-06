@@ -29,7 +29,7 @@ async function setup(t, id) {
   let time = 0;
   const globals = {
     document: doc,
-    window: target(),
+    window: { ...target(), matchMedia: () => ({ matches: true }) },
     requestAnimationFrame: (callback) => { frame = callback; },
     Image: class {},
   };

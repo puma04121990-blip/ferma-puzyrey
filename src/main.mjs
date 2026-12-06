@@ -1,4 +1,5 @@
 import { BubbleGame, ORIGIN, COLS, FIELD_HEIGHT, cellCenter, parseKey, pathPoint } from './engine.mjs';
+import { ratingFor } from './levels.mjs';
 import { loadedFruitCenter, fruitInFlight, LOADED_SIZE } from './presentation.mjs';
 
 const canvas = document.getElementById('field');
@@ -32,11 +33,17 @@ let game = new BubbleGame();
 let currentLevel = null;
 let resultHandler = null;
 let resultSent = false;
+let nextLabel;
+let effects = [];
+const reduceEffects = window.matchMedia('(prefers-reduced-motion: reduce)');
+const fruitColors = { apple: '#ff592c', pear: '#d3ef43', grape: '#ec90ff', orange: '#ffbf32', watermelon: '#81d845' };
 let active = true;
 
-export function startRound(config, onResult) {
+export function startRound(config, onResult, followingLabel) {
   stopRound();
   currentLevel = config;
+  nextLabel = followingLabel;
+  effects = [];
   resultHandler = onResult;
   resultSent = false;
   game = new BubbleGame(config);
@@ -98,6 +105,25 @@ function render() {
     }
     paintSprite(fruit, pos.x, pos.y, .98);
   }
+  for (const effect of effects) {
+    const { x, y, age, fruit, falling } = effect;
+    ctx.save();
+    const t = age / (falling ? .59 : .34);
+    ctx.globalAlpha = Math.max(0, 1 - t);
+    if (falling) {
+      paintSprite(fruit, x + Math.sin(age * 5 + x) * t * .45, y + age * age * 10, .96);
+    } else {
+      ctx.fillStyle = fruitColors[fruit] || '#fff5ae';
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3 + x;
+        const radius = .22 + t * .55;
+        ctx.beginPath();
+        ctx.arc(x + Math.cos(a) * radius, y + Math.sin(a) * radius, .085 * (1 - t / 2), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
   const aim = game.phase === 'aiming' ? game.aimPath
     : game.phase === 'paused' && game.pauseFrom === 'aiming' ? game.aimPath : null;
   if (aim) {
@@ -138,7 +164,20 @@ function updateUI() {
   modal.classList.toggle('hidden', !(paused || ended));
   resumeButton.hidden = !paused;
   const nextButton = document.getElementById('modal-next');
-  nextButton.hidden = !(tutorial && game.phase === 'won');
+  nextButton.hidden = !(nextLabel && game.phase === 'won');
+  if (nextLabel) nextButton.textContent = nextLabel;
+  const rating = game.phase === 'won' && !tutorial && currentLevel ? ratingFor(currentLevel.shots, game.shots) : 0;
+  const resultStars = document.getElementById('result-stars');
+  resultStars.hidden = !rating;
+  if (rating) {
+    resultStars.setAttribute('aria-label', `${rating} из 3 звёзд`);
+    resultStars.replaceChildren(...Array.from({ length: 3 }, (_, i) => {
+      const star = new Image();
+      star.alt = '';
+      star.src = `./assets/ui/icons/star-${i < rating ? 'filled' : 'empty'}.png`;
+      return star;
+    }));
+  }
   restartButton.hidden = !!(tutorial && game.phase === 'won');
   document.getElementById('win-art').hidden = game.phase !== 'won';
   for (const id of ['game-top', 'game-arena', 'game-bottom']) {
@@ -146,7 +185,7 @@ function updateUI() {
   }
   if (ended && !resultSent) {
     resultSent = true;
-    resultHandler?.({ level: currentLevel?.id, won: game.phase === 'won' });
+    resultHandler?.({ level: currentLevel?.id, won: game.phase === 'won', rating });
     (nextButton.hidden ? (game.phase === 'won' ? document.getElementById('modal-map') : restartButton) : nextButton).focus?.();
   }
   document.getElementById('modal-title').textContent = paused ? 'Пауза' : game.phase === 'won' ? (tutorial ? 'Обучение пройдено!' : 'Уровень пройден!') : 'Попробуй ещё!';
@@ -205,7 +244,7 @@ resumeButton.addEventListener('click', () => {
   canvas.focus?.();
 });
 restartButton.addEventListener('click', () => {
-  startRound(currentLevel ?? undefined, resultHandler);
+  startRound(currentLevel ?? undefined, resultHandler, nextLabel);
   canvas.focus?.();
 });
 document.addEventListener('visibilitychange', () => {
@@ -218,7 +257,21 @@ function frame(timestamp) {
   const dt = lastTime ? (timestamp - lastTime) / 1000 : 0;
   lastTime = timestamp;
   if (active) {
+    const previousBoard = game.board;
+    const flightFruit = game.flight?.fruit;
     game.step(dt);
+    if (reduceEffects.matches) effects = [];
+    else if (game.phase !== 'paused') {
+      effects = effects.filter((effect) => (effect.age += Math.min(.1, dt)) < (effect.falling ? .59 : .34));
+      if (previousBoard !== game.board) {
+        const { popped, dropped } = game.lastResolution;
+        for (const [keys, falling] of [[popped, false], [dropped, true]]) {
+          for (const key of keys) {
+            effects.push({ ...cellCenter(...parseKey(key)), age: 0, fruit: previousBoard.get(key) ?? flightFruit, falling });
+          }
+        }
+      }
+    }
     updateUI();
     render();
   }

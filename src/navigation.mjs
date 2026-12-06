@@ -1,5 +1,5 @@
 import { startRound, stopRound } from './main.mjs';
-import { TUTORIAL, FIRST_LEVEL, readProgress, recordWin } from './levels.mjs';
+import { TUTORIAL, CHAPTER, levelUnlocked, readProgress, recordWin } from './levels.mjs';
 
 const byId = (id) => document.getElementById(id);
 const screens = {
@@ -10,6 +10,40 @@ const screens = {
 let storage;
 try { storage = window.localStorage; } catch {}
 let progress = readProgress(storage);
+let nextLevel = null;
+
+const stops = [[36,87], [65,78], [29,66], [65,54], [33,44], [71,34], [44,26], [71,20]];
+const nodes = CHAPTER.map((level, index) => {
+  const item = document.createElement('li');
+  item.className = 'map-stop';
+  item.style.setProperty('--x', stops[index][0] + '%');
+  item.style.setProperty('--y', stops[index][1] + '%');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.id = index === 0 ? 'map-level' : 'map-level-' + (index + 1);
+  button.className = 'map-medal';
+  const face = document.createElement('span');
+  face.className = 'map-medal-face';
+  face.textContent = String(index + 1);
+  const badge = document.createElement('span');
+  badge.className = 'map-badge';
+  badge.setAttribute('aria-hidden', 'true');
+  button.append(face, badge);
+  item.append(button);
+  byId('map-trail').append(item);
+  button.addEventListener('click', () => {
+    if (!levelUnlocked(progress, index)) return;
+    launch(progress.tutorial ? level : TUTORIAL);
+  });
+  return { button, badge };
+});
+
+function img(name) {
+  const image = new Image();
+  image.src = './assets/ui/icons/' + name + '.png';
+  image.alt = '';
+  return image;
+}
 
 function show(screen, focus) {
   for (const [name, element] of Object.entries(screens)) element.hidden = name !== screen;
@@ -18,26 +52,39 @@ function show(screen, focus) {
 
 function goMap() {
   stopRound();
-  byId('map-level').dataset.complete = String(progress.orchard);
-  byId('map-level').textContent = progress.orchard ? '1 ✓' : '1';
-  byId('map-status').textContent = progress.orchard ? 'Уровень 1 пройден' :
-    progress.tutorial ? 'Уровень 1 открыт' : 'Начни с первого задания';
-  show('map', byId('map-level'));
+  const active = CHAPTER.findIndex(({ id }) => !progress.stars[id]);
+  let starCount = 0;
+  nodes.forEach(({ button, badge }, index) => {
+    const rating = progress.stars[CHAPTER[index].id] ?? 0;
+    const locked = !levelUnlocked(progress, index);
+    starCount += rating;
+    button.disabled = locked;
+    button.dataset.state = locked ? 'locked' : rating ? 'complete' : 'current';
+    if (index === active) button.setAttribute('aria-current', 'step');
+    else button.removeAttribute('aria-current');
+    button.setAttribute('aria-label', `Уровень ${index + 1}${locked ? ': закрыт' : rating ? `: ${rating} из 3 звёзд` : ': доступен'}`);
+    badge.replaceChildren(...(locked ? [img('lock-gold')] :
+      rating ? Array.from({ length: 3 }, (_, i) => img(i < rating ? 'star-filled' : 'star-empty')) : []));
+  });
+  byId('map-status').textContent = !progress.tutorial ? 'Начни с первого задания'
+    : active === -1 ? `Глава пройдена · ★ ${starCount}/24`
+    : `Уровень ${active + 1} открыт · ★ ${starCount}/24`;
+  show('map', nodes[active < 0 ? nodes.length - 1 : active].button);
 }
 
 function launch(config) {
   show('game');
-  startRound(config, ({ level, won }) => {
-    if (won) progress = recordWin(progress, level, storage);
-  });
+  nextLevel = config.id === TUTORIAL.id ? CHAPTER[0] : CHAPTER[CHAPTER.indexOf(config) + 1] ?? null;
+  startRound(config, ({ level, won, rating }) => {
+    if (won) progress = recordWin(progress, level, storage, rating);
+  }, nextLevel?.label);
   byId('field').focus({ preventScroll: true });
 }
 
 byId('menu-play').addEventListener('click', goMap);
 byId('map-back').addEventListener('click', () => show('menu', byId('menu-play')));
-byId('map-level').addEventListener('click', () => launch(progress.tutorial ? FIRST_LEVEL : TUTORIAL));
 byId('map-tutorial').addEventListener('click', () => launch(TUTORIAL));
 byId('home').addEventListener('click', goMap);
 byId('modal-map').addEventListener('click', goMap);
-byId('modal-next').addEventListener('click', () => launch(FIRST_LEVEL));
+byId('modal-next').addEventListener('click', () => { if (nextLevel) launch(nextLevel); });
 stopRound();
