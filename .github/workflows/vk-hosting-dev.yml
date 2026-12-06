@@ -2,6 +2,11 @@ name: VK Hosting - dev only
 
 on:
   workflow_dispatch:
+    inputs:
+      update_dev_url:
+        description: 'Replace the VK development URL (never production)'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -47,10 +52,14 @@ jobs:
           MINI_APPS_ACCESS_TOKEN: ${{ secrets.MINI_APPS_ACCESS_TOKEN }}
           MINI_APPS_ENVIRONMENT: dev
           CI_URLS: 'true'
+          UPDATE_DEV_URL: ${{ ((github.event_name == 'push' && github.event.before == '92ac50ce987d7bc56b235ca7596bcc706d4609ba') || (github.event_name == 'workflow_dispatch' && inputs.update_dev_url)) && '1' || '0' }}
         run: |
           if [ -z "$MINI_APPS_ACCESS_TOKEN" ]; then
             echo "::error::Missing required repository secret MINI_APPS_ACCESS_TOKEN"
             exit 1
           fi
           cd "$RUNNER_TEMP/vk-dev"
+          if [ "$UPDATE_DEV_URL" = 1 ]; then
+            sed -i 's/"update_dev": 0/"update_dev": 1/' vk-hosting-config.json
+          fi
           "$RUNNER_TEMP/vk-tools/node_modules/.bin/vk-miniapps-deploy"
