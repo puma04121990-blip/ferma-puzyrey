@@ -49,6 +49,7 @@ async def inspect_viewport(browser, width, height):
         top: rect('.top-hud'),
         arenaWrap: rect('.arena-wrap'),
         arena: rect('.arena'),
+        arenaBorder: parseFloat(getComputedStyle(document.querySelector('.arena')).borderTopWidth),
         bottom: rect('.bottom-hud'),
         images: [...document.images].map(img => ({
           src: img.getAttribute('src'),
@@ -64,12 +65,16 @@ async def inspect_viewport(browser, width, height):
     assert metrics["scrollWidth"] <= width + 1, f"Horizontal overflow at {width}x{height}: {metrics}"
     assert metrics["scrollHeight"] <= height + 1, f"Vertical overflow at {width}x{height}: {metrics}"
     assert metrics["arena"]["width"] > 0 and metrics["arena"]["height"] > 0
+    assert metrics["arenaBorder"] >= 8, f"Wood-frame border missing: {metrics['arenaBorder']}"
     assert metrics["arena"]["top"] >= metrics["top"]["bottom"] - 1
     assert metrics["arena"]["bottom"] <= metrics["bottom"]["top"] + 1
     assert metrics["bottom"]["bottom"] <= height + 1
     assert all(image["loaded"] for image in metrics["images"]), f"Broken DOM image at {width}x{height}: {metrics['images']}"
     assert all(control["width"] >= 44 and control["height"] >= 44 for control in metrics["controls"]), metrics["controls"]
     assert await page.locator("#home").is_disabled(), "Home placeholder must stay disabled until a menu exists"
+    assert await page.locator(".hud-counter").count() == 2
+    assert await page.locator(".objective-panel").is_visible()
+    assert await page.locator(".stars img").count() == 3
     assert await page.locator(".boosters button:disabled").count() == 4
 
     ARTIFACTS.mkdir(exist_ok=True)
