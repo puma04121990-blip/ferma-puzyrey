@@ -1,0 +1,56 @@
+name: VK Hosting - dev only
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/vk-hosting-dev.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vk-hosting-dev-54692985
+  cancel-in-progress: false
+
+jobs:
+  deploy-dev:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate and prepare preview
+        run: |
+          npm run check
+          mkdir -p "$RUNNER_TEMP/vk-dev/build"
+          cp -R index.html src assets "$RUNNER_TEMP/vk-dev/build/"
+          cat >"$RUNNER_TEMP/vk-dev/vk-hosting-config.json" <<'JSON'
+          {
+            "app_id": 54692985,
+            "static_path": "build",
+            "endpoints": {"mobile": "index.html", "web": "index.html", "mvk": "index.html"},
+            "noprompt": true,
+            "update_prod": 0,
+            "update_dev": 0
+          }
+          JSON
+          npm install --prefix "$RUNNER_TEMP/vk-tools" --no-audit --no-fund --ignore-scripts @vkontakte/vk-miniapps-deploy@1.0.4
+      - name: Upload to VK Hosting dev
+        env:
+          MINI_APPS_ACCESS_TOKEN: ${{ secrets.MINI_APPS_ACCESS_TOKEN }}
+          MINI_APPS_ENVIRONMENT: dev
+          CI_URLS: 'true'
+        run: |
+          if [ -z "$MINI_APPS_ACCESS_TOKEN" ]; then
+            echo "::error::Missing required repository secret MINI_APPS_ACCESS_TOKEN"
+            exit 1
+          fi
+          cd "$RUNNER_TEMP/vk-dev"
+          "$RUNNER_TEMP/vk-tools/node_modules/.bin/vk-miniapps-deploy"
