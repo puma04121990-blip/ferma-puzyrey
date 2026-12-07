@@ -290,3 +290,6 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
   .field-hint { left:auto; right:calc(100% + 18px); bottom:59px; max-width:min(116px,24cqw); transform:none; }
   .pressure-status { left:calc(100% + 18px); bottom:64px; width:max-content; max-width:min(116px,24cqw); }
 }
+
+#backup-code { flex:none; width:100%; min-height:100px; padding:8px; border-radius:9px; border:2px solid #d49c45; background:#fff0cd; color:#572e16; font-size:16px; }
+#backup-screen label { font-weight:800; }

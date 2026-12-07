@@ -88,3 +88,36 @@ export function chooseCosmetic(profile,id) {
   const shown = !owned || !profile.cosmetics[id];
   return {profile:normalizeProfile({...profile,cosmetics:{...profile.cosmetics,[id]:shown}}), reason:null, purchased:!owned};
 }
+
+export const BACKUP_LIMIT = 8192;
+const backupFormat = 'babyl-farms-backup';
+const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const sameRecords = (a,b) => isRecord(a) && Object.keys(a).length === Object.keys(b).length &&
+  Object.entries(a).every(([key,value]) => Object.hasOwn(b,key) && b[key] === value);
+
+export function encodeBackup(profile) {
+  const { progress, upgrades, cosmetics } = profile;
+  const { tutorial, stars } = progress;
+  return JSON.stringify({format:backupFormat,version:1,tutorial,stars,upgrades,cosmetics});
+}
+
+export function importBackup(text, current, storage) {
+  if (current.progress.tutorial || Object.keys(current.progress.stars).length) return { reason:'existing' };
+  if (typeof text !== 'string' || text.length > BACKUP_LIMIT) return { reason:'invalid' };
+  let input;
+  try { input = JSON.parse(text); } catch { return { reason:'invalid' }; }
+  if (!isRecord(input) || input.format !== backupFormat || input.version !== 1 || input.tutorial !== true) {
+    return {reason:'invalid'};
+  }
+  const normalized = normalizeProfile({
+    progress:{ tutorial:input.tutorial, stars:input.stars },
+    upgrades:input.upgrades, cosmetics:input.cosmetics
+  });
+  if (!sameRecords(input.stars,normalized.progress.stars) ||
+      !sameRecords(input.upgrades,normalized.upgrades) ||
+      !sameRecords(input.cosmetics,normalized.cosmetics)) return {reason:'invalid'};
+  // A checkpoint never replaces progress from another tab on this origin.
+  if (readFarmProfile(storage).progress.tutorial) return {reason:'existing'};
+  if (!persistFarmProfile(storage,normalized)) return {reason:'storage'};
+  return {reason:null,profile:normalized};
+}

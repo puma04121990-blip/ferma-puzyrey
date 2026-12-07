@@ -1091,6 +1091,50 @@ async def test_progress_save_warning(browser):
     print("PASS progress warning on blocked write; play continues and next successful win saves both", flush=True)
 
 
+async def test_profile_transfer(browser):
+    context = await browser.new_context(viewport={"width": 360, "height": 640}, is_mobile=True, has_touch=True)
+    page = await context.new_page()
+    destination = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(ROOT)))
+    Thread(target=destination.serve_forever, daemon=True).start()
+    try:
+        await page.goto(URL)
+        await page.evaluate("""async () => {
+          const { PROFILE_KEY, readFarmProfile, grantWin } = await import('./src/farm-profile.mjs');
+          const { TUTORIAL, CAMPAIGN } = await import('./src/levels.mjs');
+          let profile = readFarmProfile(null);
+          for (const {id} of [TUTORIAL, ...CAMPAIGN.slice(0,3)]) {
+            profile = grantWin(profile, id, 2).profile;
+          }
+          localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+        }""")
+        await page.reload()
+        await page.locator("#menu-farm").tap()
+        await page.locator("#farm-backup").tap()
+        code = await page.locator("#backup-code").input_value()
+        assert code and not await page.locator("#backup-import").is_visible()
+        await page.goto(f"http://127.0.0.1:{destination.server_address[1]}/")
+        await page.locator("#menu-farm").tap()
+        await page.locator("#farm-backup").tap()
+        assert await page.locator("#backup-code").input_value() == ""
+        await page.locator("#backup-code").fill("invalid")
+        await page.locator("#backup-import").tap()
+        assert "Не получилось" in await page.locator("#backup-status").inner_text()
+        await page.locator("#backup-code").fill(code)
+        await page.locator("#backup-import").tap()
+        assert await page.locator("#backup-status").inner_text() == "Прогресс восстановлен."
+        assert not await page.locator("#backup-import").is_visible()
+        await page.reload()
+        await page.locator("#menu-play").tap()
+        assert (await page.locator("#map-status").inner_text()).startswith("Уровень 4 открыт")
+        saved = await page.evaluate("JSON.parse(localStorage.getItem('babyl-farms:profile:v2'))")
+        assert saved["balance"] == 90
+        print("PASS profile transfer between two origins using the UI", flush=True)
+    finally:
+        destination.shutdown()
+        destination.server_close()
+        await context.close()
+
+
 async def main():
     ARTIFACTS.mkdir(exist_ok=True)
     server = ThreadingHTTPServer(
@@ -1124,6 +1168,7 @@ async def main():
             await test_mobile_lifecycle(browser)
             await test_cosmetics(browser)
             await test_progress_save_warning(browser)
+            await test_profile_transfer(browser)
             await test_vk_launch(browser)
             await browser.close()
     finally:

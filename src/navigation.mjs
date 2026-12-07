@@ -2,7 +2,7 @@ import { farmSound } from './sound-browser.mjs';
 import { startRound, stopRound } from './main.mjs';
 import { TUTORIAL, CHAPTERS, CAMPAIGN, levelUnlocked } from './levels.mjs';
 
-import { readFarmProfile, grantWin, persistFarmProfile, COSMETICS, cosmeticsUnlocked, chooseCosmetic } from './farm-profile.mjs';
+import { readFarmProfile, grantWin, persistFarmProfile, COSMETICS, cosmeticsUnlocked, chooseCosmetic, encodeBackup, importBackup } from './farm-profile.mjs';
 import { collectionCards } from './collection.mjs';
 import { mountFarm } from './farm-screen.mjs';
 
@@ -12,6 +12,7 @@ const screens = {
   map: byId('map-screen'),
   game: byId('game-screen'),
   farm: byId('farm-screen'),
+  backup: byId('backup-screen'),
   shop: byId('shop-screen'),
   harvest: byId('harvest-screen'),
   collection: byId('collection-screen'),
@@ -32,6 +33,50 @@ function goFarm() {
   drawFarm();
   show('farm', byId('farm-back'));
 }
+const backupCode = byId('backup-code');
+const backupStatus = byId('backup-status');
+function drawBackup() {
+  const hasProgress = profile.progress.tutorial;
+  backupCode.readOnly = hasProgress;
+  backupCode.value = hasProgress ? encodeBackup(profile) : '';
+  byId('backup-copy').hidden = !hasProgress;
+  byId('backup-import').hidden = hasProgress;
+}
+byId('farm-backup').addEventListener('click', () => {
+  backupStatus.textContent = '';
+  drawBackup();
+  show('backup', byId('backup-back'));
+});
+byId('backup-back').addEventListener('click', () => {
+  goFarm();
+  byId('farm-backup').focus();
+});
+byId('backup-copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(backupCode.value);
+    backupStatus.textContent = 'Код скопирован.';
+  } catch {
+    backupCode.focus();
+    backupCode.select();
+    backupStatus.textContent = 'Код выделен. Скопируй его через меню телефона или Ctrl+C.';
+  }
+});
+byId('backup-import').addEventListener('click', () => {
+  const result = importBackup(backupCode.value, profile, storage);
+  if (!result.profile) {
+    backupStatus.textContent = {
+      invalid:'Не получилось прочитать код. Проверь, что скопировал его целиком.',
+      existing:'На этом адресе уже есть прогресс. Мы его не заменили.',
+      storage:'Браузер не разрешил записать сохранение. Попробуй снова, не закрывая страницу.',
+    }[result.reason];
+    return;
+  }
+  profile = result.profile;
+  durable = true;
+  drawBackup();
+  backupStatus.textContent = 'Прогресс восстановлен.';
+  byId('backup-back').focus();
+});
 let recentHarvest = null;
 const cardArt = path => './assets/' + path;
 

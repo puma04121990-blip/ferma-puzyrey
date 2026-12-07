@@ -112,7 +112,22 @@
     <button type="button" id="farm-play" class="image-action">К уровням</button>
     <button type="button" id="farm-collection" class="image-action alt">Коллекция</button>
     <button type="button" id="farm-shop" class="image-action alt">Украшения</button>
+    <button type="button" id="farm-backup" class="image-action alt">Сохранение</button>
   </div>
+</section>
+<section id="backup-screen" class="game-shell country-farm" aria-labelledby="backup-title" hidden>
+  <header class="farm-header">
+    <button id="backup-back" type="button" class="farm-back" aria-label="На ферму">‹</button>
+    <h1 id="backup-title">Сохранение</h1>
+  </header>
+  <p class="farm-guide" id="backup-help">Скопируй код и сохрани у себя. На другом адресе вставь его в этом же разделе до начала игры.</p>
+  <label for="backup-code">Код сохранения</label>
+  <textarea id="backup-code" rows="6" maxlength="8192" spellcheck="false" autocapitalize="off" aria-describedby="backup-help"></textarea>
+  <div class="farm-links">
+    <button id="backup-copy" type="button" class="image-action">Скопировать код</button>
+    <button id="backup-import" type="button" class="image-action alt">Восстановить</button>
+  </div>
+  <p id="backup-status" class="farm-notice" role="status"></p>
 </section>
 <section id="shop-screen" class="game-shell country-farm country-shop" aria-labelledby="shop-title" hidden>
   <header class="farm-header">
