@@ -231,7 +231,9 @@ function updateUI() {
     : precisionArmed ? 'Точный прицел включён: наведись и стреляй'
     : precision ? 'Прицел ×1: показывает клетку попадания' : 'Точный прицел использован';
   const paused = game.phase === 'paused';
-  const ended = game.phase === 'won' || game.phase === 'lost';
+  const won = game.phase === 'won';
+  const ended = won || game.phase === 'lost';
+  modal.dataset.phase = game.phase;
   modal.classList.toggle('hidden', !(paused || ended));
   resumeButton.hidden = !paused;
   const nextButton = document.getElementById('modal-next');
@@ -250,18 +252,29 @@ function updateUI() {
     }));
   }
   restartButton.hidden = !!(tutorial && game.phase === 'won');
-  document.getElementById('win-art').hidden = game.phase !== 'won';
+  const goalStrip = document.getElementById('result-goal');
+  goalStrip.hidden = !ended;
+  document.getElementById('result-goal-text').textContent = won
+    ? (harvest ? 'Цель выполнена · ' + harvest : 'Цель выполнена')
+    : (harvest || `Осталось плодов: ${game.board.size}`);
+  const resultFruit = document.getElementById('result-fruit');
+  resultFruit.hidden = !game.goal || !ended;
+  if (game.goal) resultFruit.src = `./assets/fruits/${game.goal.fruit}.png`;
+  document.getElementById('result-harvest').hidden = !won;
   for (const id of ['game-top', 'game-arena', 'game-bottom']) {
     document.getElementById(id).inert = paused || ended;
   }
+  document.getElementById('modal-title').textContent = paused ? 'Пауза' : game.phase === 'won' ? (tutorial ? 'Обучение пройдено!' : 'Уровень пройден!') : 'Попробуй ещё!';
+  const reason = game.lastResolution?.blocked ? 'Нет места для нового плода.'
+    : game.shots === 0 ? 'Выстрелы закончились.' : 'Плоды опустились слишком низко.';
+  document.getElementById('modal-description').textContent = paused ? 'Продолжить игру?' : !ended ? ''
+    : !won ? reason
+    : `${!tutorial && currentLevel ? currentLevel.label + ' · ' : ''}Убрано плодов: ${game.score}. Осталось выстрелов: ${game.shots}.${!tutorial && !nextLabel && currentLevel ? ' Первая глава завершена.' : ''}`;
   if (ended && !resultSent) {
     resultSent = true;
     resultHandler?.({ level: currentLevel?.id, won: game.phase === 'won', rating });
     (nextButton.hidden ? (game.phase === 'won' ? document.getElementById('modal-map') : restartButton) : nextButton).focus?.();
   }
-  document.getElementById('modal-title').textContent = paused ? 'Пауза' : game.phase === 'won' ? (tutorial ? 'Обучение пройдено!' : 'Уровень пройден!') : 'Попробуй ещё!';
-  document.getElementById('modal-description').textContent = paused ? 'Продолжить игру?' :
-    ended ? `${!tutorial && currentLevel ? currentLevel.label + ' · ' : ''}Убрано плодов: ${game.score}. Осталось выстрелов: ${game.shots}.${harvest ? ' Цель: ' + harvest + '.' : ''}${game.phase === 'won' && !tutorial && !nextLabel && currentLevel ? ' Первая глава завершена.' : ''}` : '';
   hint.textContent = tutorial ? 'Наведи яблоко на пару и отпусти' : 'Наведи на плоды и отпусти';
   hint.hidden = game.phase !== 'ready' || game.shots < 1;
 }

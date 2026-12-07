@@ -110,12 +110,23 @@
     </div>
     <p id="precision-hint" aria-live="polite"></p>
   </footer>
-  <div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-description">
     <div class="modal-inner">
-      <img id="win-art" class="win-art" src="./assets/fruits/apple.png" alt="" hidden />
       <h2 id="modal-title">Пауза</h2>
       <div id="result-stars" class="stars result-stars" hidden></div>
+      <div id="result-goal" class="result-goal" hidden>
+        <img id="result-fruit" src="./assets/fruits/apple.png" alt="" hidden />
+        <strong id="result-goal-text"></strong>
+      </div>
       <p id="modal-description">Игра приостановлена.</p>
+      <div id="result-harvest" class="result-harvest" aria-hidden="true" hidden>
+        <i></i><i></i><i></i><i></i>
+        <img src="./assets/fruits/grape.png" alt="" />
+        <img src="./assets/fruits/apple.png" alt="" />
+        <img src="./assets/fruits/pear.png" alt="" />
+        <img src="./assets/fruits/orange.png" alt="" />
+        <img src="./assets/fruits/watermelon.png" alt="" />
+      </div>
       <div class="modal-actions">
         <button type="button" id="resume" class="image-action">Продолжить</button>
         <button type="button" id="modal-next" class="image-action" hidden>Первый уровень</button>

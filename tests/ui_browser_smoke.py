@@ -52,8 +52,12 @@ async def test_campaign(browser):
         await page.mouse.click(field["x"] + field["width"] * x / 8, field["y"] + max(1, field["height"] * y / 9.8))
 
     await shoot(.4)
-    await page.wait_for_function("document.querySelector('#modal-title').textContent === 'Попробуй ещё!'")
+    await page.wait_for_function("document.querySelector('#modal').dataset.phase === 'lost'")
     assert not await page.locator("#modal-next").is_visible()
+    assert (desc := await page.locator("#modal-description").inner_text()) == "Выстрелы закончились.", repr(desc)
+    assert await page.locator("#result-goal-text").inner_text() == "Осталось плодов: 3"
+    assert not await page.locator("#result-harvest").is_visible()
+    await page.screenshot(path=str(ARTIFACTS / "campaign-defeat.png"))
     await page.locator("#restart").click()
     assert await page.locator("#tutorial-banner").is_visible()
     assert (await page.locator("#shots").inner_text()).strip() == "1"
@@ -77,6 +81,8 @@ async def test_campaign(browser):
     await page.screenshot(path=str(ARTIFACTS / "campaign-win.png"))
     assert await page.locator("#result-stars img[src$='star-filled.png']").count() == 3
     assert await page.locator("#modal-next").inner_text() == "Дальше: уровень 2"
+    assert await page.locator("#result-goal-text").inner_text() == "Цель выполнена"
+    assert await page.locator("#result-harvest").is_visible()
     assert (await page.locator("#modal-description").inner_text()).startswith("Уровень 1 ·")
     await page.locator("#modal-next").click()
     assert await page.locator("#level-label").inner_text() == "Уровень 2"
@@ -299,6 +305,7 @@ async def test_harvest_and_bomb(browser):
             )
     await page.wait_for_function("document.querySelector('#modal-title').textContent === 'Уровень пройден!'")
     assert await page.locator(".objective").inner_text() == "Яблоки 5/5"
+    assert await page.locator("#result-goal-text").inner_text() == "Цель выполнена · Яблоки 5/5"
     assert await page.locator("#bomb-count").inner_text() == "0"
     assert await page.locator("#precision-count").inner_text() == "1"
     await context.close()
