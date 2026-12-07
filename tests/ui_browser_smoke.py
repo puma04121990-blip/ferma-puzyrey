@@ -43,6 +43,7 @@ async def test_campaign(browser):
     await page.locator("#map-level").click()
     assert (await page.locator("#shots").inner_text()).strip() == "1"
     assert await page.locator("#tutorial-banner").is_visible()
+    assert await page.locator("#precision").is_disabled()
     await page.screenshot(path=str(ARTIFACTS / "campaign-tutorial.png"))
 
     async def shoot(x, y=0):
@@ -75,6 +76,8 @@ async def test_campaign(browser):
     assert (await page.locator("#score").inner_text()).strip() in (await page.locator("#modal-description").inner_text())
     await page.screenshot(path=str(ARTIFACTS / "campaign-win.png"))
     assert await page.locator("#result-stars img[src$='star-filled.png']").count() == 3
+    assert await page.locator("#modal-next").inner_text() == "Дальше: уровень 2"
+    assert (await page.locator("#modal-description").inner_text()).startswith("Уровень 1 ·")
     await page.locator("#modal-next").click()
     assert await page.locator("#level-label").inner_text() == "Уровень 2"
     for i, (x, y, swap) in enumerate(((.25, 3, True), (.25, 3, False), (6.25, 5, True))):
@@ -209,7 +212,8 @@ async def inspect_viewport(browser, width, height):
     assert await page.locator(".hud-counter").count() == 2
     assert await page.locator(".objective-panel").is_visible()
     assert await page.locator(".stars img").count() == 3
-    assert await page.locator(".boosters button:disabled").count() == 4
+    assert await page.locator(".boosters button:disabled").count() == 3
+    assert await page.locator("#precision").is_enabled()
 
     ARTIFACTS.mkdir(exist_ok=True)
     await page.screenshot(path=str(ARTIFACTS / f"ui-{width}x{height}.png"), full_page=True)
@@ -217,6 +221,39 @@ async def inspect_viewport(browser, width, height):
     assert not failed_requests, f"Failed requests at {width}x{height}: {failed_requests}"
     print(f"PASS viewport {width}x{height}: arena {metrics['arena']['width']:.0f}x{metrics['arena']['height']:.0f}; no overflow; assets loaded")
     await context.close()
+
+
+async def test_precision(browser):
+    context = await browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    page = await context.new_page()
+    await play_first_level(page)
+    button = page.locator("#precision")
+    assert await page.locator("#precision-count").inner_text() == "1"
+    await button.tap()
+    assert await button.get_attribute("aria-pressed") == "true"
+    await button.tap()
+    assert await button.get_attribute("aria-pressed") == "false"
+    assert await page.locator("#precision-count").inner_text() == "1"
+    await button.tap()
+    field = await page.locator("#field").bounding_box()
+    coords = {"x": field["x"] + field["width"] * .3, "y": field["y"] + field["height"] * .3}
+    cdp = await context.new_cdp_session(page)
+    await cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [coords]})
+    await page.screenshot(path=str(ARTIFACTS / "precision-mobile.png"))
+    await cdp.send("Input.dispatchTouchEvent", {"type": "touchCancel", "touchPoints": []})
+    assert await button.get_attribute("aria-pressed") == "true"
+    assert await page.locator("#precision-count").inner_text() == "1"
+    await page.touchscreen.tap(coords["x"], coords["y"])
+    await page.wait_for_function("document.querySelector('#precision-count').textContent === '0'")
+    assert await button.is_disabled()
+    assert await button.get_attribute("aria-pressed") == "false"
+    await page.wait_for_function("!document.querySelector('#swap').disabled")
+    await page.locator("#pause").tap()
+    await page.locator("#restart").tap()
+    assert await page.locator("#precision-count").inner_text() == "1"
+    assert await button.is_enabled()
+    await context.close()
+    print("PASS precision: toggle, touch cancel, one charge per shot, attempt reset")
 
 
 async def test_mouse_input(browser):
@@ -396,6 +433,7 @@ async def main():
             for width, height in VIEWPORTS:
                 await inspect_viewport(browser, width, height)
             await test_mouse_input(browser)
+            await test_precision(browser)
             await capture_cannon_aim(browser)
             await test_touch_input(browser)
             for width, height in [(320, 480), (360, 640), (390, 844), (1280, 720)]:

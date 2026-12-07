@@ -12,7 +12,7 @@ try { storage = window.localStorage; } catch {}
 let progress = readProgress(storage);
 let nextLevel = null;
 
-const stops = [[36,87], [65,78], [29,66], [65,54], [33,44], [71,34], [44,26], [71,20]];
+const stops = [[38,87.6], [22,74], [49,67], [74,57], [49,51.8], [31,38.5], [57,34.4], [74,20.8]];
 const nodes = CHAPTER.map((level, index) => {
   const item = document.createElement('li');
   item.className = 'map-stop';

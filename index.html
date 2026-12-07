@@ -32,6 +32,7 @@
           <span aria-hidden="true">❮</span>
         </button>
         <h1>Карта уровней</h1>
+        <p class="map-chapter">Глава 1 · 8 уровней</p>
       </header>
       <ol class="map-trail" id="map-trail" aria-label="Маршрут по саду"></ol>
     </div>
@@ -93,12 +94,13 @@
     </div>
   </div>
   <footer id="game-bottom" class="bottom-hud">
-    <div class="boosters" aria-label="Бустеры ещё не подключены">
-      <button type="button" disabled title="Радужный плод: в разработке"><img src="./assets/boosters/rainbow.png" alt="" /> <span>Радуга</span></button>
-      <button type="button" disabled title="Бомба: в разработке"><img src="./assets/boosters/bomb.png" alt="" /> <span>Бомба</span></button>
-      <button type="button" disabled title="Огненный шар: в разработке"><img src="./assets/boosters/fireball.png" alt="" /> <span>Огонь</span></button>
-      <button type="button" disabled title="Прицел: в разработке"><img src="./assets/boosters/aim.png" alt="" /> <span>Прицел</span></button>
+    <div class="boosters" aria-label="Бустеры">
+      <button type="button" disabled title="Радужный плод: в разработке"><img src="./assets/boosters/rainbow.png" alt="" /> <span>Радуга 🔒</span></button>
+      <button type="button" disabled title="Бомба: в разработке"><img src="./assets/boosters/bomb.png" alt="" /> <span>Бомба 🔒</span></button>
+      <button type="button" disabled title="Огненный шар: в разработке"><img src="./assets/boosters/fireball.png" alt="" /> <span>Огонь 🔒</span></button>
+      <button id="precision" type="button" disabled aria-pressed="false" aria-describedby="precision-hint"><img src="./assets/boosters/aim.png" alt="" /> <span>Прицел <b id="precision-count">0</b></span></button>
     </div>
+    <p id="precision-hint" aria-live="polite"></p>
   </footer>
   <div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-inner">

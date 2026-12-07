@@ -1,9 +1,9 @@
 import { ORIGIN, pathPoint } from './engine.mjs';
 
-const MUZZLE_OFFSET = .5;
+export const MUZZLE_OFFSET = .83;
 const HANDOFF_LENGTH = 1.35;
 const FLIGHT_SIZE = .92;
-export const LOADED_SIZE = .82;
+export const LOADED_SIZE = .75;
 
 export function loadedFruitCenter(angle) {
   return {

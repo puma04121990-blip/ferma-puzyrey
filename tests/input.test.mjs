@@ -12,10 +12,10 @@ function target() {
 async function setup(t, id) {
   const elements = new Map();
   const element = (id) => {
-    if (!elements.has(id)) elements.set(id, { ...target(), classList: { toggle() {} } });
+    if (!elements.has(id)) elements.set(id, { ...target(), classList: { toggle() {} }, setAttribute() {} });
     return elements.get(id);
   };
-  const ctx = { setTransform() {}, clearRect() {}, save() {}, translate() {}, rotate() {}, restore() {} };
+  const ctx = { setTransform() {}, clearRect() {}, save() {}, translate() {}, rotate() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, ellipse() {}, closePath() {}, clip() {} };
   const capture = new Set();
   Object.assign(element('field'), {
     getContext: () => ctx,
