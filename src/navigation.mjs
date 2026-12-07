@@ -2,6 +2,7 @@ import { startRound, stopRound } from './main.mjs';
 import { TUTORIAL, CHAPTERS, CAMPAIGN, levelUnlocked } from './levels.mjs';
 
 import { readFarmProfile, grantWin, persistFarmProfile } from './farm-profile.mjs';
+import { collectionCards } from './collection.mjs';
 import { mountFarm } from './farm-screen.mjs';
 
 const byId = (id) => document.getElementById(id);
@@ -10,6 +11,8 @@ const screens = {
   map: byId('map-screen'),
   game: byId('game-screen'),
   farm: byId('farm-screen'),
+  harvest: byId('harvest-screen'),
+  collection: byId('collection-screen'),
 };
 let storage;
 try { storage = window.localStorage; } catch {}
@@ -25,6 +28,44 @@ function goFarm() {
   stopRound();
   drawFarm();
   show('farm', byId('farm-back'));
+}
+let recentHarvest = null;
+const cardArt = path => './assets/' + path;
+
+function goCollection() {
+  const cards = collectionCards(profile.progress.stars);
+  byId('collection-count').textContent = cards.filter(entry => entry.unlocked).length + '/' + cards.length;
+  const nodes = cards.map(entry => {
+    const item = document.createElement('li');
+    item.className = 'collection-card';
+    item.dataset.unlocked = String(entry.unlocked);
+    const art = new Image();
+    art.src = cardArt(entry.art); art.alt = '';
+    const title = document.createElement('strong');
+    title.textContent = entry.title;
+    const hint = document.createElement('span');
+    hint.textContent = entry.unlocked ? 'Получено' : 'Победи на уровне ' + entry.levelNumber;
+    item.append(art,title,hint);
+    return item;
+  });
+  byId('collection-cards').replaceChildren(...nodes);
+  show('collection', byId('collection-back'));
+}
+
+function goHarvest() {
+  if (!recentHarvest) return;
+  const result = recentHarvest;
+  byId('harvest-level').textContent = result.label;
+  byId('harvest-goal').textContent = result.summary;
+  byId('harvest-fruits').textContent = 'Убрано плодов: ' + result.score;
+  byId('harvest-reward').textContent = result.reward ? '+' + result.reward + ' монет' : 'Рекорд не улучшен, новых монет нет';
+  byId('harvest-wallet').textContent = String(profile.balance);
+  byId('harvest-art').src = cardArt(result.fruit && result.fruit !== 'chick' ? 'fruits/' + result.fruit + '.png' : 'ui/logo-farm.webp');
+  const card = byId('harvest-card');
+  card.hidden = !result.card;
+  card.textContent = result.card ? 'Новая карточка: «' + result.card + '»' : '';
+  byId('harvest-next').textContent = nextLevel ? 'Дальше' : 'К уровням';
+  show('harvest', byId('harvest-next'));
 }
 let nextLevel = null;
 
@@ -84,7 +125,7 @@ function goMap(chapterIndex = null, focusPage = null) {
   const nodes = makeNodes(chapter);
   const sheet = trail.parentElement;
   sheet.dataset.chapter = chapter.id;
-  sheet.querySelector('h1').textContent = chapter.id === 'greenhouse' ? chapter.name : 'Карта уровней';
+  sheet.querySelector('h1').textContent = ['greenhouse','pond'].includes(chapter.id) ? chapter.name : 'Карта уровней';
   byId('map-chapter-label').textContent = `Глава ${shownChapter + 1} · уровней: ${chapter.levels.length}`;
   trail.setAttribute('aria-label', chapter.name);
   pageControls.hidden = CHAPTERS.length <= 1;
@@ -118,15 +159,19 @@ function launch(config) {
   show('game');
   nextLevel = config.id === TUTORIAL.id ? CAMPAIGN[0] : CAMPAIGN[CAMPAIGN.indexOf(config) + 1] ?? null;
   byId('game-coins').textContent = String(profile.balance);
+  recentHarvest = null;
   byId('result-coins').hidden = true;
   byId('modal-farm').hidden = true;
-  startRound(config, ({ level, won, rating }) => {
+  startRound(config, ({ level, won, rating, score, fruit, summary }) => {
     byId('result-coins').hidden = !won || level === TUTORIAL.id;
     byId('modal-farm').hidden = !won || level === TUTORIAL.id;
     if (!won) return;
+    const previousBest = profile.progress.stars[level];
     const result = grantWin(profile, level, rating);
     storeProfile(result.profile);
     if (level !== TUTORIAL.id) {
+      const newCard = !previousBest && collectionCards(profile.progress.stars).find(c => c.levelId === level && c.unlocked);
+      recentHarvest = { label:config.label, summary, score, fruit, reward:result.reward, card:newCard?.title };
       byId('result-coins-label').textContent = result.reward
         ? '+' + result.reward + ' монет · всего ' + profile.balance
         : 'Рекорд не улучшен · всего ' + profile.balance;
@@ -137,6 +182,12 @@ function launch(config) {
 
 prev.addEventListener('click', () => goMap(shownChapter - 1, next));
 next.addEventListener('click', () => goMap(shownChapter + 1, prev));
+byId('farm-collection').addEventListener('click', goCollection);
+byId('collection-back').addEventListener('click', goFarm);
+byId('result-coins').addEventListener('click', goHarvest);
+byId('harvest-back').addEventListener('click', () => show('game', byId('result-coins')));
+byId('harvest-farm').addEventListener('click', goFarm);
+byId('harvest-next').addEventListener('click', () => nextLevel ? launch(nextLevel) : goMap());
 byId('menu-farm').addEventListener('click', goFarm);
 byId('modal-farm').addEventListener('click', goFarm);
 byId('farm-back').addEventListener('click', () => show('menu', byId('menu-farm')));

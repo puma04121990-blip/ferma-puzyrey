@@ -1,3 +1,4 @@
+import { POND_LEVELS } from './pond-levels.mjs';
 import { CHICK, CRATE, FRUITS, makeBoard, neighbors, parseKey, cellFruit } from './engine.mjs';
 const level = (id, label, shots, seed, current, next, rows, goal = null, bombs = 0, hint = '', rainbows = 0, fires = 0) =>
   Object.freeze({ id, label, shots, seed, current, next, goal: goal && Object.freeze(goal), bombs, hint, rainbows, fires, rows: Object.freeze(rows.map(Object.freeze)) });
@@ -111,13 +112,17 @@ const GREENHOUSE = Object.freeze([
     [_,_,A,C,A], [_,_,A,A,A],
   ], {fruit:A,count:9}, 0, 'Финальный сбор: проверь опоры, ящики и стекло.', 0, 1),
 ]);
+const POND = Object.freeze(POND_LEVELS.map(c =>
+  level(c.id,c.label,c.shots,c.seed,c.current,c.next,c.rows,c.goal,0,c.hint)));
 const orchardStops = [[38,87.6], [22,74], [49,67], [74,57], [49,51.8], [31,38.5], [57,34.4], [74,20.8]];
 const berryStops = [[23,80], [70,80], [76,65], [30,65], [22,50], [71,50], [75,35], [28,35], [23,20], [71,20]];
 const glassStops = [[23,80], [69,80], [76,65], [27,65], [23,50], [70,50], [73,35], [30,35], [22,20], [69,20]];
+const pondStops = [[28,80], [72,80], [76,65], [28,65], [22,50], [68,50], [74,35], [30,35], [24,20], [70,20]];
 const chapter = (id, name, levels, stops) => Object.freeze({id, name, levels, stops: Object.freeze(stops.map(Object.freeze))});
 export const CHAPTERS = Object.freeze([chapter('orchard', 'Сад', CHAPTER, orchardStops),
   chapter('berry', 'Ягодные ряды', BERRY, berryStops),
-  chapter('greenhouse', 'Теплица', GREENHOUSE, glassStops)]);
+  chapter('greenhouse', 'Теплица', GREENHOUSE, glassStops),
+  chapter('pond', 'Пруд', POND, pondStops)]);
 export const CAMPAIGN = Object.freeze(CHAPTERS.flatMap(entry => entry.levels));
 export function validateCampaign(chapters = CHAPTERS) {
   const ids = new Set([TUTORIAL.id]), chapterIds = new Set();

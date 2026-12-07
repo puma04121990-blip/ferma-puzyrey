@@ -357,7 +357,8 @@ function updateUI() {
     : `${!tutorial && currentLevel ? currentLevel.label + ' · ' : ''}Убрано плодов: ${game.score}. Осталось выстрелов: ${game.shots}.${!tutorial && !nextLabel && currentLevel ? ' Доступные уровни пройдены.' : ''}`;
   if (ended && !resultSent) {
     resultSent = true;
-    resultHandler?.({ level: currentLevel?.id, won: game.phase === 'won', rating });
+    resultHandler?.({ level: currentLevel?.id, won: game.phase === 'won', rating, score:game.score,
+      fruit: game.goal?.fruit, summary: harvest || 'Поле очищено' });
     (nextButton.hidden ? (game.phase === 'won' ? document.getElementById('modal-map') : restartButton) : nextButton).focus?.();
   }
   const standingGlass = game.lastResolution?.damaged?.filter(hit => game.board.has(hit.cell)) ?? [];

@@ -1,0 +1,36 @@
+// The first four authored rooms in the Pond chapter.
+const A='apple', P='pear', G='grape', O='orange', W='watermelon', C='crate', H='chick', _=null;
+const glass = type => 'glass:' + type + ':2';
+const rescue = count => ({fruit:H,count});
+export const POND_LEVELS = [
+  { id:'pond-29', label:'Уровень 29', shots:11, seed:929, current:P, next:A, goal:rescue(1),
+    hint:'У цыплёнка узкая опора. Не нужно чистить весь пруд.',
+    rows:[[_,_,P,P,_,O,O],[_,_,P,_,_,O],[_,_,C,_,_,O],[_,_,H]] },
+  { id:'pond-30', label:'Уровень 30', shots:11, seed:930, current:G, next:W, goal:null,
+    hint:'Углы открываются по очереди. Смотри, какой плод следующий.',
+    rows:[[G,G,_,_,W,W,_,A],[G,G,_,W,W,_,A],[_,G,_,_,_,_,A],[_,_,_,_,_,A]] },
+  { id:'pond-31', label:'Уровень 31', shots:14, seed:931, current:A, next:O, goal:rescue(2),
+    hint:'Найди обе опоры. Снимать их можно в любом порядке.',
+    rows:[[_,A,A,_,_,O,O],[_,A,C,_,C,O],[_,_,H,_,_,H],[_,G,G,_,W,W]] },
+  { id:'pond-32', label:'Уровень 32', shots:13, seed:932, current:O, next:P, goal:{fruit:G,count:6},
+    hint:'Собрать можно и виноград, который падает в стекле.',
+    rows:[[_,_,O,O,_,P,P],[_,_,O,C,_,P],[_,_,glass(G),G,glass(G),P],[_,_,G,G,G],[_,_,G,G,G]] },
+  { id:'pond-33', label:'Уровень 33', shots:12, seed:933, current:P, next:O, goal:rescue(2),
+    hint:'Обе опоры видны, но к правой удобнее подойти сбоку.',
+    rows:[[_,P,P,_,_,O,O],[_,P,C,_,_,O],[_,_,H,_,G,O,H],[_,_,_,_,G,G]] },
+  { id:'pond-34', label:'Уровень 34', shots:12, seed:934, current:A, next:W, goal:null,
+    hint:'Плоды соединены мостиком. Сначала освободи края.',
+    rows:[[A,A,_,_,_,W,W],[A,A,G,_,W,W],[_,G,G,G,W],[_,_,G,G]] },
+  { id:'pond-35', label:'Уровень 35', shots:12, seed:935, current:O, next:P, goal:{fruit:A,count:6},
+    hint:'Урожай под стеклом можно снять вместе со всей гроздью.',
+    rows:[[_,_,O,O,_,P,P],[_,_,O,_,C,P],[_,_,glass(A),A,glass(A),P],[_,_,A,A,A],[_,_,_,A]] },
+  { id:'pond-36', label:'Уровень 36', shots:14, seed:936, current:A, next:P, goal:rescue(3),
+    hint:'Три цыплёнка, три опоры. Проверяй счётчик после каждого падения.',
+    rows:[[A,A,_,P,P,_,O,O],[A,_,_,P,_,_,O],[C,_,_,C,_,_,C,O],[H,_,_,H,_,_,H]] },
+  { id:'pond-37', label:'Уровень 37', shots:8, seed:937, current:G, next:W, goal:null,
+    hint:'Короткая чистка перед финалом. Найди, что держит нижние плоды.',
+    rows:[[_,G,G,_,_,W,W],[_,G,_,_,W,W],[_,G,_,_,_,W],[_,G]] },
+  { id:'pond-38', label:'Уровень 38', shots:16, seed:938, current:P, next:O, goal:rescue(3),
+    hint:'Цыплята под разными опорами. Не трать ходы на весь пруд.',
+    rows:[[_,P,P,_,A,A,O,O],[_,P,C,A,A,_,O],[_,_,H,_,glass(A),O,C],[_,_,_,_,H,_,H],[_,_,_,_,W,W]] },
+];

@@ -216,7 +216,15 @@ async def test_farm_economy(browser):
 
     await play(first)
     assert await page.locator("#result-coins-label").inner_text() == "+35 монет · всего 35"
-    await page.locator("#modal-farm").tap()
+    await page.locator("#result-coins").tap()
+    assert await page.locator("#harvest-level").inner_text() == "Уровень 1"
+    assert await page.locator("#harvest-reward").inner_text() == "+35 монет"
+    assert "Первое яблоко" in await page.locator("#harvest-card").inner_text()
+    await page.locator("#harvest-farm").tap()
+    await page.locator("#farm-collection").tap()
+    assert await page.locator("#collection-count").inner_text() == "1/7"
+    assert await page.locator(".collection-card[data-unlocked=true]").count() == 1
+    await page.locator("#collection-back").tap()
     assert await page.locator("#farm-coins").inner_text() == "35"
     assert await page.locator("#farm-upgrade-crates").is_disabled()
     await page.locator("#farm-play").tap()
@@ -237,6 +245,9 @@ async def test_farm_economy(browser):
     await page.locator("#menu-farm").tap()
     assert await page.locator("#farm-coins").inner_text() == "30"
     assert await page.locator("#farm-scene").get_attribute("data-crates") == "green"
+    await page.locator("#farm-collection").tap()
+    assert await page.locator("#collection-count").inner_text() == "1/7"
+    await page.locator("#collection-back").tap()
     await page.get_by_label("Вид: Ящики").select_option("honey")
     await page.locator("#farm-upgrade-crates").tap()
     assert await page.locator("#farm-coins").inner_text() == "30"
@@ -311,10 +322,67 @@ async def test_greenhouse(browser):
             await page.locator("#modal-next").tap()
     await page.reload()
     await page.locator("#menu-play").tap()
+    assert await page.locator("#map-level-29").is_enabled()
+    await page.locator("#map-prev").tap()
     assert await page.locator(".map-medal[data-state=complete]").count() == 10
     assert not errors, errors
     await context.close()
     print("PASS greenhouse: locked entry, touch completion 19–28, crack/expose cue, fire and reload")
+
+
+async def test_pond(browser):
+    context = await browser.new_context(viewport={"width":360,"height":640}, is_mobile=True, has_touch=True)
+    page = await context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    await page.add_init_script("""localStorage.setItem('babyl-farms:campaign:v1',
+      JSON.stringify({tutorial:true, stars: Object.fromEntries([
+        ...Array.from({length:8},(_,i) => ['orchard-'+(i+1),2]),
+        ...Array.from({length:10},(_,i) => ['berry-'+(i+9),2]),
+        ...Array.from({length:10},(_,i) => ['greenhouse-'+(i+19),2])
+      ])}))""")
+    await page.goto(URL)
+    await page.locator("#menu-play").tap()
+    assert await page.locator("#map-chapter-label").inner_text() == "Глава 4 · уровней: 10"
+    assert await page.locator(".map-medal:disabled").count() == 9
+    await page.screenshot(path=str(ARTIFACTS / "pond-map.png"))
+    await page.locator("#map-level-29").tap()
+    for level,route in [
+        (29,[(.35,2,False)]), (30,[(.35,.15,False),(.35,4,False),(.35,6.5,True)]),
+        (31,[(4.85,7.5,True),(.85,4,False)]), (32,[(.35,2,False),(.85,7.5,False)]),
+        (33,[(.35,.15,False),(.35,5,False)]),
+        (34,[(.35,6.5,True),(.85,7.5,True),(.35,.15,True),(.35,.15,False)]),
+        (35,[(.85,7.5,True),(.35,2,False)]),
+        (36,[(1.35,.15,False),(4.85,5,True),(.35,4,False)]),
+        (37,[(.35,.15,False),(.35,5,False)]),
+        (38,[(.35,.15,True),(.35,.15,False),(5.85,6.5,True),(4.85,7.5,True),(.35,4,True),(6.85,7.5,False)]),
+    ]:
+        assert await page.locator("#level-label").inner_text() == f"Уровень {level}"
+        for index,(x,y,swap) in enumerate(route):
+            if swap:
+                await page.locator("#swap").tap()
+            shots = int(await page.locator("#shots").inner_text())
+            f = await page.locator("#field").bounding_box()
+            assert f
+            await page.touchscreen.tap(f["x"] + f["width"] * x / 8,
+                f["y"] + max(1, f["height"] * y / 9.8))
+            await page.wait_for_function(
+                "(n) => Number(document.querySelector('#shots').textContent) === n", arg=shots-1)
+            if index < len(route)-1:
+                await page.wait_for_function("!document.querySelector('#swap').disabled")
+        await page.wait_for_function("document.querySelector('#modal').dataset.phase === 'won'")
+        if level == 31:
+            assert "Цыплята 2/2" in await page.locator("#result-goal-text").inner_text()
+        if level == 38:
+            assert "Цыплята 3/3" in await page.locator("#result-goal-text").inner_text()
+        if level < 38:
+            await page.locator("#modal-next").tap()
+    await page.reload()
+    await page.locator("#menu-play").tap()
+    assert await page.locator(".map-medal[data-state=complete]").count() == 10
+    assert not errors, errors
+    await context.close()
+    print("PASS pond: locked entry, touch completion 29–38 and final rescue")
 
 
 async def inspect_map(browser, width, height):
@@ -719,6 +787,7 @@ async def main():
             await test_second_chapter(browser)
             await test_farm_economy(browser)
             await test_greenhouse(browser)
+            await test_pond(browser)
             await test_vk_launch(browser)
             await browser.close()
     finally:
