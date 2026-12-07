@@ -1112,6 +1112,16 @@ async def test_profile_transfer(browser):
         await page.locator("#farm-backup").tap()
         code = await page.locator("#backup-code").input_value()
         assert code and not await page.locator("#backup-import").is_visible()
+        await page.evaluate("""Object.defineProperty(navigator, 'clipboard', {
+          configurable: true, value: { writeText: async () => { throw Error('Simulated clipboard refusal'); } }
+        })""")
+        await page.locator("#backup-copy").tap()
+        await page.wait_for_function(
+            "document.querySelector('#backup-status').textContent.startsWith('Код выделен')"
+        )
+        assert await page.locator("#backup-code").evaluate(
+            "(field) => field.selectionStart === 0 && field.selectionEnd === field.value.length"
+        )
         await page.goto(f"http://127.0.0.1:{destination.server_address[1]}/")
         await page.locator("#menu-farm").tap()
         await page.locator("#farm-backup").tap()
