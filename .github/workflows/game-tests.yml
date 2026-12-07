@@ -6,6 +6,8 @@ on:
       - 'src/**'
       - 'tests/**'
       - 'index.html'
+      - 'scripts/optimize-vk-preview.py'
+      - '.github/workflows/vk-hosting-dev.yml'
       - 'package.json'
       - '.github/workflows/game-tests.yml'
       - 'docs/ASSET_PACKAGE_MANIFEST.json'
@@ -16,6 +18,8 @@ on:
       - 'src/**'
       - 'tests/**'
       - 'index.html'
+      - 'scripts/optimize-vk-preview.py'
+      - '.github/workflows/vk-hosting-dev.yml'
       - 'package.json'
       - '.github/workflows/game-tests.yml'
       - 'assets/**'
@@ -69,3 +73,13 @@ jobs:
               assert Path(filename).is_file()
           print('PASS HTML references and entry files')
           PY
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check optimized VK preview without upload
+        run: |
+          python -m pip install --only-binary=:all: Pillow==13.0.0
+          preview="$(mktemp -d)"
+          cp -R index.html src assets "$preview"
+          python scripts/optimize-vk-preview.py "$preview"
+          VK_PREVIEW_DIR="$preview" node --test tests/vk-preview-package.test.mjs

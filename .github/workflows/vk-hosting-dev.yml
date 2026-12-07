@@ -27,11 +27,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Validate and prepare preview
         run: |
           npm run check
           mkdir -p "$RUNNER_TEMP/vk-dev/build"
           cp -R index.html src assets "$RUNNER_TEMP/vk-dev/build/"
+          python -m pip install --only-binary=:all: Pillow==13.0.0
+          python scripts/optimize-vk-preview.py "$RUNNER_TEMP/vk-dev/build"
           VK_PREVIEW_DIR="$RUNNER_TEMP/vk-dev/build" node --test tests/vk-preview-package.test.mjs
           cat >"$RUNNER_TEMP/vk-dev/vk-hosting-config.json" <<'JSON'
           {

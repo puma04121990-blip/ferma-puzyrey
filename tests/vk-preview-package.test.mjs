@@ -47,10 +47,24 @@ test('VK preview includes local dependencies and the complete tracked art and ve
     const {assets} = JSON.parse(readFileSync(join(repo,'docs',name+'.json'),'utf8'));
     for (const {path,sha256} of assets) expected.set(path,sha256);
   }
+  // The staged-only converter already compares every decoded pixel to the source.
+  if (root !== resolve(repo)) {
+    const source = 'assets/backgrounds/gameplay-orchard.png';
+    const generated = 'assets/backgrounds/gameplay-orchard.webp';
+    assert.ok(!paths.includes(source), 'Do not ship both copies of the orchard');
+    assert.ok(paths.includes(generated), 'Missing optimized orchard in the staged build');
+    const data = readFileSync(join(root,generated));
+    assert.equal(data.subarray(0,4).toString(),'RIFF');
+    assert.equal(data.subarray(8,12).toString(),'WEBP');
+    assert.ok(data.length < lstatSync(join(repo,source)).size,'Orchard is not smaller');
+    assert.ok(read('src/style.css').includes('../'+generated),'The staged CSS must use the WebP');
+    expected.delete(source);
+    expected.set(generated,null);
+  }
   const bytes = paths.reduce((sum,path) => sum+lstatSync(join(root,path)).size,0);
   for (const [path,sha256] of expected) {
     assert.ok(paths.includes(path),`Missing preview dependency: ${path}`);
-    assert.equal(createHash('sha256').update(readFileSync(join(root,path))).digest('hex'),sha256,path);
+    if (sha256) assert.equal(createHash('sha256').update(readFileSync(join(root,path))).digest('hex'),sha256,path);
   }
   const unmanaged = paths.filter(path => /^(?:assets|src\/vendor)\//.test(path) && !expected.has(path));
   assert.deepEqual(unmanaged,[], 'Record new art or vendor assets in the preview inventory');
