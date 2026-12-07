@@ -47,7 +47,7 @@ test('bomb takes one shot and one charge, leaves the regular queue untouched, an
 });
 test('apple level can be won with one bomb while leaving unrelated fruit', () => {
   const game=new BubbleGame(CHAPTER[4]);
-  for(const [x,y,mode] of [[.25,6.5,1],[.25,6.5,2],[2.75,0,0],[.25,6.5,0],[.25,7.5,1],[.25,6.5,0],[.75,6.5,1],[.25,0,0],[.25,3,1]]) {
+  for(const [x,y,mode] of [[1.25,.05,1],[2.75,.05,2],[2.75,.05,0],[5.75,.05,0],[5.25,.05,0],[.25,.05,0],[2.25,.05,0]]) {
     if(mode===1)assert.ok(game.swap());
     hit(game,x,y,mode===2);
   }

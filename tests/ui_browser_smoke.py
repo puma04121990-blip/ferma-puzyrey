@@ -144,6 +144,9 @@ async def test_second_chapter(browser):
         (18, [(4.85, 7.5, True), (.35, .15, False)]),
     ]:
         assert await page.locator("#level-label").inner_text() == f"Уровень {level}"
+        if level in (11,16):
+            expected = "crate" if level == 11 else "chick"
+            assert await page.locator("#field-hint").get_attribute("data-mechanic") == expected
         assert await page.locator("#bomb").is_disabled()
         if level == 14:
             await page.locator("#rainbow").tap()
@@ -154,7 +157,7 @@ async def test_second_chapter(browser):
         if level in (16, 18):
             assert "Цыплята" in await page.locator(".objective").inner_text()
         if level == 11:
-            assert "ящиком" in await page.locator("#field-hint").inner_text()
+            assert "Ящик:" in await page.locator("#field-hint").inner_text()
             await page.screenshot(path=str(ARTIFACTS / "chapter-two-crate.png"))
         for index, (x, y, swap) in enumerate(route):
             if swap:
@@ -279,7 +282,7 @@ async def test_greenhouse(browser):
         (20, [(.35,2,False)]),
         (21, [(.35,7.5,True),(.35,.15,False),(.35,6.5,True)]),
         (22, [(.35,.15,False),(4.85,7.5,False)]),
-        (23, [(.35,.15,False),(.35,4,False),(.35,2,True),(2.35,.15,True),(.35,6.5,True)]),
+        (23, [[3.25, 0.05, True], [0.25, 0.05, False], [6.25, 0.05, True], [1.25, 0.05, False], [2.25, 0.05, False]]),
         (24, [(.35,.15,False),(.35,4,False),(.35,2,True),(2.35,.15,True)]),
         (25, [(.85,7.5,True),(.35,.15,False)]),
         (26, [(1.35,7.5,True),(.35,.15,False)]),
@@ -287,6 +290,10 @@ async def test_greenhouse(browser):
         (28, [(.85,7.5,False),(.35,2,False)]),
     ]:
         assert await page.locator("#level-label").inner_text() == f"Уровень {level}"
+        if level == 19:
+            assert await page.locator("#field-hint").get_attribute("data-mechanic") == "glass"
+            assert "Теплица" in await page.locator("#field-hint").inner_text()
+            await page.screenshot(path=str(ARTIFACTS / "greenhouse-intro.png"))
         assert await page.locator("#bomb").is_disabled()
         if level == 24:
             assert await page.locator("#fireball").is_enabled()
@@ -473,7 +480,7 @@ async def test_festival(browser):
         (49,[(.35,5,True),(.35,.15,False)]), (50,[(4.85,7.5,True),(.35,.15,False)]),
         (51,[(.35,6.5,True),(.35,.15,False)]), (52,[(.35,.15,False),(1.85,6.5,False)]),
         (53,[(.35,5,True),(.35,.15,False)]), (54,[(.35,.15,False),(.35,6.5,True)]),
-        (55,[(.35,5,True),(.35,.15,False),(.35,6.5,False),(.85,7.5,True)]),
+        (55,[[0.35, 5, True], [0.35, 0.15, False], [0.35, 6.5, False], [0.85, 7.5, True]]),
         (56,[(5.35,2,True),(1.35,6.5,True),(.35,7.5,False)]),
         (57,[(.35,.15,True),(.35,.15,False),(.35,4,False),(.35,6.5,False),(.35,7.5,True),(.35,6.5,True)]),
         (58,[(.35,.15,False),(.35,4,False)]),
@@ -484,6 +491,8 @@ async def test_festival(browser):
         if level == 49:
             assert await page.locator(".objective").inner_text() == "Яблоки 0/3 · Виноград 0/4"
         for index,(x,y,swap) in enumerate(route):
+            if await page.locator("#modal").get_attribute("data-phase") == "won":
+                break;
             if swap:
                 await page.locator("#swap").tap()
             shots = int(await page.locator("#shots").inner_text())
@@ -494,7 +503,7 @@ async def test_festival(browser):
             await page.wait_for_function(
                 "(n) => Number(document.querySelector('#shots').textContent) === n", arg=shots-1)
             if index < len(route)-1:
-                await page.wait_for_function("!document.querySelector('#swap').disabled")
+                await page.wait_for_function("!document.querySelector('#swap').disabled || document.querySelector('#modal').dataset.phase === 'won'")
                 if level==49:
                     assert await page.locator(".objective").inner_text() == "Яблоки 0/3 · Виноград 4/4"
         await page.wait_for_function("document.querySelector('#modal').dataset.phase === 'won'")
@@ -852,22 +861,21 @@ async def test_harvest_and_bomb(browser):
     await cdp.send("Input.dispatchTouchEvent", {"type": "touchCancel", "touchPoints": []})
     assert await page.locator("#bomb-count").inner_text() == "1"
     assert await page.locator("#shots").inner_text() == "15"
-    # This route uses a normal shot first, then the bomb without changing the queue.
+    # Disarm the previewed bomb, then use a route that spends it once.
     await bomb.tap()
-    await page.touchscreen.tap(coords["x"], coords["y"])
-    await page.wait_for_function("document.querySelector('#shots').textContent === '14' && !document.querySelector('#swap').disabled")
-    for i, (x, y, mode) in enumerate(((.25, 6.5, 2), (2.75, 0, 0), (.25, 6.5, 0),
-        (.25, 7.5, 1), (.25, 6.5, 0), (.75, 6.5, 1), (.25, 0, 0), (.25, 3, 1))):
+    await page.locator("#swap").tap()
+    route = ((1.25,.05,1),(2.75,.05,2),(2.75,.05,0),(5.75,.05,0),(5.25,.05,0),(.25,.05,0),(2.25,.05,0))
+    for i, (x,y,mode) in enumerate(route):
         if mode == 2:
             await bomb.tap()
         elif mode == 1:
             await page.locator("#swap").tap()
         await page.touchscreen.tap(field["x"] + field["width"] * x / 8,
                                    field["y"] + max(1, field["height"] * y / 9.8))
-        if i < 7:
+        if i < len(route)-1:
             await page.wait_for_function(
                 "(n) => Number(document.querySelector('#shots').textContent) === n && !document.querySelector('#swap').disabled",
-                arg=13 - i,
+                arg=14 - i,
             )
     await page.wait_for_function("document.querySelector('#modal-title').textContent === 'Уровень пройден!'")
     assert await page.locator(".objective").inner_text() == "Яблоки 5/5"

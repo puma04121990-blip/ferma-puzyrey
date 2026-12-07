@@ -282,10 +282,27 @@ export class BubbleGame {
     this.lastResolution = null;
     this.pauseFrom = null;
   }
-  chooseFruit() {
-    const available = [...new Set(this.board.values())].filter(fruit => FRUITS.includes(fruit)).sort();
+  availableFruits(includeCovered = false) {
+    const exposed = new Set();
+    const covered = new Set();
+    for (const cell of this.board.values()) {
+      if (FRUITS.includes(cell)) exposed.add(cell);
+      else {
+        const glass = glassAt(cell);
+        if (glass) covered.add(glass.fruit);
+      }
+    }
+    return [...(includeCovered ? new Set([...exposed, ...covered]) : exposed.size ? exposed : covered)].sort();
+  }
+  chooseFruit(available = this.availableFruits()) {
     const types = available.length ? available : FRUITS;
     return types[Math.floor(this.random() * types.length)];
+  }
+  reconcileQueue() {
+    const available = this.availableFruits(true);
+    if (!available.length) return;
+    if (!available.includes(this.current)) this.current = this.chooseFruit();
+    if (!available.includes(this.next)) this.next = this.chooseFruit();
   }
   aim(target, powerFire = false) {
     if (this.phase !== 'ready' && this.phase !== 'aiming') return null;
@@ -349,6 +366,7 @@ export class BubbleGame {
       this.phase = won ? 'won'
         : (this.shots === 0 || [...this.board.keys()].some(k =>
           parseKey(k)[0] + this.pressureState.rows >= MAX_ROWS - 1)) ? 'lost' : 'ready';
+      if (this.phase === 'ready') this.reconcileQueue();
     }
     this.flight = null;
     return true;

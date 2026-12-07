@@ -6,7 +6,7 @@ const routes = [
   [[.35,5,true],[.35,.15]], [[4.85,7.5,true],[.35,.15]],
   [[.35,6.5,true],[.35,.15]], [[.35,.15],[1.85,6.5]],
   [[.35,5,true],[.35,.15]], [[.35,.15],[.35,6.5,true]],
-  [[.35,5,true],[.35,.15],[.35,6.5],[.85,7.5,true]],
+  [[0.35,5,true],[0.35,0.15,false],[0.35,6.5,false],[0.85,7.5,true]],
   [[5.35,2,true],[1.35,6.5,true],[.35,7.5]],
   [[.35,.15,true],[.35,.15],[.35,4],[.35,6.5],[.35,7.5,true],[.35,6.5,true]],
   [[.35,.15],[.35,4]], [[1.35,.15],[.85,5,true],[.35,4],[.35,2,true],[2.35,.15,true]],
@@ -16,6 +16,7 @@ function play(level,route) {
   const g=new BubbleGame(level);
   const counters=[];
   for(const [x,y,swap] of route){
+    if(g.phase==='won') break;
     if(swap) assert.ok(g.swap());
     assert.ok(g.fire({x,y}));
     while(g.phase==='flying') g.step(.1);

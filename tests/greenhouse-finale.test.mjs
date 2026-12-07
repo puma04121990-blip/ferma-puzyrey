@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { BubbleGame, CHICK, traceFire } from '../src/engine.mjs';
 import { CAMPAIGN, CHAPTERS } from '../src/levels.mjs';
 const routes = [
-  [[.35,.15],[.35,4],[.35,2,true],[2.35,.15,true],[.35,6.5,true]],
+  [[3.25,0.05,true],[0.25,0.05,false],[6.25,0.05,true],[1.25,0.05,false],[2.25,0.05,false]],
   [[.35,.15],[.35,4],[.35,2,true],[2.35,.15,true]],
   [[.85,7.5,true],[.35,.15]],
   [[1.35,7.5,true],[.35,.15]],
@@ -27,7 +27,7 @@ for (const [i, route] of routes.entries()) {
     assert.ok(game.shots>0);
   });
 }
-test('fire preview and effect agree; one charge and one shot are spent, queue stays unchanged', () => {
+test('fire preview and effect agree; one charge and one shot are spent, queue only replaces cleared colors', () => {
   const g = new BubbleGame({ rows:[
     [null,null,null,'glass:pear:2','orange'],
     [null,null,null,CHICK],
@@ -45,7 +45,10 @@ test('fire preview and effect agree; one charge and one shot are spent, queue st
   shoot(g,4,0,false,true);
   assert.equal(g.fires,0);
   assert.equal(g.shots,4);
-  assert.deepEqual([g.current,g.next],queue);
+  const available = g.availableFruits(true);
+  const after = [g.current,g.next];
+  assert.ok(after.every(fruit => available.includes(fruit)));
+  queue.forEach((fruit,i) => { if (available.includes(fruit)) assert.equal(after[i],fruit); });
   assert.deepEqual(g.lastResolution.popped,predicted.targets.filter(k=>!String(board.get(k)).startsWith('glass:')));
   assert.ok(!g.lastResolution.popped.includes('1:3'));
   assert.equal(g.fire(target,false,false,true),false);

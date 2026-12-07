@@ -149,6 +149,27 @@ function resizeCanvas() {
     canvas.height = height;
   }
 }
+const firstMechanic = Object.freeze({
+  'berry-11': { kind:'crate', text:'Ящик: собери три одинаковых плода рядом — он сломается.' },
+  'berry-16': { kind:'chick', text:'Цыплёнок: убери плоды, на которых он висит. В него стрелять не надо.' },
+  'greenhouse-19': { kind:'glass', text:'Теплица: собери три одинаковых рядом со стеклом. Первое попадание даёт трещину.' },
+});
+function mechanicIntro() {
+  if (game.shots !== game.initialShots || !['ready','aiming'].includes(game.phase)) return null;
+  return firstMechanic[currentLevel?.id] ?? null;
+}
+function drawMechanicFocus(pos) {
+  ctx.save();
+  ctx.strokeStyle = '#fff3a7';
+  ctx.shadowColor = '#48290d';
+  ctx.shadowBlur = 4;
+  ctx.lineWidth = .064;
+  ctx.setLineDash([.16,.09]);
+  ctx.beginPath();
+  ctx.arc(pos.x,pos.y,.48,0,Math.PI*2);
+  ctx.stroke();
+  ctx.restore();
+}
 function render() {
   if (!active) return;
   resizeCanvas();
@@ -161,6 +182,7 @@ function render() {
     ctx.save(); ctx.strokeStyle = '#db7230'; ctx.lineWidth = .045; ctx.setLineDash([.15,.12]);
     ctx.beginPath(); ctx.moveTo(.12,line); ctx.lineTo(COLS-.12,line); ctx.stroke(); ctx.restore();
   }
+  const focus = mechanicIntro()?.kind;
   for (const [key, fruit] of game.board) {
     const [row, col] = parseKey(key);
     const pos = cellCenter(row, col, game.pressureState.rows);
@@ -174,6 +196,7 @@ function render() {
       ctx.restore();
     }
     paintSprite(fruit, pos.x, pos.y, .98);
+    if (focus && (focus === fruit || (focus === 'glass' && glassAt(fruit)))) drawMechanicFocus(pos);
   }
   for (const effect of effects) {
     const { x, y, age, fruit, falling } = effect;
@@ -380,10 +403,12 @@ function updateUI() {
     (nextButton.hidden ? (game.phase === 'won' ? document.getElementById('modal-map') : restartButton) : nextButton).focus?.();
   }
   const standingGlass = game.lastResolution?.damaged?.filter(hit => game.board.has(hit.cell)) ?? [];
-  hint.textContent = standingGlass.some(hit => !hit.cracked) ? 'Стекло разбито. Теперь плод можно собрать.'
+  const intro = mechanicIntro();
+  hint.dataset.mechanic = intro?.kind ?? '';
+  hint.textContent = intro?.text ?? (standingGlass.some(hit => !hit.cracked) ? 'Стекло разбито. Теперь плод можно собрать.'
     : standingGlass.some(hit => hit.cracked) ? 'Стекло треснуло. Собери рядом ещё одно совпадение.'
-    : tutorial ? 'Наведи яблоко на пару и отпусти' : (currentLevel?.hint || 'Наведи на плоды и отпусти');
-  hint.hidden = game.phase !== 'ready' || game.shots < 1;
+    : tutorial ? 'Наведи яблоко на пару и отпусти' : (currentLevel?.hint || 'Наведи на плоды и отпусти'));
+  hint.hidden = (!intro && game.phase !== 'ready') || game.shots < 1;
 }
 function toGamePoint(event) {
   const r = canvas.getBoundingClientRect();

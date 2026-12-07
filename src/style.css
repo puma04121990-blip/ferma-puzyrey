@@ -299,3 +299,9 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 .farm-body { flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; display:flex; flex-direction:column; gap:inherit; }
 .farm-body > * { flex-shrink:0; }
 .farm-return { flex:none; display:grid; justify-items:center; }
+
+.field-hint[data-mechanic]:not([data-mechanic=""]) {
+  background:#4d2d17;
+  border:1px solid #ffdb85;
+  color:#fff5d8;
+}

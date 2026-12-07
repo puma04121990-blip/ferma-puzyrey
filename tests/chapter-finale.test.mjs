@@ -33,7 +33,7 @@ test('rainbow chooses the longer group, resolves ties predictably, and never cho
   assert.equal(rainbowChoice(board, '1:1').fruit, 'pear');
   assert.equal(rainbowChoice(makeBoard([['crate',CHICK]]), '1:0'), null);
 });
-test('rainbow invalid aim costs nothing, valid shot preserves queue and spends only one charge and shot', () => {
+test('rainbow invalid aim costs nothing, valid shot replaces an obsolete color and spends only one charge and shot', () => {
   const game = new BubbleGame(CAMPAIGN[13]);
   const nothing = new BubbleGame({ rows: [[CHICK]], rainbows:1, shots:2 });
   assert.equal(nothing.fire({ x:7, y:0 }, false, true), false);
@@ -42,7 +42,10 @@ test('rainbow invalid aim costs nothing, valid shot preserves queue and spends o
   const queue = [game.current, game.next];
   shoot(game, .35, 6.5, false, true);
   assert.equal(game.rainbows, 0);
-  assert.deepEqual([game.current, game.next], queue);
+  const remaining = game.availableFruits(true);
+  assert.equal(remaining.length,1);
+  assert.deepEqual([game.current,game.next],[remaining[0],remaining[0]]);
+  assert.ok(queue.some(fruit => fruit !== remaining[0]));
   assert.equal(game.shots, CAMPAIGN[13].shots - 1);
   assert.equal(game.fire({ x:.35, y:2 }, false, true), false);
   shoot(game, .35, 2, true);
