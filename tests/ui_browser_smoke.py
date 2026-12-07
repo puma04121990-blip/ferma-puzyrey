@@ -266,7 +266,7 @@ async def test_greenhouse(browser):
     for level, route in [
         (19, [(.35,.15,False),(.35,6.5,False),(.35,2,True)]),
         (20, [(.35,2,False)]),
-        (21, [(.35,7.5,True),(.35,.15,False)]),
+        (21, [(.35,7.5,True),(.35,.15,False),(.35,6.5,True)]),
         (22, [(.35,.15,False),(4.85,7.5,False)]),
     ]:
         assert await page.locator("#level-label").inner_text() == f"Уровень {level}"

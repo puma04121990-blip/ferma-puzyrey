@@ -6,7 +6,7 @@ import { CAMPAIGN, CHAPTERS, levelUnlocked, readProgress, recordWin, validateCam
 const routes = [
   [[.35,.15], [.35,6.5], [.35,2,true]],
   [[.35,2]],
-  [[.35,7.5,true], [.35,.15]],
+  [[.35,7.5,true], [.35,.15], [.35,6.5,true]],
   [[.35,.15], [4.85,7.5]],
 ];
 function shoot(g, x,y,swap,bomb = false){
