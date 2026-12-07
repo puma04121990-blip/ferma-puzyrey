@@ -1,4 +1,4 @@
-import { BubbleGame, ORIGIN, COLS, FIELD_HEIGHT, cellCenter, parseKey, pathPoint, snapCell, bombCenter, bombCells, rainbowChoice, CHICK } from './engine.mjs';
+import { BubbleGame, ORIGIN, COLS, FIELD_HEIGHT, cellCenter, parseKey, pathPoint, snapCell, bombCenter, bombCells, rainbowChoice, CHICK, glassAt } from './engine.mjs';
 import { ratingFor } from './levels.mjs';
 import { loadedFruitCenter, fruitInFlight, LOADED_SIZE, MUZZLE_OFFSET } from './presentation.mjs';
 
@@ -50,7 +50,7 @@ let bombArmed = false;
 let rainbowArmed = false;
 const harvestNames = { apple: 'Яблоки', pear: 'Груши', grape: 'Виноград', orange: 'Апельсины', watermelon: 'Арбузы', chick: 'Цыплята' };
 const reduceEffects = window.matchMedia('(prefers-reduced-motion: reduce)');
-const fruitColors = { apple: '#ff592c', pear: '#d3ef43', grape: '#ec90ff', orange: '#ffbf32', watermelon: '#81d845' };
+const fruitColors = { 'glass-shard': '#cbfaff', apple: '#ff592c', pear: '#d3ef43', grape: '#ec90ff', orange: '#ffbf32', watermelon: '#81d845' };
 let active = true;
 
 export function startRound(config, onResult, followingLabel) {
@@ -90,6 +90,29 @@ let lastTime = 0;
 let uiSnapshot = '';
 
 function paintSprite(name, x, y, size, height = size) {
+  const glass = glassAt(name);
+  if (glass) {
+    paintSprite(glass.fruit, x, y, size * .82, height * .82);
+    ctx.save(); ctx.translate(x, y); ctx.scale(size, height);
+    ctx.fillStyle = '#b1f5ff4d';
+    ctx.strokeStyle = glass.hp === 2 ? '#208b9f' : '#1c6b7c';
+    ctx.lineWidth = .065;
+    ctx.beginPath();
+    for (let i=0;i<6;i++) {
+      const t = Math.PI * (i / 3 + .5);
+      const px = .48 * Math.cos(t), py = .48 * Math.sin(t);
+      if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#ebfeff'; ctx.lineWidth = .041;
+    ctx.beginPath(); ctx.moveTo(-.31,-.17); ctx.lineTo(-.16,-.33); ctx.lineTo(.11,-.34); ctx.stroke();
+    if (glass.hp === 1) {
+      ctx.strokeStyle = '#216678'; ctx.lineWidth = .045;
+      ctx.beginPath(); ctx.moveTo(.35,-.23); ctx.lineTo(.05,-.10); ctx.lineTo(.13,.05); ctx.lineTo(-.14,.20);
+      ctx.moveTo(.13,.05); ctx.lineTo(.30,.23); ctx.stroke();
+    }
+    ctx.restore(); return;
+  }
   if (name === CHICK) {
     ctx.save(); ctx.translate(x, y); ctx.scale(size, height);
     ctx.strokeStyle = '#713a19'; ctx.lineWidth = .055;
@@ -318,7 +341,10 @@ function updateUI() {
     resultHandler?.({ level: currentLevel?.id, won: game.phase === 'won', rating });
     (nextButton.hidden ? (game.phase === 'won' ? document.getElementById('modal-map') : restartButton) : nextButton).focus?.();
   }
-  hint.textContent = tutorial ? 'Наведи яблоко на пару и отпусти' : (currentLevel?.hint || 'Наведи на плоды и отпусти');
+  const standingGlass = game.lastResolution?.damaged?.filter(hit => game.board.has(hit.cell)) ?? [];
+  hint.textContent = standingGlass.some(hit => !hit.cracked) ? 'Стекло разбито. Теперь плод можно собрать.'
+    : standingGlass.some(hit => hit.cracked) ? 'Стекло треснуло. Собери рядом ещё одно совпадение.'
+    : tutorial ? 'Наведи яблоко на пару и отпусти' : (currentLevel?.hint || 'Наведи на плоды и отпусти');
   hint.hidden = game.phase !== 'ready' || game.shots < 1;
 }
 function toGamePoint(event) {
@@ -418,7 +444,10 @@ function frame(timestamp) {
     else if (game.phase !== 'paused') {
       effects = effects.filter((effect) => (effect.age += Math.min(.1, dt)) < (effect.falling ? .59 : .34));
       if (previousBoard !== game.board) {
-        const { popped, dropped } = game.lastResolution;
+        const { popped, dropped, damaged = [] } = game.lastResolution;
+        for (const {cell} of damaged) {
+          if (game.board.has(cell)) effects.push({ ...cellCenter(...parseKey(cell)), age: 0, fruit: 'glass-shard', falling: false });
+        }
         for (const [keys, falling] of [[popped, false], [dropped, true]]) {
           for (const key of keys) {
             effects.push({ ...cellCenter(...parseKey(key)), age: 0, fruit: previousBoard.get(key) ?? flightFruit, falling });

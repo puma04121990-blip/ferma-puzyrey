@@ -179,6 +179,8 @@ async def test_second_chapter(browser):
             await page.locator("#modal-next").tap()
     await page.reload()
     await page.locator("#menu-play").tap()
+    assert await page.locator("#map-level-19").is_enabled()
+    await page.locator("#map-prev").tap()
     assert await page.locator(".map-medal[data-state=complete]").count() == 10
     await page.locator("#map-prev").tap()
     assert await page.locator(".map-medal[data-state=complete]").count() == 8
@@ -243,6 +245,58 @@ async def test_farm_economy(browser):
     assert not errors, errors
     await context.close()
     print("PASS farm: earn, repeat, purchase, reload, free choice and continue levels")
+
+
+async def test_greenhouse(browser):
+    context = await browser.new_context(viewport={"width": 360, "height": 640}, is_mobile=True, has_touch=True)
+    page = await context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    await page.add_init_script("""localStorage.setItem('babyl-farms:campaign:v1',
+      JSON.stringify({tutorial:true, stars: Object.fromEntries([
+        ...Array.from({length:8},(_,i) => ['orchard-'+(i+1),2]),
+        ...Array.from({length:10},(_,i) => ['berry-'+(i+9),2])
+      ])}))""")
+    await page.goto(URL)
+    await page.locator("#menu-play").tap()
+    assert await page.locator("#map-chapter-label").inner_text() == "Глава 3 · уровней: 4"
+    assert await page.locator(".map-medal:disabled").count() == 3
+    await page.screenshot(path=str(ARTIFACTS / "greenhouse-map.png"))
+    await page.locator("#map-level-19").tap()
+    for level, route in [
+        (19, [(.35,.15,False),(.35,6.5,False),(.35,2,True)]),
+        (20, [(.35,2,False)]),
+        (21, [(.35,7.5,True),(.35,.15,False)]),
+        (22, [(.35,.15,False),(4.85,7.5,False)]),
+    ]:
+        assert await page.locator("#level-label").inner_text() == f"Уровень {level}"
+        assert await page.locator("#bomb").is_disabled()
+        for index, (x,y,swap) in enumerate(route):
+            if swap:
+                await page.locator("#swap").tap()
+            shots = int(await page.locator("#shots").inner_text())
+            f = await page.locator("#field").bounding_box()
+            assert f
+            await page.touchscreen.tap(f["x"] + f["width"] * x / 8,
+                f["y"] + max(1, f["height"] * y / 9.8))
+            await page.wait_for_function(
+                "(n) => Number(document.querySelector('#shots').textContent) === n", arg=shots-1)
+            if index < len(route)-1:
+                await page.wait_for_function("!document.querySelector('#swap').disabled")
+                if level == 19:
+                    title = await page.locator("#field-hint").inner_text()
+                    assert ("треснуло" if index == 0 else "разбито") in title
+                    if index == 0:
+                        await page.screenshot(path=str(ARTIFACTS / "greenhouse-crack.png"))
+        await page.wait_for_function("document.querySelector('#modal').dataset.phase === 'won'")
+        if level < 22:
+            await page.locator("#modal-next").tap()
+    await page.reload()
+    await page.locator("#menu-play").tap()
+    assert await page.locator(".map-medal[data-state=complete]").count() == 4
+    assert not errors, errors
+    await context.close()
+    print("PASS greenhouse: locked entry, touch completion 19–22, crack/expose cue, reload")
 
 
 async def inspect_map(browser, width, height):
@@ -646,6 +700,7 @@ async def main():
             await test_campaign(browser)
             await test_second_chapter(browser)
             await test_farm_economy(browser)
+            await test_greenhouse(browser)
             await test_vk_launch(browser)
             await browser.close()
     finally:

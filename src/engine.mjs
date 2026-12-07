@@ -1,3 +1,4 @@
+import { readGlass, hitGlass } from './glass.mjs';
 /** Deterministic, DOM-independent Bubble Shooter geometry and rules. Units: fruit diameter = 1. */
 export const FRUITS = Object.freeze(['apple', 'pear', 'grape', 'orange', 'watermelon']);
 export const CRATE = 'crate';
@@ -30,6 +31,9 @@ export function neighbors(row, col) {
   return offsets.map(([dr, dc]) => [row + dr, col + dc])
     .filter(([r, c]) => validCell(r, c)).map(([r, c]) => cellKey(r, c));
 }
+export const glassAt = (value) => readGlass(value, FRUITS);
+export const cellFruit = (value) => glassAt(value)?.fruit ?? value;
+
 export function makeBoard(layout) {
   if (!Array.isArray(layout) || layout.length > MAX_ROWS) throw new TypeError('Invalid level rows');
   const board = new Map();
@@ -37,7 +41,7 @@ export function makeBoard(layout) {
     if (!Array.isArray(row) || row.length > rowColumns(r)) throw new TypeError(`Invalid row ${r}`);
     row.forEach((fruit, c) => {
       if (fruit == null) return;
-      if (!FRUITS.includes(fruit) && fruit !== CRATE && fruit !== CHICK) throw new TypeError(`Unknown fruit ${fruit}`);
+      if (!FRUITS.includes(fruit) && fruit !== CRATE && fruit !== CHICK && !glassAt(fruit)) throw new TypeError(`Unknown fruit ${fruit}`);
       board.set(cellKey(r, c), fruit);
     });
   });
@@ -67,8 +71,9 @@ export function resolvePlacement(board, key, fruit) {
   const popped = matched.length >= 3 ? [...new Set(matched.flatMap(k => [
     k, ...neighbors(...parseKey(k)).filter(n => next.get(n) === CRATE)
   ]))] : [];
+  const damaged = hitGlass(next, matched.length >= 3 ? matched.flatMap(k => neighbors(...parseKey(k))) : [], FRUITS);
   for (const k of popped) next.delete(k);
-  return settleBoard(next, popped);
+  return settleBoard(next, popped, damaged);
 }
 
 // The same helper drives the preview and the resolved shot. Ties follow FRUITS order.
@@ -87,7 +92,7 @@ export function rainbowChoice(board, cell) {
   return best;
 }
 
-function settleBoard(next, popped) {
+function settleBoard(next, popped, damaged = []) {
   const attached = new Set();
   const queue = [];
   for (const k of next.keys()) {
@@ -101,7 +106,7 @@ function settleBoard(next, popped) {
   }
   const dropped = [];
   for (const k of next.keys()) if (!attached.has(k)) { dropped.push(k); next.delete(k); }
-  return { board: next, popped, dropped, removed: popped.length + dropped.length };
+  return { board: next, popped, dropped, damaged, removed: popped.length + dropped.length };
 }
 
 export function bombCells(board, cell) {
@@ -112,9 +117,11 @@ export function bombCenter(board, contact) {
 }
 function resolveBomb(board, cell) {
   const next = new Map(board);
-  const popped = bombCells(board, cell);
+  const affected = bombCells(board, cell);
+  const popped = affected.filter(key => !glassAt(board.get(key)));
+  const damaged = hitGlass(next, affected, FRUITS);
   for (const k of popped) next.delete(k);
-  return settleBoard(next, popped);
+  return settleBoard(next, popped, damaged);
 }
 
 function directionFor(target, origin) {
@@ -226,12 +233,12 @@ export class BubbleGame {
     if (!Number.isInteger(shots) || shots <= 0) throw new RangeError('shots must be positive');
     this.board = makeBoard(rows);
     if (goal && (!(FRUITS.includes(goal.fruit) || goal.fruit === CHICK) || !Number.isInteger(goal.count) || goal.count < 1 ||
-        [...this.board.values()].filter((fruit) => fruit === goal.fruit).length < goal.count)) {
+        [...this.board.values()].filter((fruit) => cellFruit(fruit) === goal.fruit).length < goal.count)) {
       throw new RangeError('Impossible harvest goal');
     }
     if (!Number.isInteger(bombs) || bombs < 0) throw new RangeError('Invalid bomb count');
     this.goal = goal ? {...goal} : null;
-    this.harvestCells = new Set(goal ? [...this.board.keys()].filter((cell) => this.board.get(cell) === goal.fruit) : []);
+    this.harvestCells = new Set(goal ? [...this.board.keys()].filter((cell) => cellFruit(this.board.get(cell)) === goal.fruit) : []);
     this.harvested = 0;
     this.bombs = bombs;
     if (!Number.isInteger(rainbows) || rainbows < 0) throw new RangeError('Invalid rainbow count');

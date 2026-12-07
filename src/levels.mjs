@@ -1,4 +1,4 @@
-import { CHICK, CRATE, FRUITS, makeBoard, neighbors, parseKey } from './engine.mjs';
+import { CHICK, CRATE, FRUITS, makeBoard, neighbors, parseKey, cellFruit } from './engine.mjs';
 const level = (id, label, shots, seed, current, next, rows, goal = null, bombs = 0, hint = '', rainbows = 0) =>
   Object.freeze({ id, label, shots, seed, current, next, goal: goal && Object.freeze(goal), bombs, hint, rainbows, rows: Object.freeze(rows.map(Object.freeze)) });
 
@@ -74,11 +74,30 @@ const BERRY = Object.freeze([
     [_,P,P,_,_,O,O], [_,P,C,_,C,O], [_,_,CHICK,_,_,CHICK], [_,_,G,_,G,G],
   ], {fruit:CHICK, count:2}, 0, 'Освободи обоих цыплят: убери опоры над ними.'),
 ]);
+const covered = (fruit) => 'glass:' + fruit + ':2';
+const GREENHOUSE = Object.freeze([
+  level('greenhouse-19', 'Уровень 19', 12, 719, A, O, [
+    [A,A,covered(P),O,O], [A,A,P,O,O], [A,_,P,O],
+  ], null, 0, 'Совпадение рядом трескает стекло. Ещё одно открывает плод.'),
+  level('greenhouse-20', 'Уровень 20', 10, 720, O, A, [
+    [_,_,O,O,_,A,A], [_,_,O,_,_,A], [_,_,covered(G),covered(G),_,A],
+    [_,_,covered(G),_,_,A],
+  ], {fruit:G,count:3}, 0, 'Сними опору: виноград под стеклом тоже падает и засчитывается.'),
+  level('greenhouse-21', 'Уровень 21', 12, 721, A, P, [
+    [_,A,A,C,P,P,_,O], [_,A,covered(P),P,P,_,O], [_,A,covered(P),P,_,_,O],
+  ], {fruit:P,count:7}, 0, 'Ящик ломается сразу, стекло выдерживает два воздействия.'),
+  level('greenhouse-22', 'Уровень 22', 13, 722, P, O, [
+    [_,P,P,_,_,O,O], [_,P,C,_,C,O], [_,_,covered(G),G,G,covered(G)],
+    [_,_,G,G,G], [_,_,_,G,G],
+  ], {fruit:G,count:8}, 0, 'Есть выбор: расчисти проход или сними целую гроздь с опор.'),
+]);
 const orchardStops = [[38,87.6], [22,74], [49,67], [74,57], [49,51.8], [31,38.5], [57,34.4], [74,20.8]];
 const berryStops = [[23,80], [70,80], [76,65], [30,65], [22,50], [71,50], [75,35], [28,35], [23,20], [71,20]];
+const glassStops = [[23,80], [70,80], [72,55], [32,28]];
 const chapter = (id, name, levels, stops) => Object.freeze({id, name, levels, stops: Object.freeze(stops.map(Object.freeze))});
 export const CHAPTERS = Object.freeze([chapter('orchard', 'Сад', CHAPTER, orchardStops),
-  chapter('berry', 'Ягодные ряды', BERRY, berryStops)]);
+  chapter('berry', 'Ягодные ряды', BERRY, berryStops),
+  chapter('greenhouse', 'Теплица', GREENHOUSE, glassStops)]);
 export const CAMPAIGN = Object.freeze(CHAPTERS.flatMap(entry => entry.levels));
 export function validateCampaign(chapters = CHAPTERS) {
   const ids = new Set([TUTORIAL.id]), chapterIds = new Set();
@@ -91,7 +110,7 @@ export function validateCampaign(chapters = CHAPTERS) {
           !Number.isInteger(data.seed) || !Number.isInteger(data.rainbows) || data.rainbows < 0 || ![data.current, data.next].every(type => FRUITS.includes(type))) throw new Error('Invalid level: ' + data.id);
       ids.add(data.id);
       const board = makeBoard(data.rows);
-      const values = [...board.values()];
+      const values = [...board.values()].map(cellFruit);
       if (!values.some(type => FRUITS.includes(type)) || (data.goal &&
           (!(FRUITS.includes(data.goal.fruit) || data.goal.fruit === CHICK) || !Number.isInteger(data.goal.count) || data.goal.count < 1 ||
            values.filter(type => type === data.goal.fruit).length < data.goal.count))) throw new Error('Invalid objective: ' + data.id);

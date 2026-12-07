@@ -15,7 +15,7 @@ function shoot(game, x, y, swap, rainbow) {
 test('chapter two contains ten valid levels', () => {
   assert.equal(validateCampaign(), true);
   assert.equal(CHAPTERS[1].levels.length, 10);
-  assert.equal(CAMPAIGN.length, 18);
+  assert.equal(CAMPAIGN.filter(level => level.id.startsWith("berry-")).length, 10);
 });
 for (const [i, route] of routes.entries()) {
   const level = CAMPAIGN[12+i];
