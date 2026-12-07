@@ -1,0 +1,28 @@
+name: Complete campaign acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/complete_campaign_browser.py'
+      - 'tests/full-campaign-routes.json'
+      - '.github/workflows/campaign-acceptance.yml'
+permissions:
+  contents: read
+jobs:
+  fresh-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright and Chromium
+        run: |
+          python -m pip install --disable-pip-version-check playwright
+          python -m playwright install --with-deps chromium
+      - name: Play all 60 levels using a fresh profile
+        run: python tests/complete_campaign_browser.py
