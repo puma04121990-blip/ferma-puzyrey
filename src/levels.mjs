@@ -1,5 +1,6 @@
-const level = (id, label, shots, seed, current, next, rows, goal = null, bombs = 0) =>
-  Object.freeze({ id, label, shots, seed, current, next, goal: goal && Object.freeze(goal), bombs, rows: Object.freeze(rows.map(Object.freeze)) });
+import { CRATE, FRUITS, makeBoard, neighbors, parseKey } from './engine.mjs';
+const level = (id, label, shots, seed, current, next, rows, goal = null, bombs = 0, hint = '') =>
+  Object.freeze({ id, label, shots, seed, current, next, goal: goal && Object.freeze(goal), bombs, hint, rows: Object.freeze(rows.map(Object.freeze)) });
 
 export const TUTORIAL = level('tutorial', 'Обучение', 1, 142, 'apple', 'apple', [
   [null, null, null, 'apple', 'apple'],
@@ -19,13 +20,13 @@ export const CHAPTER = Object.freeze([
   // Remove the stem above the grapes and the whole bunch comes down.
   level('orchard-3', 'Уровень 3', 13, 1441, P, A, [
     [A,A,_,P,P,_,O,O], [A,_,_,P,_,_,O], [A,A,_,G,G,_,O,O], [_,_,G,G,G], [_,_,_,G,G],
-  ], { fruit: G, count: 6 }),
+  ], { fruit: G, count: 6 }, 0, 'Сними виноград: упавшие грозди тоже считаются.'),
   level('orchard-4', 'Уровень 4', 15, 908, W, G, [
     [P,P,G,G,O,O,A,A], [P,G,G,O,O,A,A], [P,P,G,_,O,_,A,A], [W,W,G,_,O,A,A], [_,W,W,_,_,_,A],
-  ]),
+  ], null, 0, 'Нужен другой плод? Нажми обмен рядом с пушкой.'),
   level('orchard-5', 'Уровень 5', 15, 651, O, W, [
     [O,O,_,A,A,_,W,W], [O,O,_,A,_,W,W], [P,P,_,A,A,_,G,G], [P,P,_,A,_,G,G], [_,P,_,W,W,_,G],
-  ], { fruit: A, count: 5 }, 1),
+  ], { fruit: A, count: 5 }, 1, 'Нажми бомбу, затем целься. Она не обязательна.'),
   level('orchard-6', 'Уровень 6', 16, 1532, G, P, [
     [A,A,P,P,G,G,W,W], [A,P,P,G,G,W,W], [A,O,O,P,_,G,W,W], [O,O,P,_,G,G,W],
     [_,O,O,_,A,A,W,W], [_,_,O,_,A],
@@ -40,13 +41,57 @@ export const CHAPTER = Object.freeze([
   ]),
 ]);
 
+const C = CRATE;
+const BERRY = Object.freeze([
+  level('berry-9', 'Уровень 9', 12, 405, P, A, [
+    [A,A,_,P,P,_,O,O], [_,_,_,P,_,_,O], [_,_,_,G,G,_,O], [_,_,G,G,G], [_,_,_,G,G],
+  ], { fruit: G, count: 7 }, 0, 'Сними опору — гроздь упадёт целиком.'),
+  level('berry-10', 'Уровень 10', 10, 290, A, P, [
+    [A,A,_,_,_,P,P,P], [_,P,P,P,P,P,P], [_,P,P,P,P,_,_], [_,_,P,P],
+  ], { fruit: A, count: 2 }, 0, 'Обменяй плод. Убери груши, затем попробуй отскок слева.'),
+  level('berry-11', 'Уровень 11', 9, 511, P, A, [
+    [_,_,P,C,P], [_,P,P,_,P], [_,_,P,_,P],
+  ], null, 0, 'Собери совпадение рядом с ящиком, чтобы его разбить.'),
+  level('berry-12', 'Уровень 12', 12, 655, P, A, [
+    [_,_,P,P,A,A], [_,_,P,C,A], [_,_,G,G,G,A], [_,_,G,G,G,A],
+  ], { fruit: G, count: 6 }, 0, 'Убери ящик или отрежь опору у винограда.'),
+]);
+const orchardStops = [[38,87.6], [22,74], [49,67], [74,57], [49,51.8], [31,38.5], [57,34.4], [74,20.8]];
+const berryStops = [[38,87.6], [24,68], [65,48], [45,25]];
+const chapter = (id, name, levels, stops) => Object.freeze({id, name, levels, stops: Object.freeze(stops.map(Object.freeze))});
+export const CHAPTERS = Object.freeze([chapter('orchard', 'Сад', CHAPTER, orchardStops),
+  chapter('berry', 'Ягодные ряды', BERRY, berryStops)]);
+export const CAMPAIGN = Object.freeze(CHAPTERS.flatMap(entry => entry.levels));
+export function validateCampaign(chapters = CHAPTERS) {
+  const ids = new Set([TUTORIAL.id]), chapterIds = new Set();
+  for (const { id, levels, stops } of chapters) {
+    if (!id || chapterIds.has(id) || !levels.length || levels.length !== stops.length ||
+        stops.some(s => s.length !== 2 || s.some(n => !Number.isFinite(n) || n < 10 || n > 90))) throw new Error('Invalid chapter: ' + id);
+    chapterIds.add(id);
+    for (const data of levels) {
+      if (!data.id || ids.has(data.id) || !Number.isInteger(data.shots) || data.shots < 1 ||
+          !Number.isInteger(data.seed) || ![data.current, data.next].every(type => FRUITS.includes(type))) throw new Error('Invalid level: ' + data.id);
+      ids.add(data.id);
+      const board = makeBoard(data.rows);
+      const values = [...board.values()];
+      if (!values.some(type => FRUITS.includes(type)) || (data.goal &&
+          (!FRUITS.includes(data.goal.fruit) || !Number.isInteger(data.goal.count) || data.goal.count < 1 ||
+           values.filter(type => type === data.goal.fruit).length < data.goal.count))) throw new Error('Invalid objective: ' + data.id);
+      const connected = new Set([...board.keys()].filter(k => parseKey(k)[0] === 0));
+      for (const key of connected) for (const n of neighbors(...parseKey(key))) if (board.has(n)) connected.add(n);
+      if (connected.size !== board.size) throw new Error('Unsupported cells: ' + data.id);
+    }
+  }
+  return true;
+}
+
 export const PROGRESS_KEY = 'babyl-farms:campaign:v1';
 
 function normalize(value) {
   const tutorial = value?.tutorial === true;
   const stars = {};
   if (tutorial) {
-    for (const { id } of CHAPTER) {
+    for (const { id } of CAMPAIGN) {
       const rating = value?.stars?.[id] ?? (id === FIRST_LEVEL.id && value?.orchard === true ? 1 : 0);
       if (!Number.isInteger(rating) || rating < 1 || rating > 3) break;
       stars[id] = rating;
@@ -64,7 +109,7 @@ export function readProgress(storage) {
 }
 
 export function levelUnlocked(progress, index) {
-  return index === 0 || !!(CHAPTER[index - 1] && progress.stars[CHAPTER[index - 1].id]);
+  return index === 0 || !!(CAMPAIGN[index - 1] && progress.stars[CAMPAIGN[index - 1].id]);
 }
 
 export function ratingFor(shots, remaining) {
@@ -73,7 +118,7 @@ export function ratingFor(shots, remaining) {
 
 export function recordWin(progress, id, storage, rating = 1) {
   let next = normalize(progress);
-  const index = CHAPTER.findIndex((entry) => entry.id === id);
+  const index = CAMPAIGN.findIndex((entry) => entry.id === id);
   if (id === TUTORIAL.id) next.tutorial = true;
   if (index >= 0 && next.tutorial && levelUnlocked(next, index) && Number.isInteger(rating) && rating >= 1 && rating <= 3) {
     next.stars[id] = Math.max(next.stars[id] ?? 0, rating);

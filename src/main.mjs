@@ -53,7 +53,7 @@ let active = true;
 export function startRound(config, onResult, followingLabel) {
   stopRound();
   currentLevel = config;
-  precision = config?.id?.startsWith('orchard-') ? 1 : 0;
+  precision = config?.id && config.id !== 'tutorial' ? 1 : 0;
   precisionArmed = false;
   bombArmed = false;
   nextLabel = followingLabel;
@@ -86,6 +86,15 @@ let lastTime = 0;
 let uiSnapshot = '';
 
 function paintSprite(name, x, y, size, height = size) {
+  if (name === 'crate') {
+    ctx.save(); ctx.translate(x, y); ctx.scale(size, height);
+    ctx.fillStyle = '#713a19'; ctx.fillRect(-.46, -.44, .92, .88);
+    ctx.fillStyle = '#c17a3b'; ctx.fillRect(-.40, -.38, .80, .76);
+    ctx.strokeStyle = '#78431f'; ctx.lineWidth = .045;
+    for (const yy of [-.15, .12]) { ctx.beginPath(); ctx.moveTo(-.39, yy); ctx.lineTo(.39, yy); ctx.stroke(); }
+    ctx.strokeStyle = '#edb76b'; ctx.lineWidth = .12; ctx.beginPath(); ctx.moveTo(-.34, .33); ctx.lineTo(.34, -.33); ctx.stroke();
+    ctx.restore(); return;
+  }
   const img = sprites[name];
   if (img?.complete && img.naturalWidth) ctx.drawImage(img, x - size / 2, y - height / 2, size, height);
 }
@@ -269,13 +278,13 @@ function updateUI() {
     : game.shots === 0 ? 'Выстрелы закончились.' : 'Плоды опустились слишком низко.';
   document.getElementById('modal-description').textContent = paused ? 'Продолжить игру?' : !ended ? ''
     : !won ? reason
-    : `${!tutorial && currentLevel ? currentLevel.label + ' · ' : ''}Убрано плодов: ${game.score}. Осталось выстрелов: ${game.shots}.${!tutorial && !nextLabel && currentLevel ? ' Первая глава завершена.' : ''}`;
+    : `${!tutorial && currentLevel ? currentLevel.label + ' · ' : ''}Убрано плодов: ${game.score}. Осталось выстрелов: ${game.shots}.${!tutorial && !nextLabel && currentLevel ? ' Доступные уровни пройдены.' : ''}`;
   if (ended && !resultSent) {
     resultSent = true;
     resultHandler?.({ level: currentLevel?.id, won: game.phase === 'won', rating });
     (nextButton.hidden ? (game.phase === 'won' ? document.getElementById('modal-map') : restartButton) : nextButton).focus?.();
   }
-  hint.textContent = tutorial ? 'Наведи яблоко на пару и отпусти' : 'Наведи на плоды и отпусти';
+  hint.textContent = tutorial ? 'Наведи яблоко на пару и отпусти' : (currentLevel?.hint || 'Наведи на плоды и отпусти');
   hint.hidden = game.phase !== 'ready' || game.shots < 1;
 }
 function toGamePoint(event) {

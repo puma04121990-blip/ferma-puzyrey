@@ -40,11 +40,17 @@
           <span aria-hidden="true">❮</span>
         </button>
         <h1>Карта уровней</h1>
-        <p class="map-chapter">Глава 1 · 8 уровней</p>
+        <p class="map-chapter" id="map-chapter-label">Глава 1 · 8 уровней</p>
       </header>
+      <svg class="berry-trail" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><path d="M38 131.4 C35 120 13 118 24 102 C31 91 61 88 65 72 C73 52 38 55 45 37.5" /></svg>
       <ol class="map-trail" id="map-trail" aria-label="Маршрут по саду"></ol>
+      <nav id="map-pages" aria-label="Главы" hidden>
+        <button id="map-prev" type="button" aria-label="Предыдущая глава">‹</button>
+        <button id="map-next-page" type="button" aria-label="Следующая глава">›</button>
+      </nav>
     </div>
     <footer class="map-footer">
+
       <p id="map-status" aria-live="polite"></p>
       <button type="button" class="image-action alt map-tutorial" id="map-tutorial">Обучение</button>
     </footer>

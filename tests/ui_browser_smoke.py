@@ -108,6 +108,67 @@ async def test_campaign(browser):
     print("PASS campaign: menu, map, tutorial loss/retry/win, level win, saved progress")
 
 
+async def test_second_chapter(browser):
+    context = await browser.new_context(viewport={"width": 360, "height": 640}, is_mobile=True, has_touch=True)
+    page = await context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    await page.goto(URL)
+    await page.locator("#menu-play").tap()
+    await page.locator("#map-next-page").tap()
+    assert await page.locator(".map-medal:disabled").count() == 4
+    assert "предыдущую главу" in await page.locator("#map-status").inner_text()
+    await page.locator("#map-prev").tap()
+    assert await page.locator(".map-medal").count() == 8
+    # Prepare the boundary without re-playing the seven earlier levels in this scenario.
+    await page.evaluate("""() => localStorage.setItem('babyl-farms:campaign:v1',
+      JSON.stringify({tutorial:true, stars: Object.fromEntries(
+        Array.from({length:8},(_,i) => ['orchard-'+(i+1),2]))}))""")
+    await page.reload()
+    await page.locator("#menu-play").tap()
+    assert await page.locator("#map-chapter-label").inner_text() == "Глава 2 · уровней: 4"
+    assert await page.locator("#map-level-9").is_enabled()
+    assert await page.locator("#map-level-10").is_disabled()
+    await page.screenshot(path=str(ARTIFACTS / "second-chapter-map.png"))
+    await page.locator("#map-level-9").tap()
+    for level, route in [
+        (9, [(.25, 4, False)]),
+        (10, [(.25, .05, True), (.25, 2, False)]),
+        (11, [(3.25, .05, False)]),
+        (12, [(.4, 7.2, True), (.4, 1.8, False)]),
+    ]:
+        assert await page.locator("#level-label").inner_text() == f"Уровень {level}"
+        assert await page.locator("#bomb").is_disabled()
+        if level == 11:
+            assert "ящиком" in await page.locator("#field-hint").inner_text()
+            await page.screenshot(path=str(ARTIFACTS / "chapter-two-crate.png"))
+        for index, (x, y, swap) in enumerate(route):
+            if swap:
+                await page.locator("#swap").tap()
+            shots_before = int(await page.locator("#shots").inner_text())
+            field = await page.locator("#field").bounding_box()
+            assert field
+            await page.touchscreen.tap(field["x"] + field["width"] * x / 8,
+                field["y"] + max(1, field["height"] * y / 9.8))
+            await page.wait_for_function(
+                "(n) => Number(document.querySelector('#shots').textContent) === n",
+                arg=shots_before - 1,
+            )
+            if index < len(route) - 1:
+                await page.wait_for_function("!document.querySelector('#swap').disabled")
+        await page.wait_for_function("document.querySelector('#modal').dataset.phase === 'won'")
+        if level < 12:
+            await page.locator("#modal-next").tap()
+    await page.reload()
+    await page.locator("#menu-play").tap()
+    assert await page.locator(".map-medal[data-state=complete]").count() == 4
+    await page.locator("#map-prev").tap()
+    assert await page.locator(".map-medal[data-state=complete]").count() == 8
+    assert not errors, errors
+    await context.close()
+    print("PASS second chapter: locked entry, touch completion 9–12 and preserved stars")
+
+
 async def inspect_map(browser, width, height):
     context = await browser.new_context(viewport={"width": width, "height": height},
         is_mobile=width <= 430, has_touch=width <= 430, reduced_motion="reduce")
@@ -496,6 +557,7 @@ async def main():
             for width, height in [(320, 480), (360, 640), (390, 844), (1280, 720)]:
                 await inspect_map(browser, width, height)
             await test_campaign(browser)
+            await test_second_chapter(browser)
             await test_vk_launch(browser)
             await browser.close()
     finally:

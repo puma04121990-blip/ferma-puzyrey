@@ -1,5 +1,6 @@
 /** Deterministic, DOM-independent Bubble Shooter geometry and rules. Units: fruit diameter = 1. */
 export const FRUITS = Object.freeze(['apple', 'pear', 'grape', 'orange', 'watermelon']);
+export const CRATE = 'crate';
 export const COLS = 8;
 export const MAX_ROWS = 9;
 export const RADIUS = 0.5;
@@ -35,7 +36,7 @@ export function makeBoard(layout) {
     if (!Array.isArray(row) || row.length > rowColumns(r)) throw new TypeError(`Invalid row ${r}`);
     row.forEach((fruit, c) => {
       if (fruit == null) return;
-      if (!FRUITS.includes(fruit)) throw new TypeError(`Unknown fruit ${fruit}`);
+      if (!FRUITS.includes(fruit) && fruit !== CRATE) throw new TypeError(`Unknown fruit ${fruit}`);
       board.set(cellKey(r, c), fruit);
     });
   });
@@ -62,7 +63,9 @@ export function resolvePlacement(board, key, fruit) {
   const next = new Map(board);
   next.set(key, fruit);
   const matched = groupFrom(next, key);
-  const popped = matched.length >= 3 ? matched : [];
+  const popped = matched.length >= 3 ? [...new Set(matched.flatMap(k => [
+    k, ...neighbors(...parseKey(k)).filter(n => next.get(n) === CRATE)
+  ]))] : [];
   for (const k of popped) next.delete(k);
   return settleBoard(next, popped);
 }
@@ -226,7 +229,7 @@ export class BubbleGame {
     this.pauseFrom = null;
   }
   chooseFruit() {
-    const available = [...new Set(this.board.values())].sort();
+    const available = [...new Set(this.board.values())].filter(fruit => fruit !== CRATE).sort();
     const types = available.length ? available : FRUITS;
     return types[Math.floor(this.random() * types.length)];
   }
@@ -276,8 +279,8 @@ export class BubbleGame {
       for (const key of [...resolved.popped, ...resolved.dropped]) {
         if (this.harvestCells.delete(key)) this.harvested += 1;
       }
+      this.score += [...resolved.popped, ...resolved.dropped].filter(k => this.board.get(k) !== CRATE).length;
       this.board = resolved.board;
-      this.score += resolved.removed;
       this.lastResolution = { ...resolved, cell, blocked: false };
       this.phase = (this.goal ? this.harvested >= this.goal.count : this.board.size === 0) ? 'won'
         : (this.shots === 0 || [...this.board.keys()].some(k => parseKey(k)[0] === MAX_ROWS - 1)) ? 'lost' : 'ready';
