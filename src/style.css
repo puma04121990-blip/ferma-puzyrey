@@ -75,8 +75,7 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 .menu-hero { position: relative; width: min(86%, 410px); height: clamp(136px, 30dvh, 285px); }
 .menu-hero img { position: absolute; object-fit: contain; filter: drop-shadow(0 4px 3px #40270e80); }
 .hero-base { inset: auto auto 3% 24%; width: 52%; height: 66%; }
-.hero-barrel { left: 36%; bottom: 28%; width: 36%; height: 65%; transform: rotate(22deg); }
-.hero-apple { left: 46%; bottom: 56%; width: 19%; height: 33%; }
+.hero-barrel { position: absolute; filter: drop-shadow(0 4px 3px #40270e80); left: 36%; bottom: 28%; width: 36%; height: 65%; transform: rotate(22deg); }
 .hero-grape { left: 13%; bottom: 2%; width: 28%; height: 52%; }
 .hero-pear { left: 29%; bottom: -2%; width: 24%; height: 50%; }
 .hero-orange { left: 53%; bottom: -3%; width: 24%; height: 40%; }

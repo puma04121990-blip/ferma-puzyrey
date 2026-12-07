@@ -15,8 +15,16 @@
   <img class="menu-logo" src="./assets/ui/logo-farm.webp" alt="Ферма Пузырей" />
   <div class="menu-hero" aria-hidden="true">
     <img class="hero-base" src="./assets/cannon/cannon-base.png" alt="" />
-    <img class="hero-barrel" src="./assets/cannon/cannon-barrel.png" alt="" />
-    <img class="hero-apple" src="./assets/fruits/apple.png" alt="" />
+    <svg class="hero-barrel" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id="hero-muzzle-lip">
+          <path d="M0 0H100V26H75A25 17 0 0 1 25 26H0Z" />
+        </clipPath>
+      </defs>
+      <image href="./assets/cannon/cannon-barrel.png" width="100" height="100" />
+      <image class="hero-apple" href="./assets/fruits/apple.png" x="28" y="9" width="44" height="44"
+        clip-path="url(#hero-muzzle-lip)" />
+    </svg>
     <img class="hero-grape" src="./assets/fruits/grape.png" alt="" />
     <img class="hero-pear" src="./assets/fruits/pear.png" alt="" />
     <img class="hero-orange" src="./assets/fruits/orange.png" alt="" />
