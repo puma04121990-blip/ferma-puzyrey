@@ -293,3 +293,9 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 
 #backup-code { flex:none; width:100%; min-height:100px; padding:8px; border-radius:9px; border:2px solid #d49c45; background:#fff0cd; color:#572e16; font-size:16px; }
 #backup-screen label { font-weight:800; }
+
+/* Keep the way back to levels in view even with host chrome around the game. */
+#farm-screen { overflow:hidden; }
+.farm-body { flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; display:flex; flex-direction:column; gap:inherit; }
+.farm-body > * { flex-shrink:0; }
+.farm-return { flex:none; display:grid; justify-items:center; }

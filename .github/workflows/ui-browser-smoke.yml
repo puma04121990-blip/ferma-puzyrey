@@ -7,6 +7,7 @@ on:
       - 'src/**'
       - 'assets/**'
       - 'tests/ui_browser_smoke.py'
+      - 'tests/vk_first_session.py'
       - '.github/workflows/ui-browser-smoke.yml'
   pull_request:
     paths:
@@ -14,6 +15,7 @@ on:
       - 'src/**'
       - 'assets/**'
       - 'tests/ui_browser_smoke.py'
+      - 'tests/vk_first_session.py'
       - '.github/workflows/ui-browser-smoke.yml'
 permissions:
   contents: read
@@ -31,6 +33,8 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Test viewport layout and mouse/touch input
         run: python tests/ui_browser_smoke.py
+      - name: Test first session inside simulated VK mobile chrome
+        run: python tests/vk_first_session.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

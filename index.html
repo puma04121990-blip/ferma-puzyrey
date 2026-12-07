@@ -71,49 +71,53 @@
     <h1 id="farm-title">Моя ферма</h1>
     <span class="farm-wallet"><img src="./assets/ui/icons/icon-coin.png" alt="Монеты" /><b id="farm-coins">0</b></span>
   </header>
-  <div id="farm-scene" class="farm-scene" role="img" aria-label="Участок фермы">
-    <svg viewBox="0 0 360 142" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <path d="M-25 122Q40 77 113 110T242 90T391 96V155H-25Z" fill="#699b3f" />
-      <path d="M-12 146Q112 102 175 120T350 108L374 145Z" fill="#e8b775" />
-      <g class="farm-extra farm-extra-sign">
-        <path d="M56 77V39" stroke="#674222" stroke-width="5"/><path d="M29 40L68 39 75 48 69 57 29 57Z" stroke="#724528" stroke-width="2.5" fill="#edb65f"/>
-        <path d="M40 48H64M52 44L56 52" stroke="#86532a" stroke-width="2" fill="none"/>
-      </g>
-      <g class="farm-extra farm-extra-flowers" fill="#ffe280" stroke="#945332" stroke-width="1.5">
-        <circle cx="107" cy="126" r="6"/><circle cx="129" cy="117" r="5"/><circle cx="211" cy="129" r="6"/>
-      </g>
-      <g class="farm-extra farm-extra-lights">
-        <path d="M208 50Q248 80 291 46" fill="none" stroke="#624e30" stroke-width="2"/>
-        <g fill="#ffef88" stroke="#d0893f"><circle cx="218" cy="56" r="4"/><circle cx="236" cy="64" r="4"/><circle cx="254" cy="64" r="4"/><circle cx="272" cy="57" r="4"/></g>
-      </g>
-      <g class="farm-object farm-object-crates">
-        <ellipse cx="70" cy="107" rx="43" ry="13" fill="#3d632b" opacity=".58"/>
-        <path d="M34 73L79 65 104 76 101 100 61 110 35 99Z" fill="var(--crate-color, #ad672f)" stroke="#623a1e" stroke-width="4" />
-        <path d="M35 74L62 84 104 76M62 84V108M35 87L62 97 101 87" fill="none" stroke="#f6bf66" stroke-width="3.5"/>
-      </g>
-      <g class="farm-object farm-object-garden">
-        <ellipse cx="173" cy="104" rx="51" ry="22" fill="#81512c" stroke="#f0c983" stroke-width="3"/>
-        <path d="M142 113Q139 89 146 86M172 111Q170 88 178 79M199 108Q194 85 202 83" fill="none" stroke="#cee890" stroke-width="4"/>
-        <path d="M144 89Q124 80 136 101Q151 104 144 89M176 88Q158 76 162 95Q176 103 176 88M198 91Q213 75 213 93Q206 102 198 91" fill="#84c54c"/>
-        <circle cx="145" cy="84" r="7" fill="var(--crop-color,#d66dad)"/><circle cx="179" cy="78" r="8" fill="var(--crop-color,#d66dad)"/><circle cx="202" cy="82" r="7" fill="var(--crop-color,#d66dad)"/>
-      </g>
-      <g class="farm-object farm-object-ornament">
-        <path d="M273 110V50Q273 36 289 41M309 111V55" fill="none" stroke="#744828" stroke-width="5"/>
-        <g class="farm-lantern"><path d="M286 47L299 48 303 73 283 73Z" fill="#ffdf78" stroke="#a4632b" stroke-width="3"/><path d="M286 73H301" stroke="#6b4025" stroke-width="4"/></g>
-        <g class="farm-flags"><path d="M272 55Q293 70 308 56" fill="none" stroke="#f4dda9" stroke-width="3"/><path d="M277 58L289 63 282 76Z" fill="#f3a544"/><path d="M290 64L304 59 301 75Z" fill="#d879ad"/></g>
-      </g>
-    </svg>
+  <div class="farm-body">
+    <div id="farm-scene" class="farm-scene" role="img" aria-label="Участок фермы">
+      <svg viewBox="0 0 360 142" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <path d="M-25 122Q40 77 113 110T242 90T391 96V155H-25Z" fill="#699b3f" />
+        <path d="M-12 146Q112 102 175 120T350 108L374 145Z" fill="#e8b775" />
+        <g class="farm-extra farm-extra-sign">
+          <path d="M56 77V39" stroke="#674222" stroke-width="5"/><path d="M29 40L68 39 75 48 69 57 29 57Z" stroke="#724528" stroke-width="2.5" fill="#edb65f"/>
+          <path d="M40 48H64M52 44L56 52" stroke="#86532a" stroke-width="2" fill="none"/>
+        </g>
+        <g class="farm-extra farm-extra-flowers" fill="#ffe280" stroke="#945332" stroke-width="1.5">
+          <circle cx="107" cy="126" r="6"/><circle cx="129" cy="117" r="5"/><circle cx="211" cy="129" r="6"/>
+        </g>
+        <g class="farm-extra farm-extra-lights">
+          <path d="M208 50Q248 80 291 46" fill="none" stroke="#624e30" stroke-width="2"/>
+          <g fill="#ffef88" stroke="#d0893f"><circle cx="218" cy="56" r="4"/><circle cx="236" cy="64" r="4"/><circle cx="254" cy="64" r="4"/><circle cx="272" cy="57" r="4"/></g>
+        </g>
+        <g class="farm-object farm-object-crates">
+          <ellipse cx="70" cy="107" rx="43" ry="13" fill="#3d632b" opacity=".58"/>
+          <path d="M34 73L79 65 104 76 101 100 61 110 35 99Z" fill="var(--crate-color, #ad672f)" stroke="#623a1e" stroke-width="4" />
+          <path d="M35 74L62 84 104 76M62 84V108M35 87L62 97 101 87" fill="none" stroke="#f6bf66" stroke-width="3.5"/>
+        </g>
+        <g class="farm-object farm-object-garden">
+          <ellipse cx="173" cy="104" rx="51" ry="22" fill="#81512c" stroke="#f0c983" stroke-width="3"/>
+          <path d="M142 113Q139 89 146 86M172 111Q170 88 178 79M199 108Q194 85 202 83" fill="none" stroke="#cee890" stroke-width="4"/>
+          <path d="M144 89Q124 80 136 101Q151 104 144 89M176 88Q158 76 162 95Q176 103 176 88M198 91Q213 75 213 93Q206 102 198 91" fill="#84c54c"/>
+          <circle cx="145" cy="84" r="7" fill="var(--crop-color,#d66dad)"/><circle cx="179" cy="78" r="8" fill="var(--crop-color,#d66dad)"/><circle cx="202" cy="82" r="7" fill="var(--crop-color,#d66dad)"/>
+        </g>
+        <g class="farm-object farm-object-ornament">
+          <path d="M273 110V50Q273 36 289 41M309 111V55" fill="none" stroke="#744828" stroke-width="5"/>
+          <g class="farm-lantern"><path d="M286 47L299 48 303 73 283 73Z" fill="#ffdf78" stroke="#a4632b" stroke-width="3"/><path d="M286 73H301" stroke="#6b4025" stroke-width="4"/></g>
+          <g class="farm-flags"><path d="M272 55Q293 70 308 56" fill="none" stroke="#f4dda9" stroke-width="3"/><path d="M277 58L289 63 282 76Z" fill="#f3a544"/><path d="M290 64L304 59 301 75Z" fill="#d879ad"/></g>
+        </g>
+      </svg>
+    </div>
+    <p id="farm-guide" class="farm-guide">Побеждай и улучшай сад. Пройти уровни можно и без покупок.</p>
+    <p id="farm-warning" class="farm-warning" role="status" hidden>Сохранение недоступно. Изменения останутся только до закрытия страницы.</p>
+    <div id="farm-items" class="farm-items" aria-label="Улучшения"></div>
+    <p id="farm-notice" class="farm-notice" role="status" aria-live="polite"></p>
+    <div class="farm-links">
+      <button type="button" id="farm-collection" class="image-action alt">Коллекция</button>
+      <button type="button" id="farm-shop" class="image-action alt">Украшения</button>
+      <button type="button" id="farm-backup" class="image-action alt">Сохранение</button>
+    </div>
   </div>
-  <p id="farm-guide" class="farm-guide">Побеждай и улучшай сад. Пройти уровни можно и без покупок.</p>
-  <p id="farm-warning" class="farm-warning" role="status" hidden>Сохранение недоступно. Изменения останутся только до закрытия страницы.</p>
-  <div id="farm-items" class="farm-items" aria-label="Улучшения"></div>
-  <p id="farm-notice" class="farm-notice" role="status" aria-live="polite"></p>
-  <div class="farm-links">
+  <footer class="farm-return">
     <button type="button" id="farm-play" class="image-action">К уровням</button>
-    <button type="button" id="farm-collection" class="image-action alt">Коллекция</button>
-    <button type="button" id="farm-shop" class="image-action alt">Украшения</button>
-    <button type="button" id="farm-backup" class="image-action alt">Сохранение</button>
-  </div>
+  </footer>
 </section>
 <section id="backup-screen" class="game-shell country-farm" aria-labelledby="backup-title" hidden>
   <header class="farm-header">
