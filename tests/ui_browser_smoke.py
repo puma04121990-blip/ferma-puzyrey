@@ -222,7 +222,7 @@ async def test_farm_economy(browser):
     assert "Первое яблоко" in await page.locator("#harvest-card").inner_text()
     await page.locator("#harvest-farm").tap()
     await page.locator("#farm-collection").tap()
-    assert await page.locator("#collection-count").inner_text() == "1/7"
+    assert await page.locator("#collection-count").inner_text() == "1/8"
     assert await page.locator(".collection-card[data-unlocked=true]").count() == 1
     await page.locator("#collection-back").tap()
     assert await page.locator("#farm-coins").inner_text() == "35"
@@ -246,7 +246,7 @@ async def test_farm_economy(browser):
     assert await page.locator("#farm-coins").inner_text() == "30"
     assert await page.locator("#farm-scene").get_attribute("data-crates") == "green"
     await page.locator("#farm-collection").tap()
-    assert await page.locator("#collection-count").inner_text() == "1/7"
+    assert await page.locator("#collection-count").inner_text() == "1/8"
     await page.locator("#collection-back").tap()
     await page.get_by_label("Вид: Ящики").select_option("honey")
     await page.locator("#farm-upgrade-crates").tap()
@@ -442,10 +442,79 @@ async def test_mill(browser):
             await page.locator("#modal-next").tap()
     await page.reload()
     await page.locator("#menu-play").tap()
+    assert await page.locator("#map-level-49").is_enabled()
+    await page.locator("#map-prev").tap()
     assert await page.locator(".map-medal[data-state=complete]").count() == 10
     assert not errors, errors
     await context.close()
     print("PASS Mill: touch 39–48, warning, actual field drop, and saved results")
+
+
+async def test_festival(browser):
+    context = await browser.new_context(viewport={"width":360,"height":640}, is_mobile=True, has_touch=True)
+    page = await context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    await page.add_init_script("""localStorage.setItem('babyl-farms:campaign:v1',
+      JSON.stringify({tutorial:true, stars: Object.fromEntries([
+        ...Array.from({length:8},(_,i) => ['orchard-'+(i+1),2]),
+        ...Array.from({length:10},(_,i) => ['berry-'+(i+9),2]),
+        ...Array.from({length:10},(_,i) => ['greenhouse-'+(i+19),2]),
+        ...Array.from({length:10},(_,i) => ['pond-'+(i+29),2]),
+        ...Array.from({length:10},(_,i) => ['mill-'+(i+39),2])
+      ])}))""")
+    await page.goto(URL)
+    assert not await page.locator("#menu-finale").is_visible()
+    await page.locator("#menu-play").tap()
+    assert await page.locator("#map-chapter-label").inner_text() == "Глава 6 · уровней: 12"
+    assert await page.locator(".map-medal:disabled").count() == 11
+    await page.locator("#map-level-49").tap()
+    for level,route in [
+        (49,[(.35,5,True),(.35,.15,False)]), (50,[(4.85,7.5,True),(.35,.15,False)]),
+        (51,[(.35,6.5,True),(.35,.15,False)]), (52,[(.35,.15,False),(1.85,6.5,False)]),
+        (53,[(.35,5,True),(.35,.15,False)]), (54,[(.35,.15,False),(.35,6.5,True)]),
+        (55,[(.35,5,True),(.35,.15,False),(.35,6.5,False),(.85,7.5,True)]),
+        (56,[(5.35,2,True),(1.35,6.5,True),(.35,7.5,False)]),
+        (57,[(.35,.15,True),(.35,.15,False),(.35,4,False),(.35,6.5,False),(.35,7.5,True),(.35,6.5,True)]),
+        (58,[(.35,.15,False),(.35,4,False)]),
+        (59,[(1.35,.15,False),(.85,5,True),(.35,4,False),(.35,2,True),(2.35,.15,True)]),
+        (60,[(.35,.15,False),(1.85,6.5,False)]),
+    ]:
+        assert await page.locator("#level-label").inner_text() == f"Уровень {level}"
+        if level == 49:
+            assert await page.locator(".objective").inner_text() == "Яблоки 0/3 · Виноград 0/4"
+        for index,(x,y,swap) in enumerate(route):
+            if swap:
+                await page.locator("#swap").tap()
+            shots = int(await page.locator("#shots").inner_text())
+            f = await page.locator("#field").bounding_box()
+            assert f
+            await page.touchscreen.tap(f["x"] + f["width"] * x / 8,
+                f["y"] + max(1, f["height"] * y / 9.8))
+            await page.wait_for_function(
+                "(n) => Number(document.querySelector('#shots').textContent) === n", arg=shots-1)
+            if index < len(route)-1:
+                await page.wait_for_function("!document.querySelector('#swap').disabled")
+                if level==49:
+                    assert await page.locator(".objective").inner_text() == "Яблоки 0/3 · Виноград 4/4"
+        await page.wait_for_function("document.querySelector('#modal').dataset.phase === 'won'")
+        if level < 60:
+            await page.locator("#modal-next").tap()
+    assert "Яблоки 4/4 · Виноград 4/4" in await page.locator("#result-goal-text").inner_text()
+    assert await page.locator("#modal-next").inner_text() == "Праздник урожая"
+    await page.locator("#modal-next").tap()
+    assert await page.locator("#finale-levels").inner_text() == "Пройдено 60 из 60 уровней"
+    assert await page.locator("#finale-cards").inner_text() == "Карточки: 8/8"
+    await page.screenshot(path=str(ARTIFACTS / "festival-finale.png"))
+    await page.reload()
+    await page.locator("#menu-finale").tap()
+    assert await page.locator("#finale-levels").inner_text() == "Пройдено 60 из 60 уровней"
+    await page.locator("#finale-map").tap()
+    assert "Кампания пройдена" in await page.locator("#map-status").inner_text()
+    assert await page.locator(".map-medal[data-state=complete]").count() == 12
+    assert not errors, errors
+    await context.close()
+    print("PASS festival: touch 49–60, separate counters, ending and replay access")
 
 
 async def inspect_map(browser, width, height):
@@ -852,6 +921,7 @@ async def main():
             await test_greenhouse(browser)
             await test_pond(browser)
             await test_mill(browser)
+            await test_festival(browser)
             await test_vk_launch(browser)
             await browser.close()
     finally:

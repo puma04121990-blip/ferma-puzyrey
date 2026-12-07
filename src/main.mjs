@@ -282,7 +282,7 @@ function render() {
   ctx.restore();
 }
 function updateUI() {
-  const signature = [game.phase,game.shots,game.score,game.current,game.next,game.board.size,precision,precisionArmed,game.harvested,game.bombs,bombArmed,game.rainbows,rainbowArmed,game.fires,fireArmed,game.pressureState.rows,game.pressureState.inShots].join('|');
+  const signature = [game.phase,game.shots,game.score,game.current,game.next,game.board.size,precision,precisionArmed,game.harvested,game.goalTracker?.summary().map(goal => goal.have).join(','),game.bombs,bombArmed,game.rainbows,rainbowArmed,game.fires,fireArmed,game.pressureState.rows,game.pressureState.inShots].join('|');
   if (signature === uiSnapshot) return;
   uiSnapshot = signature;
   const tutorial = currentLevel?.id === 'tutorial';
@@ -298,7 +298,9 @@ function updateUI() {
       nextShift === 1 ? 'Поле опустится после выстрела' : 'Выстрелов до сдвига: ' + nextShift;
   }
   scoreLabel.textContent = String(game.score);
-  const harvest = game.goal && `${harvestNames[game.goal.fruit]} ${Math.min(game.harvested, game.goal.count)}/${game.goal.count}`;
+  const goalRows = game.goalTracker?.summary() ?? [];
+  const harvest = goalRows.map(({fruit,have,count}) => harvestNames[fruit] + ' ' + Math.min(have,count) + '/' + count).join(' · ');
+  objectivePanel.dataset.multi = String(goalRows.length > 1);
   objective.textContent = harvest || 'Очистить поле';
   objectivePanel.dataset.harvest = String(!!harvest);
   nextFruit.src = `./assets/fruits/${game.next}.png`;
@@ -336,7 +338,7 @@ function updateUI() {
   resumeButton.hidden = !paused;
   const nextButton = document.getElementById('modal-next');
   nextButton.hidden = !(nextLabel && game.phase === 'won');
-  if (nextLabel) nextButton.textContent = tutorial ? nextLabel : 'Дальше: ' + nextLabel.toLowerCase();
+  if (nextLabel) nextButton.textContent = tutorial || currentLevel?.id === 'festival-60' ? nextLabel : 'Дальше: ' + nextLabel.toLowerCase();
   const rating = game.phase === 'won' && !tutorial && currentLevel ? ratingFor(currentLevel.shots, game.shots) : 0;
   const resultStars = document.getElementById('result-stars');
   resultStars.hidden = !rating;

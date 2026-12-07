@@ -1,7 +1,8 @@
+import { makeGoalTracker } from './goal-tracker.mjs';
 import { POND_LEVELS } from './pond-levels.mjs';
 import { CHICK, CRATE, FRUITS, makeBoard, neighbors, parseKey, cellFruit } from './engine.mjs';
 const level = (id, label, shots, seed, current, next, rows, goal = null, bombs = 0, hint = '', rainbows = 0, fires = 0, pressure = null) =>
-  Object.freeze({ id, label, shots, seed, current, next, goal: goal && Object.freeze(goal), bombs, hint, rainbows, fires, pressure:pressure && Object.freeze(pressure), rows: Object.freeze(rows.map(Object.freeze)) });
+  Object.freeze({ id, label, shots, seed, current, next, goal: Array.isArray(goal) ? Object.freeze(goal.map(Object.freeze)) : goal && Object.freeze(goal), bombs, hint, rainbows, fires, pressure:pressure && Object.freeze(pressure), rows: Object.freeze(rows.map(Object.freeze)) });
 
 export const TUTORIAL = level('tutorial', 'Обучение', 1, 142, 'apple', 'apple', [
   [null, null, null, 'apple', 'apple'],
@@ -149,17 +150,58 @@ const MILL = Object.freeze([
     [P,P,_,A,A,_,O,O], [P,_,_,A,_,_,O], [C,_,_,covered(A),_,_,C,O], [CHICK,_,_,CHICK,_,_,CHICK],
   ], {fruit:CHICK,count:3}, 0, 'Освободи троих до нижней линии. Выигрышный выстрел отменяет сдвиг.', 0, 0, {every:2,maxRows:2}),
 ]);
+const collect = (...targets) => targets.map(([fruit,count])=>({fruit,count}));
+const FESTIVAL = Object.freeze([
+  level('festival-49','Уровень 49',11,1149,A,G,[
+    [_,A,A,_,_,G,G],[_,A,_,_,G,G],
+  ], collect([A,3],[G,4]), 0, 'Собери оба вида. Одного заполненного счётчика недостаточно.'),
+  level('festival-50','Уровень 50',12,1150,P,O,[
+    [_,P,P,_,_,O,O],[_,P,C,_,C,O],[_,_,CHICK,_,_,CHICK],[_,_,A,_,G,G],
+  ], {fruit:CHICK,count:2}, 0, 'У каждого цыплёнка своя опора.'),
+  level('festival-51','Уровень 51',12,1151,O,W,[
+    [_,O,O,_,W,W],[_,O,C,W,W],[_,_,O,_,W],
+  ], null, 0, 'Расчисти обе стороны. Поле один раз опустится.',0,0,{every:1,maxRows:1}),
+  level('festival-52','Уровень 52',13,1152,P,O,[
+    [_,P,P,_,_,O,O],[_,P,C,_,covered(G),O],[_,_,A,A,_,G,G],[_,_,A,_,G,G],
+  ], collect([A,3],[G,5]), 0, 'Открой два пути к урожаю: через ящик и через стекло.'),
+  level('festival-53','Уровень 53',8,1153,A,W,[
+    [_,A,A,_,W,W],[_,A,_,W,W],
+  ], null, 0, 'Передышка: две короткие грозди.'),
+  level('festival-54','Уровень 54',14,1154,A,O,[
+    [_,A,A,_,_,O,O],[_,A,C,_,C,O],[_,_,P,_,_,G,G],[_,_,P,_,G,G],
+  ], collect([P,2],[G,4]), 0, 'Выбери, какой урожай собрать первым.'),
+  level('festival-55','Уровень 55',12,1155,G,A,[
+    [_,G,G,A,A,_,O,O],[_,G,_,A,A,O,O],[_,G,_,_,A,O],
+  ], null, 0, 'Радуга поможет, но поле можно очистить обычными выстрелами.',1),
+  level('festival-56','Уровень 56',14,1156,P,A,[
+    [P,P,_,A,A,_,O,O],[P,_,_,A,_,_,O],[C,_,_,covered(A),_,_,C,O],[CHICK,_,_,CHICK,_,_,CHICK],
+  ], {fruit:CHICK,count:3}, 0, 'Убери опоры, не обязательно разбивать каждый плод.'),
+  level('festival-57','Уровень 57',14,1157,A,P,[
+    [_,A,A,_,_,P,P],[_,A,C,_,covered(W),P],[_,_,O,O,_,W,W],[_,_,O,_,W,W],
+  ], collect([O,3],[W,5]), 0, 'Оба счётчика должны заполниться. Следи за сдвигом.',0,0,{every:1,maxRows:1}),
+  level('festival-58','Уровень 58',9,1158,G,O,[
+    [_,G,G,_,O,O],[_,G,C,_,O],[_,_,G,_,O],
+  ], null, 0, 'Срежь опору у края ящика.'),
+  level('festival-59','Уровень 59',13,1159,O,P,[
+    [_,O,O,covered(P),P,P],[_,O,C,P,P],[_,O,_,P,P],[_,_,G,G],
+  ], null, 0, 'Огонь может помочь расчистить путь. Он не обязателен.',0,1),
+  level('festival-60','Уровень 60',15,1160,P,O,[
+    [_,P,P,_,_,O,O],[_,P,C,_,C,O],[_,_,covered(A),A,_,covered(G),G],[_,_,A,A,_,G,G],
+  ], collect([A,4],[G,4]), 0, 'К празднику нужны яблоки и виноград. Порядок выбираешь ты.'),
+]);
 const orchardStops = [[38,87.6], [22,74], [49,67], [74,57], [49,51.8], [31,38.5], [57,34.4], [74,20.8]];
 const berryStops = [[23,80], [70,80], [76,65], [30,65], [22,50], [71,50], [75,35], [28,35], [23,20], [71,20]];
 const glassStops = [[23,80], [69,80], [76,65], [27,65], [23,50], [70,50], [73,35], [30,35], [22,20], [69,20]];
 const pondStops = [[28,80], [72,80], [76,65], [28,65], [22,50], [68,50], [74,35], [30,35], [24,20], [70,20]];
 const millStops = [[22,80], [70,80], [73,65], [28,65], [23,50], [70,50], [76,35], [30,35], [23,20], [70,20]];
+const festivalStops = [[18,77],[48,77],[82,77],[81,58],[49,58],[18,58],[18,40],[50,40],[82,40],[80,21],[49,21],[18,21]];
 const chapter = (id, name, levels, stops) => Object.freeze({id, name, levels, stops: Object.freeze(stops.map(Object.freeze))});
 export const CHAPTERS = Object.freeze([chapter('orchard', 'Сад', CHAPTER, orchardStops),
   chapter('berry', 'Ягодные ряды', BERRY, berryStops),
   chapter('greenhouse', 'Теплица', GREENHOUSE, glassStops),
   chapter('pond', 'Пруд', POND, pondStops),
-  chapter('mill', 'Мельница', MILL, millStops)]);
+  chapter('mill', 'Мельница', MILL, millStops),
+  chapter('festival', 'Праздник урожая', FESTIVAL, festivalStops)]);
 export const CAMPAIGN = Object.freeze(CHAPTERS.flatMap(entry => entry.levels));
 export function validateCampaign(chapters = CHAPTERS) {
   const ids = new Set([TUTORIAL.id]), chapterIds = new Set();
@@ -177,9 +219,14 @@ export function validateCampaign(chapters = CHAPTERS) {
       ids.add(data.id);
       const board = makeBoard(data.rows);
       const values = [...board.values()].map(cellFruit);
-      if (!values.some(type => FRUITS.includes(type)) || (data.goal &&
-          (!(FRUITS.includes(data.goal.fruit) || data.goal.fruit === CHICK) || !Number.isInteger(data.goal.count) || data.goal.count < 1 ||
-           values.filter(type => type === data.goal.fruit).length < data.goal.count))) throw new Error('Invalid objective: ' + data.id);
+      if (!values.some(type => FRUITS.includes(type))) throw new Error('Invalid objective: ' + data.id);
+      if (data.goal) {
+        const goals = Array.isArray(data.goal) ? data.goal : [data.goal];
+        if (!goals.length || goals.some(entry => !entry || !(FRUITS.includes(entry.fruit) || entry.fruit === CHICK))) {
+          throw new Error('Invalid objective: ' + data.id);
+        }
+        try { makeGoalTracker(board,goals,cellFruit); } catch { throw new Error('Invalid objective: ' + data.id); }
+      }
       const connected = new Set([...board.keys()].filter(k => parseKey(k)[0] === 0));
       for (const key of connected) for (const n of neighbors(...parseKey(key))) if (board.has(n)) connected.add(n);
       if (connected.size !== board.size) throw new Error('Unsupported cells: ' + data.id);

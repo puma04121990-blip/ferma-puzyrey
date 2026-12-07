@@ -7,6 +7,7 @@ export const CARD_CATALOG = Object.freeze([
   card('berry-basket','Ягодная корзина','fruits/watermelon.png','berry-18',18),
   card('greenhouse-flame','Свет теплицы','boosters/fireball.png','greenhouse-28',28),
   card('pond-rescue','Друзья у пруда','ui/logo-farm.webp','pond-38',38),
+  card('festival-harvest','Праздник урожая','ui/logo-farm.webp','festival-60',60),
 ]);
 
 export function collectionCards(stars = {}) {

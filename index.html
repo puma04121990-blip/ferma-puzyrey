@@ -31,7 +31,10 @@
     <img class="hero-watermelon" src="./assets/fruits/watermelon.png" alt="" />
   </div>
   <button type="button" class="image-action menu-play" id="menu-play">▶ Играть</button>
-  <button type="button" class="image-action alt menu-farm" id="menu-farm">Моя ферма</button>
+  <div class="menu-links">
+    <button type="button" class="image-action alt menu-farm" id="menu-farm">Моя ферма</button>
+    <button type="button" class="image-action alt menu-farm" id="menu-finale" hidden>Праздник</button>
+  </div>
 </section>
 <section id="map-screen" class="game-shell country-map" aria-label="Карта уровней" hidden>
   <div class="map-fit">
@@ -47,6 +50,7 @@
       <svg class="greenhouse-trail" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><path d="M23 120 C42 129 61 125 69 120 S86 104 76 97.5 C63 88 41 103 27 97.5 S16 82 23 75 C34 65 57 82 70 75 S82 59 73 52.5 C63 45 42 56 30 52.5 S14 38 22 30 C31 21 55 35 69 30" /></svg>
       <svg class="pond-trail" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><path class="pond-water" d="M1 85 C17 69 14 42 39 40 C69 25 86 55 95 70 C105 101 75 110 52 106 C32 101 15 115 1 101Z" /><path class="pond-bank" d="M28 120 C44 129 61 125 72 120 S85 104 76 97.5 C60 88 42 105 28 97.5 S14 81 22 75 C34 66 58 82 68 75 S82 59 74 52.5 C61 43 44 58 30 52.5 S14 38 24 30 C35 23 54 37 70 30" /></svg>
       <svg class="mill-trail" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><path d="M22 120 C44 129 61 125 70 120 S86 103 73 97.5 C56 92 41 104 28 97.5 S16 79 23 75 C34 65 57 82 70 75 S88 60 76 52.5 C63 45 42 58 30 52.5 S14 39 23 30 C35 23 54 37 70 30"/></svg>
+      <svg class="festival-trail" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><path d="M18 115.5 Q33 121 48 115.5 T82 115.5 Q93 104 81 87 Q67 80 49 87 T18 87 Q8 74 18 60 Q33 55 50 60 T82 60 Q92 46 80 31.5 Q66 28 49 31.5 T18 31.5"/></svg>
       <ol class="map-trail" id="map-trail" aria-label="Маршрут по саду"></ol>
       <nav id="map-pages" aria-label="Главы" hidden>
         <button id="map-prev" type="button" aria-label="Предыдущая глава">‹</button>
@@ -124,6 +128,20 @@
   </header>
   <p class="farm-guide">Карточки открываются за победы. Переигрывать на три звезды не нужно.</p>
   <ul id="collection-cards" class="collection-cards"></ul>
+</section>
+<section id="finale-screen" class="game-shell country-farm country-finale" aria-labelledby="finale-title" hidden>
+  <div class="finale-panel">
+    <img class="finale-logo" src="./assets/ui/logo-farm.webp" alt="" />
+    <h1 id="finale-title" tabindex="-1">Праздник урожая!</h1>
+    <p id="finale-levels"></p>
+    <p id="finale-stars"></p>
+    <p id="finale-cards"></p>
+    <p>Спасибо, что вырастил эту ферму!</p>
+    <div class="farm-links">
+      <button type="button" id="finale-farm" class="image-action">На ферму</button>
+      <button type="button" id="finale-map" class="image-action alt">К уровням</button>
+    </div>
+  </div>
 </section>
 <section id="game-screen" class="game-shell" aria-label="Игровой экран Фермы Пузырей" hidden>
   <header id="game-top" class="top-hud">

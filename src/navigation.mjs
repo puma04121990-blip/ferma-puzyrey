@@ -13,6 +13,7 @@ const screens = {
   farm: byId('farm-screen'),
   harvest: byId('harvest-screen'),
   collection: byId('collection-screen'),
+  finale: byId('finale-screen'),
 };
 let storage;
 try { storage = window.localStorage; } catch {}
@@ -32,6 +33,23 @@ function goFarm() {
 let recentHarvest = null;
 const cardArt = path => './assets/' + path;
 
+function campaignComplete() {
+  return CAMPAIGN.every(entry => profile.progress.stars[entry.id] > 0);
+}
+function showMenu(focus = byId('menu-play')) {
+  byId('menu-finale').hidden = !campaignComplete();
+  show('menu', focus);
+}
+function goFinale() {
+  if (!campaignComplete()) return;
+  stopRound();
+  const stars = Object.values(profile.progress.stars).reduce((sum, n) => sum + n, 0);
+  const cards = collectionCards(profile.progress.stars);
+  byId('finale-levels').textContent = 'Пройдено ' + CAMPAIGN.length + ' из ' + CAMPAIGN.length + ' уровней';
+  byId('finale-stars').textContent = 'Звёзды: ' + stars + '/' + CAMPAIGN.length * 3;
+  byId('finale-cards').textContent = 'Карточки: ' + cards.filter(card => card.unlocked).length + '/' + cards.length;
+  show('finale', byId('finale-title'));
+}
 function goCollection() {
   const cards = collectionCards(profile.progress.stars);
   byId('collection-count').textContent = cards.filter(entry => entry.unlocked).length + '/' + cards.length;
@@ -64,7 +82,7 @@ function goHarvest() {
   const card = byId('harvest-card');
   card.hidden = !result.card;
   card.textContent = result.card ? 'Новая карточка: «' + result.card + '»' : '';
-  byId('harvest-next').textContent = nextLevel ? 'Дальше' : 'К уровням';
+  byId('harvest-next').textContent = nextLevel ? 'Дальше' : campaignComplete() ? 'Праздник' : 'К уровням';
   show('harvest', byId('harvest-next'));
 }
 let nextLevel = null;
@@ -125,7 +143,7 @@ function goMap(chapterIndex = null, focusPage = null) {
   const nodes = makeNodes(chapter);
   const sheet = trail.parentElement;
   sheet.dataset.chapter = chapter.id;
-  sheet.querySelector('h1').textContent = ['greenhouse','pond','mill'].includes(chapter.id) ? chapter.name : 'Карта уровней';
+  sheet.querySelector('h1').textContent = ['greenhouse','pond','mill','festival'].includes(chapter.id) ? chapter.name : 'Карта уровней';
   byId('map-chapter-label').textContent = `Глава ${shownChapter + 1} · уровней: ${chapter.levels.length}`;
   trail.setAttribute('aria-label', chapter.name);
   pageControls.hidden = CHAPTERS.length <= 1;
@@ -146,7 +164,7 @@ function goMap(chapterIndex = null, focusPage = null) {
       rating ? Array.from({ length: 3 }, (_, i) => img(i < rating ? 'star-filled' : 'star-empty')) : []));
   });
   const score = `★ ${starCount}/${chapter.levels.length * 3}`;
-  byId('map-status').textContent = firstMissing == null ? `Глава пройдена · ${score}`
+  byId('map-status').textContent = firstMissing == null ? (chapter.id === 'festival' ? `Кампания пройдена · ${score}` : `Глава пройдена · ${score}`)
     : !levelUnlocked(profile.progress, firstMissing) ? `Пройди предыдущую главу · ${score}`
     : !profile.progress.tutorial && shownChapter === 0 ? 'Начни с первого задания'
     : `Уровень ${firstMissing + 1} открыт · ${score}`;
@@ -176,7 +194,7 @@ function launch(config) {
         ? '+' + result.reward + ' монет · всего ' + profile.balance
         : 'Рекорд не улучшен · всего ' + profile.balance;
     }
-  }, nextLevel?.label);
+  }, nextLevel?.label ?? (config.id === 'festival-60' ? 'Праздник урожая' : null));
   byId('field').focus({ preventScroll: true });
 }
 
@@ -187,15 +205,19 @@ byId('collection-back').addEventListener('click', goFarm);
 byId('result-coins').addEventListener('click', goHarvest);
 byId('harvest-back').addEventListener('click', () => show('game', byId('result-coins')));
 byId('harvest-farm').addEventListener('click', goFarm);
-byId('harvest-next').addEventListener('click', () => nextLevel ? launch(nextLevel) : goMap());
+byId('harvest-next').addEventListener('click', () => nextLevel ? launch(nextLevel) : campaignComplete() ? goFinale() : goMap());
 byId('menu-farm').addEventListener('click', goFarm);
 byId('modal-farm').addEventListener('click', goFarm);
-byId('farm-back').addEventListener('click', () => show('menu', byId('menu-farm')));
+byId('farm-back').addEventListener('click', () => showMenu(byId('menu-farm')));
 byId('farm-play').addEventListener('click', () => goMap());
 byId('menu-play').addEventListener('click', () => goMap());
-byId('map-back').addEventListener('click', () => show('menu', byId('menu-play')));
+byId('map-back').addEventListener('click', () => showMenu());
 byId('map-tutorial').addEventListener('click', () => launch(TUTORIAL));
 byId('home').addEventListener('click', () => goMap());
 byId('modal-map').addEventListener('click', () => goMap());
-byId('modal-next').addEventListener('click', () => { if (nextLevel) launch(nextLevel); });
+byId('modal-next').addEventListener('click', () => { if (nextLevel) launch(nextLevel); else goFinale(); });
+byId('menu-finale').addEventListener('click', goFinale);
+byId('finale-map').addEventListener('click', () => goMap());
+byId('finale-farm').addEventListener('click', goFarm);
+byId('menu-finale').hidden = !campaignComplete();
 stopRound();

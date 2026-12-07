@@ -1,3 +1,4 @@
+import { makeGoalTracker } from './goal-tracker.mjs';
 import { pressureAfter, offsetCellCenter } from './pressure.mjs';
 import { fireHits } from './fire-cells.mjs';
 import { readGlass, hitGlass } from './glass.mjs';
@@ -251,13 +252,15 @@ export class BubbleGame {
     seed = DEMO_LEVEL.seed, current, next, goal = null, bombs = 0, rainbows = 0, fires = 0, pressure = null } = {}) {
     if (!Number.isInteger(shots) || shots <= 0) throw new RangeError('shots must be positive');
     this.board = makeBoard(rows);
-    if (goal && (!(FRUITS.includes(goal.fruit) || goal.fruit === CHICK) || !Number.isInteger(goal.count) || goal.count < 1 ||
-        [...this.board.values()].filter((fruit) => cellFruit(fruit) === goal.fruit).length < goal.count)) {
+    const goals = Array.isArray(goal) ? goal : goal ? [goal] : [];
+    if ((Array.isArray(goal) && !goals.length) || goals.some(entry =>
+      !entry || !(FRUITS.includes(entry.fruit) || entry.fruit === CHICK))) {
       throw new RangeError('Impossible harvest goal');
     }
+    try { this.goalTracker = goals.length ? makeGoalTracker(this.board, goals, cellFruit) : null; }
+    catch { throw new RangeError('Impossible harvest goal'); }
     if (!Number.isInteger(bombs) || bombs < 0) throw new RangeError('Invalid bomb count');
-    this.goal = goal ? {...goal} : null;
-    this.harvestCells = new Set(goal ? [...this.board.keys()].filter((cell) => cellFruit(this.board.get(cell)) === goal.fruit) : []);
+    this.goal = goals.length === 1 ? {...goals[0]} : null;
     this.harvested = 0;
     this.bombs = bombs;
     if (!Number.isInteger(rainbows) || rainbows < 0) throw new RangeError('Invalid rainbow count');
@@ -334,13 +337,12 @@ export class BubbleGame {
       this.phase = 'lost';
     } else {
       const resolved = this.flight.powerFire ? resolveFire(this.board, this.flight.targets) : this.flight.bomb ? resolveBomb(this.board, cell) : resolvePlacement(this.board, cell, this.flight.rainbowFruit ?? this.flight.fruit);
-      for (const key of [...resolved.popped, ...resolved.dropped]) {
-        if (this.harvestCells.delete(key)) this.harvested += 1;
-      }
+      this.goalTracker?.remove([...resolved.popped, ...resolved.dropped]);
+      this.harvested = this.goalTracker?.summary().reduce((sum, item) => sum + item.have, 0) ?? 0;
       this.score += [...resolved.popped, ...resolved.dropped].filter(k => ![CRATE, CHICK].includes(this.board.get(k))).length;
       this.board = resolved.board;
       this.lastResolution = { ...resolved, cell, blocked: false };
-      const won = this.goal ? this.harvested >= this.goal.count : this.board.size === 0;
+      const won = this.goalTracker ? this.goalTracker.complete : this.board.size === 0;
       if (this.pressure) this.pressureState = pressureAfter({
         ...this.pressure, shots: this.initialShots-this.shots, won
       });

@@ -244,3 +244,17 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 .mill-trail path { fill:none; stroke:#f2d89a; stroke-width:6; stroke-linecap:round; }
 .pressure-status { position:absolute; bottom:30%; left:6px; z-index:4; pointer-events:none; background:#332820e8; color:#ffe4a3; border-radius:8px; padding:4px 6px; font-size:clamp(10px,3.2cqw,14px); font-weight:850; }
 .pressure-status[data-warning=true] { color:#fff9db; background:#963819; }
+.menu-links { display:flex; gap:5px; align-items:center; justify-content:center; width:100%; }
+.menu-links:has(#menu-finale:not([hidden])) .menu-farm { width:min(45%,195px); }
+.festival-trail {display:none; position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
+.map-sheet[data-chapter=festival] {background:radial-gradient(ellipse at 38% 30%,#bb7f53,#83543d 70%,#574345);}
+.map-sheet[data-chapter=festival] .festival-trail {display:block;}
+.festival-trail path {fill:none;stroke:#f2c783;stroke-width:6;stroke-linecap:round;}
+.map-sheet[data-chapter=festival] .map-medal { width:clamp(44px,17cqw,76px); }
+.map-sheet[data-chapter=festival] .map-header h1 { font-size:clamp(15px,5.7cqw,27px); }
+.objective-panel[data-multi=true] .objective { white-space:normal; line-height:1.04; font-size:clamp(10px,2.9cqw,14px); }
+.country-finale { justify-content:center; text-align:center; }
+.finale-panel { background:#fff0ce; color:#663512; border:3px solid #d59a53; border-radius:18px; padding:10px; }
+.finale-panel h1 { margin:3px auto; font-size:clamp(23px,8cqw,36px); }
+.finale-panel p { margin:4px auto; font-weight:750; }
+.finale-logo { width:min(62%,210px); max-height:26dvh; object-fit:contain; }
