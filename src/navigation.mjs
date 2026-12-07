@@ -1,3 +1,4 @@
+import { revealBackdrop } from './backgrounds.mjs';
 import { farmSound } from './sound-browser.mjs';
 import { startRound, stopRound } from './main.mjs';
 import { TUTORIAL, CHAPTERS, CAMPAIGN, levelUnlocked } from './levels.mjs';
@@ -7,6 +8,7 @@ import { collectionCards } from './collection.mjs';
 import { mountFarm } from './farm-screen.mjs';
 
 const byId = (id) => document.getElementById(id);
+void revealBackdrop('orchard');
 const screens = {
   menu: byId('menu-screen'),
   map: byId('map-screen'),
@@ -227,6 +229,7 @@ function show(screen, focus) {
 
 function goMap(chapterIndex = null, focusPage = null) {
   stopRound();
+  void revealBackdrop('map');
   const active = CAMPAIGN.findIndex(({ id }) => !profile.progress.stars[id]);
   const activeChapter = active < 0 ? CHAPTERS.length - 1 : CHAPTERS.findIndex(c => c.levels.includes(CAMPAIGN[active]));
   shownChapter = chapterIndex ?? activeChapter;

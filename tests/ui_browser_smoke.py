@@ -1153,6 +1153,49 @@ async def test_profile_transfer(browser):
         await context.close()
 
 
+async def test_backdrops_decode_before_paint(browser):
+    context = await browser.new_context(viewport={"width":360,"height":640},is_mobile=True,has_touch=True)
+    page = await context.new_page()
+    gate = asyncio.Event()
+    requested = set()
+
+    async def delay(route):
+        requested.add(route.request.url.split("/")[-1])
+        await gate.wait()
+        await route.continue_()
+
+    try:
+        await page.route("**/gameplay-orchard.*", delay)
+        await page.route("**/chapter-orchard.webp", delay)
+        await page.goto(URL,wait_until="domcontentloaded")
+        shell = page.locator("#menu-screen")
+        assert "url(" not in await shell.evaluate("el => getComputedStyle(el).backgroundImage")
+        await page.locator("#menu-play").tap()
+        surface = page.locator(".map-sheet")
+        assert "url(" not in await surface.evaluate("el => getComputedStyle(el).backgroundImage")
+        await page.locator("#map-level").tap()
+        assert await page.locator("#field").is_visible()
+        assert not await page.locator("html").get_attribute("data-orchard-art")
+        assert not await page.locator("html").get_attribute("data-map-art")
+        gate.set()
+        await page.wait_for_function(
+            "document.documentElement.dataset.orchardArt === 'ready' && "
+            "document.documentElement.dataset.mapArt === 'ready'"
+        )
+        assert any(p.startswith("gameplay-orchard.") for p in requested)
+        assert "chapter-orchard.webp" in requested
+        assert "gameplay-orchard." in await page.locator("#game-screen").evaluate(
+            "el => getComputedStyle(el).backgroundImage"
+        )
+        assert "chapter-orchard.webp" in await surface.evaluate(
+            "el => getComputedStyle(el).backgroundImage"
+        )
+        print("PASS menu, map and tutorial before art; both backgrounds appear after decode")
+    finally:
+        gate.set()
+        await context.close()
+
+
 async def main():
     ARTIFACTS.mkdir(exist_ok=True)
     server = ThreadingHTTPServer(
@@ -1185,6 +1228,7 @@ async def main():
             await test_sound(browser)
             await test_mobile_lifecycle(browser)
             await test_cosmetics(browser)
+            await test_backdrops_decode_before_paint(browser)
             await test_progress_save_warning(browser)
             await test_profile_transfer(browser)
             await test_vk_launch(browser)
