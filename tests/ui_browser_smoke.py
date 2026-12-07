@@ -1039,6 +1039,58 @@ async def test_vk_launch(browser):
     print("PASS VK startup: mobile web iframe and Android bridge; standalone does not load SDK")
 
 
+async def test_progress_save_warning(browser):
+    context = await browser.new_context(viewport={"width": 360, "height": 640}, is_mobile=True, has_touch=True)
+    page = await context.new_page()
+    await page.add_init_script("""
+      window.failProfileWrites = true;
+      const write = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (window.failProfileWrites && key === 'babyl-farms:profile:v2') {
+          throw new DOMException('Simulated full storage', 'QuotaExceededError');
+        }
+        return write.call(this, key, value);
+      };
+    """)
+    await page.goto(URL)
+    await page.locator("#menu-play").tap()
+    await page.locator("#map-level").tap()
+    warning = page.locator("#result-save-warning")
+    assert not await warning.is_visible()
+
+    async def shoot(x):
+        field = await page.locator("#field").bounding_box()
+        assert field
+        await page.touchscreen.tap(field["x"] + field["width"] * x / 8, field["y"] + 1)
+
+    await shoot(4)
+    await warning.wait_for(state="visible")
+    assert "Не удалось сохранить прогресс" in await warning.inner_text()
+    assert await page.evaluate("localStorage.getItem('babyl-farms:profile:v2')") is None
+    await page.evaluate("window.failProfileWrites = false")
+    await page.locator("#modal-next").tap()
+    assert not await warning.is_visible()
+    for i, (x, swap) in enumerate(((.5, False), (3.5, True), (1.5, False), (5.5, False))):
+        if swap:
+            await page.locator("#swap").tap()
+        await shoot(x)
+        await page.wait_for_function(
+            "(remaining) => Number(document.querySelector('#shots').textContent) === remaining",
+            arg=11 - i,
+        )
+        if i < 3:
+            await page.wait_for_function("!document.querySelector('#swap').disabled")
+    await page.locator("#modal-next").wait_for(state="visible")
+    assert not await warning.is_visible()
+    saved = await page.evaluate("JSON.parse(localStorage.getItem('babyl-farms:profile:v2')).progress")
+    assert saved["tutorial"] and saved["stars"]["orchard-1"] == 3
+    await page.reload()
+    await page.locator("#menu-play").tap()
+    assert (await page.locator("#map-status").inner_text()).startswith("Уровень 2 открыт")
+    await context.close()
+    print("PASS progress warning on blocked write; play continues and next successful win saves both", flush=True)
+
+
 async def main():
     ARTIFACTS.mkdir(exist_ok=True)
     server = ThreadingHTTPServer(
@@ -1071,6 +1123,7 @@ async def main():
             await test_sound(browser)
             await test_mobile_lifecycle(browser)
             await test_cosmetics(browser)
+            await test_progress_save_warning(browser)
             await test_vk_launch(browser)
             await browser.close()
     finally:

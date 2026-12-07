@@ -231,7 +231,7 @@
     </div>
     <p id="precision-hint" aria-live="polite"></p>
   </footer>
-  <div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-description">
+  <div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-description result-save-warning">
     <div class="modal-inner">
       <h2 id="modal-title">Пауза</h2>
       <div id="result-stars" class="stars result-stars" hidden></div>
@@ -240,6 +240,7 @@
         <strong id="result-goal-text"></strong>
       </div>
       <p id="modal-description">Игра приостановлена.</p>
+      <p id="result-save-warning" class="farm-warning" role="status" hidden>Не удалось сохранить прогресс. Не закрывай игру: результат пока есть только здесь.</p>
       <button type="button" id="result-coins" class="result-coins" aria-label="Подробнее об урожае" hidden><img src="./assets/ui/icons/icon-coin.png" alt="" /><span id="result-coins-label"></span><span class="harvest-link-mark" aria-hidden="true">Урожай ›</span></button>
       <div id="result-harvest" class="result-harvest" aria-hidden="true" hidden>
         <i></i><i></i><i></i><i></i>

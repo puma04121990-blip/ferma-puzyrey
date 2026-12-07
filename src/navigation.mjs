@@ -230,6 +230,8 @@ function launch(config) {
   recentHarvest = null;
   byId('result-coins').hidden = true;
   byId('modal-farm').hidden = true;
+  const saveWarning = byId('result-save-warning');
+  saveWarning.hidden = true;
   startRound(config, ({ level, won, rating, score, fruit, summary }) => {
     byId('result-coins').hidden = !won || level === TUTORIAL.id;
     byId('modal-farm').hidden = !won || level === TUTORIAL.id;
@@ -237,6 +239,7 @@ function launch(config) {
     const previousBest = profile.progress.stars[level];
     const result = grantWin(profile, level, rating);
     storeProfile(result.profile);
+    saveWarning.hidden = durable;
     if (level !== TUTORIAL.id) {
       const newCard = !previousBest && collectionCards(profile.progress.stars).find(c => c.levelId === level && c.unlocked);
       recentHarvest = { label:config.label, summary, score, fruit, reward:result.reward, card:newCard?.title };
