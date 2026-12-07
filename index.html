@@ -31,6 +31,7 @@
     <img class="hero-watermelon" src="./assets/fruits/watermelon.png" alt="" />
   </div>
   <button type="button" class="image-action menu-play" id="menu-play">▶ Играть</button>
+  <button type="button" class="image-action alt menu-farm" id="menu-farm">Моя ферма</button>
 </section>
 <section id="map-screen" class="game-shell country-map" aria-label="Карта уровней" hidden>
   <div class="map-fit">
@@ -56,6 +57,40 @@
     </footer>
   </div>
 </section>
+<section id="farm-screen" class="game-shell country-farm" aria-labelledby="farm-title" hidden>
+  <header class="farm-header">
+    <button id="farm-back" type="button" class="farm-back" aria-label="В главное меню">‹</button>
+    <h1 id="farm-title">Моя ферма</h1>
+    <span class="farm-wallet"><img src="./assets/ui/icons/icon-coin.png" alt="Монеты" /><b id="farm-coins">0</b></span>
+  </header>
+  <div id="farm-scene" class="farm-scene" role="img" aria-label="Участок фермы">
+    <svg viewBox="0 0 360 142" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <path d="M-25 122Q40 77 113 110T242 90T391 96V155H-25Z" fill="#699b3f" />
+      <path d="M-12 146Q112 102 175 120T350 108L374 145Z" fill="#e8b775" />
+      <g class="farm-object farm-object-crates">
+        <ellipse cx="70" cy="107" rx="43" ry="13" fill="#3d632b" opacity=".58"/>
+        <path d="M34 73L79 65 104 76 101 100 61 110 35 99Z" fill="var(--crate-color, #ad672f)" stroke="#623a1e" stroke-width="4" />
+        <path d="M35 74L62 84 104 76M62 84V108M35 87L62 97 101 87" fill="none" stroke="#f6bf66" stroke-width="3.5"/>
+      </g>
+      <g class="farm-object farm-object-garden">
+        <ellipse cx="173" cy="104" rx="51" ry="22" fill="#81512c" stroke="#f0c983" stroke-width="3"/>
+        <path d="M142 113Q139 89 146 86M172 111Q170 88 178 79M199 108Q194 85 202 83" fill="none" stroke="#cee890" stroke-width="4"/>
+        <path d="M144 89Q124 80 136 101Q151 104 144 89M176 88Q158 76 162 95Q176 103 176 88M198 91Q213 75 213 93Q206 102 198 91" fill="#84c54c"/>
+        <circle cx="145" cy="84" r="7" fill="var(--crop-color,#d66dad)"/><circle cx="179" cy="78" r="8" fill="var(--crop-color,#d66dad)"/><circle cx="202" cy="82" r="7" fill="var(--crop-color,#d66dad)"/>
+      </g>
+      <g class="farm-object farm-object-ornament">
+        <path d="M273 110V50Q273 36 289 41M309 111V55" fill="none" stroke="#744828" stroke-width="5"/>
+        <g class="farm-lantern"><path d="M286 47L299 48 303 73 283 73Z" fill="#ffdf78" stroke="#a4632b" stroke-width="3"/><path d="M286 73H301" stroke="#6b4025" stroke-width="4"/></g>
+        <g class="farm-flags"><path d="M272 55Q293 70 308 56" fill="none" stroke="#f4dda9" stroke-width="3"/><path d="M277 58L289 63 282 76Z" fill="#f3a544"/><path d="M290 64L304 59 301 75Z" fill="#d879ad"/></g>
+      </g>
+    </svg>
+  </div>
+  <p id="farm-guide" class="farm-guide">Побеждай и улучшай сад. Пройти уровни можно и без покупок.</p>
+  <p id="farm-warning" class="farm-warning" role="status" hidden>Сохранение недоступно. Изменения останутся только до закрытия страницы.</p>
+  <div id="farm-items" class="farm-items" aria-label="Улучшения"></div>
+  <p id="farm-notice" class="farm-notice" role="status" aria-live="polite"></p>
+  <button type="button" id="farm-play" class="image-action">К уровням</button>
+</section>
 <section id="game-screen" class="game-shell" aria-label="Игровой экран Фермы Пузырей" hidden>
   <header id="game-top" class="top-hud">
     <div class="hud-primary">
@@ -68,8 +103,8 @@
       <div class="level-status">
         <img class="brand-logo" src="./assets/ui/logo-farm.webp" alt="Ферма Пузырей" />
       </div>
-      <div class="hud-counter coins" title="Монеты: правила пока не утверждены">
-        <img src="./assets/ui/icons/icon-coin.png" alt="Монеты" /> <b>—</b>
+      <div class="hud-counter coins" title="Игровые монеты">
+        <img src="./assets/ui/icons/icon-coin.png" alt="Монеты" /> <b id="game-coins">0</b>
       </div>
       <button id="pause" class="icon-button" type="button" title="Пауза" aria-label="Пауза">
         <img src="./assets/ui/icons/icon-pause.png" alt="" />
@@ -125,6 +160,7 @@
         <strong id="result-goal-text"></strong>
       </div>
       <p id="modal-description">Игра приостановлена.</p>
+      <p id="result-coins" class="result-coins" hidden><img src="./assets/ui/icons/icon-coin.png" alt="" /><span id="result-coins-label"></span></p>
       <div id="result-harvest" class="result-harvest" aria-hidden="true" hidden>
         <i></i><i></i><i></i><i></i>
         <img src="./assets/fruits/grape.png" alt="" />
@@ -137,6 +173,7 @@
         <button type="button" id="resume" class="image-action">Продолжить</button>
         <button type="button" id="modal-next" class="image-action" hidden>Первый уровень</button>
         <button type="button" id="restart" class="image-action alt">Повторить</button>
+        <button type="button" id="modal-farm" class="image-action alt" hidden>На ферму</button>
         <button type="button" id="modal-map" class="image-action alt">К карте</button>
       </div>
     </div>

@@ -271,6 +271,10 @@ function updateUI() {
     : precision ? 'Прицел ×1: показывает клетку попадания' : 'Точный прицел использован';
   const paused = game.phase === 'paused';
   const won = game.phase === 'won';
+  if (!won) {
+    document.getElementById('result-coins').hidden = true;
+    document.getElementById('modal-farm').hidden = true;
+  }
   const ended = won || game.phase === 'lost';
   modal.dataset.phase = game.phase;
   modal.classList.toggle('hidden', !(paused || ended));

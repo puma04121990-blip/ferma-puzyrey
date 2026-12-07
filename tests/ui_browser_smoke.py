@@ -187,6 +187,64 @@ async def test_second_chapter(browser):
     print("PASS second chapter: locked entry, touch completion 9–18, rainbow, rescue and preserved stars")
 
 
+async def test_farm_economy(browser):
+    context = await browser.new_context(viewport={"width": 320, "height": 480}, is_mobile=True, has_touch=True)
+    page = await context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    await play_first_level(page)
+
+    first = [(.5, .05, False), (3.5, .05, True), (1.5, .05, False), (5.5, .05, False)]
+    second = [(.25, 3, True), (.25, 3, False), (6.25, 5, True)]
+
+    async def play(route):
+        for index, (x, y, swap) in enumerate(route):
+            if swap:
+                await page.locator("#swap").tap()
+            shots = int(await page.locator("#shots").inner_text())
+            f = await page.locator("#field").bounding_box()
+            assert f
+            await page.touchscreen.tap(f["x"] + f["width"] * x / 8,
+                f["y"] + max(1, f["height"] * y / 9.8))
+            await page.wait_for_function(
+                "(n) => Number(document.querySelector('#shots').textContent) === n", arg=shots-1)
+            if index < len(route)-1:
+                await page.wait_for_function("!document.querySelector('#swap').disabled")
+        await page.wait_for_function("document.querySelector('#modal').dataset.phase === 'won'")
+
+    await play(first)
+    assert await page.locator("#result-coins-label").inner_text() == "+35 монет · всего 35"
+    await page.locator("#modal-farm").tap()
+    assert await page.locator("#farm-coins").inner_text() == "35"
+    assert await page.locator("#farm-upgrade-crates").is_disabled()
+    await page.locator("#farm-play").tap()
+    await page.locator("#map-level").tap()
+    await play(first)
+    assert "Рекорд не улучшен · всего 35" == await page.locator("#result-coins-label").inner_text()
+    await page.locator("#modal-next").tap()
+    await play(second)
+    assert await page.locator("#result-coins-label").inner_text() == "+35 монет · всего 70"
+    await page.locator("#modal-farm").tap()
+    await page.get_by_label("Вид: Ящики").select_option("green")
+    await page.locator("#farm-upgrade-crates").tap()
+    assert await page.locator("#farm-coins").inner_text() == "30"
+    assert await page.locator("#farm-scene").get_attribute("data-crates") == "green"
+    assert await page.locator("#farm-upgrade-crates").is_disabled()
+    await page.screenshot(path=str(ARTIFACTS / "farm-first-purchase.png"))
+    await page.reload()
+    await page.locator("#menu-farm").tap()
+    assert await page.locator("#farm-coins").inner_text() == "30"
+    assert await page.locator("#farm-scene").get_attribute("data-crates") == "green"
+    await page.get_by_label("Вид: Ящики").select_option("honey")
+    await page.locator("#farm-upgrade-crates").tap()
+    assert await page.locator("#farm-coins").inner_text() == "30"
+    await page.locator("#farm-play").tap()
+    assert await page.locator("#map-level-3").is_enabled()
+    assert not errors, errors
+    await context.close()
+    print("PASS farm: earn, repeat, purchase, reload, free choice and continue levels")
+
+
 async def inspect_map(browser, width, height):
     context = await browser.new_context(viewport={"width": width, "height": height},
         is_mobile=width <= 430, has_touch=width <= 430, reduced_motion="reduce")
@@ -587,6 +645,7 @@ async def main():
                 await inspect_map(browser, width, height)
             await test_campaign(browser)
             await test_second_chapter(browser)
+            await test_farm_economy(browser)
             await test_vk_launch(browser)
             await browser.close()
     finally:
