@@ -1,3 +1,4 @@
+import { fireHits } from './fire-cells.mjs';
 import { readGlass, hitGlass } from './glass.mjs';
 /** Deterministic, DOM-independent Bubble Shooter geometry and rules. Units: fruit diameter = 1. */
 export const FRUITS = Object.freeze(['apple', 'pear', 'grape', 'orange', 'watermelon']);
@@ -124,6 +125,22 @@ function resolveBomb(board, cell) {
   return settleBoard(next, popped, damaged);
 }
 
+export function traceFire(board, target) {
+  const trace = traceShot(new Map(), target);
+  const cells = [...board].map(([key, value]) => ({
+    key, ...cellCenter(...parseKey(key)), protected: value === CHICK
+  }));
+  return { ...trace, targets: fireHits(trace.segments, cells), powerFire: true };
+}
+
+function resolveFire(board, targets) {
+  const next = new Map(board);
+  const popped = targets.filter(key => !glassAt(board.get(key)));
+  const damaged = hitGlass(next, targets, FRUITS);
+  for (const key of popped) next.delete(key);
+  return settleBoard(next, popped, damaged);
+}
+
 function directionFor(target, origin) {
   if (!Number.isFinite(target?.x) || !Number.isFinite(target?.y)) throw new TypeError('Invalid aim target');
   // angle is measured from the upward vertical axis.
@@ -229,7 +246,7 @@ export const DEMO_LEVEL = Object.freeze({
 });
 export class BubbleGame {
   constructor({ rows = DEMO_LEVEL.rows, shots = DEMO_LEVEL.shots,
-    seed = DEMO_LEVEL.seed, current, next, goal = null, bombs = 0, rainbows = 0 } = {}) {
+    seed = DEMO_LEVEL.seed, current, next, goal = null, bombs = 0, rainbows = 0, fires = 0 } = {}) {
     if (!Number.isInteger(shots) || shots <= 0) throw new RangeError('shots must be positive');
     this.board = makeBoard(rows);
     if (goal && (!(FRUITS.includes(goal.fruit) || goal.fruit === CHICK) || !Number.isInteger(goal.count) || goal.count < 1 ||
@@ -243,6 +260,8 @@ export class BubbleGame {
     this.bombs = bombs;
     if (!Number.isInteger(rainbows) || rainbows < 0) throw new RangeError('Invalid rainbow count');
     this.rainbows = rainbows;
+    if (!Number.isInteger(fires) || fires < 0) throw new RangeError('Invalid fire count');
+    this.fires = fires;
     this.random = seededRandom(seed);
     this.shots = shots;
     this.phase = this.board.size === 0 ? 'won' : 'ready';
@@ -259,9 +278,9 @@ export class BubbleGame {
     const types = available.length ? available : FRUITS;
     return types[Math.floor(this.random() * types.length)];
   }
-  aim(target) {
+  aim(target, powerFire = false) {
     if (this.phase !== 'ready' && this.phase !== 'aiming') return null;
-    this.aimPath = traceShot(this.board, target);
+    this.aimPath = powerFire ? traceFire(this.board, target) : traceShot(this.board, target);
     this.phase = 'aiming';
     return this.aimPath;
   }
@@ -274,17 +293,20 @@ export class BubbleGame {
     [this.current, this.next] = [this.next, this.current];
     return true;
   }
-  fire(target, bomb = false, rainbow = false) {
+  fire(target, bomb = false, rainbow = false, powerFire = false) {
     if (this.phase !== 'ready' && this.phase !== 'aiming') return false;
-    const path = target ? traceShot(this.board, target) : this.aimPath;
-    if (!path || (bomb && (!this.bombs || rainbow)) || (rainbow && !this.rainbows)) return false;
+    if (Number(bomb) + Number(rainbow) + Number(powerFire) > 1 ||
+        (bomb && !this.bombs) || (rainbow && !this.rainbows) || (powerFire && !this.fires)) return false;
+    const path = target ? (powerFire ? traceFire(this.board, target) : traceShot(this.board, target)) : this.aimPath;
+    if (!path || Boolean(path.powerFire) !== powerFire || (powerFire && !path.targets.length)) return false;
     const rainbowFruit = rainbow ? rainbowChoice(this.board, snapCell(this.board, path.contact))?.fruit : null;
     if (rainbow && !rainbowFruit) return false;
-    this.flight = { ...path, travel: 0, fruit: bomb ? 'bomb' : rainbow ? 'rainbow' : this.current,
+    this.flight = { ...path, travel: 0, fruit: bomb ? 'bomb' : rainbow ? 'rainbow' : powerFire ? 'fireball' : this.current,
       bomb, rainbowFruit, position: { ...ORIGIN } };
     this.shots -= 1;
     if (bomb) this.bombs -= 1;
     else if (rainbow) this.rainbows -= 1;
+    else if (powerFire) this.fires -= 1;
     else {
       this.current = this.next;
       this.next = this.chooseFruit();
@@ -300,12 +322,12 @@ export class BubbleGame {
     this.flight.position = pathPoint(this.flight, this.flight.travel);
     if (this.flight.travel < this.flight.totalLength) return true;
     this.phase = 'resolving';
-    const cell = this.flight.bomb ? bombCenter(this.board, this.flight.contact) : snapCell(this.board, this.flight.contact);
+    const cell = this.flight.powerFire ? this.flight.targets[0] : this.flight.bomb ? bombCenter(this.board, this.flight.contact) : snapCell(this.board, this.flight.contact);
     if (!cell) {
       this.lastResolution = { blocked: true, popped: [], dropped: [], removed: 0 };
       this.phase = 'lost';
     } else {
-      const resolved = this.flight.bomb ? resolveBomb(this.board, cell) : resolvePlacement(this.board, cell, this.flight.rainbowFruit ?? this.flight.fruit);
+      const resolved = this.flight.powerFire ? resolveFire(this.board, this.flight.targets) : this.flight.bomb ? resolveBomb(this.board, cell) : resolvePlacement(this.board, cell, this.flight.rainbowFruit ?? this.flight.fruit);
       for (const key of [...resolved.popped, ...resolved.dropped]) {
         if (this.harvestCells.delete(key)) this.harvested += 1;
       }

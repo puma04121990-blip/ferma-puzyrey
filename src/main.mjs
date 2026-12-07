@@ -15,6 +15,8 @@ const scoreLabel = document.getElementById('score');
 const nextFruit = document.getElementById('next-fruit');
 const rainbowButton = document.getElementById('rainbow');
 const rainbowCount = document.getElementById('rainbow-count');
+const fireButton = document.getElementById('fireball');
+const fireCount = document.getElementById('fire-count');
 const bombButton = document.getElementById('bomb');
 const bombCount = document.getElementById('bomb-count');
 const objective = document.querySelector('.objective');
@@ -28,7 +30,7 @@ const paths = {
   apple:'assets/fruits/apple.png', pear:'assets/fruits/pear.png', grape:'assets/fruits/grape.png',
   orange:'assets/fruits/orange.png', watermelon:'assets/fruits/watermelon.png',
   cannonBase:'assets/cannon/cannon-base.png', cannonBarrel:'assets/cannon/cannon-barrel.png',
-  bomb:'assets/boosters/bomb.png', rainbow:'assets/boosters/rainbow.png', aimDot:'assets/effects/aim-dot.png', aimContact:'assets/effects/aim-contact.png'
+  bomb:'assets/boosters/bomb.png', fireball:'assets/boosters/fireball.png', rainbow:'assets/boosters/rainbow.png', aimDot:'assets/effects/aim-dot.png', aimContact:'assets/effects/aim-contact.png'
 };
 const sprites = {};
 for (const [name, path] of Object.entries(paths)) {
@@ -48,6 +50,7 @@ let precision = 0;
 let precisionArmed = false;
 let bombArmed = false;
 let rainbowArmed = false;
+let fireArmed = false;
 const harvestNames = { apple: 'Яблоки', pear: 'Груши', grape: 'Виноград', orange: 'Апельсины', watermelon: 'Арбузы', chick: 'Цыплята' };
 const reduceEffects = window.matchMedia('(prefers-reduced-motion: reduce)');
 const fruitColors = { 'glass-shard': '#cbfaff', apple: '#ff592c', pear: '#d3ef43', grape: '#ec90ff', orange: '#ffbf32', watermelon: '#81d845' };
@@ -60,6 +63,7 @@ export function startRound(config, onResult, followingLabel) {
   precisionArmed = false;
   bombArmed = false;
   rainbowArmed = false;
+  fireArmed = false;
   nextLabel = followingLabel;
   effects = [];
   resultHandler = onResult;
@@ -196,6 +200,16 @@ function render() {
       paintSprite('aimDot', p.x, p.y, .23);
     }
     paintSprite('aimContact', aim.contact.x, aim.contact.y, .48);
+    if (fireArmed) {
+      ctx.save();
+      ctx.strokeStyle = '#ff9925';
+      ctx.lineWidth = .075;
+      for (const cell of aim.targets ?? []) {
+        const pos = cellCenter(...parseKey(cell));
+        ctx.beginPath(); ctx.arc(pos.x,pos.y,.48,0,Math.PI*2); ctx.stroke();
+      }
+      ctx.restore();
+    }
     if (rainbowArmed) {
       const match = rainbowChoice(game.board, snapCell(game.board, aim.contact));
       if (match) {
@@ -258,12 +272,12 @@ function render() {
     paintSprite(game.flight.fruit, x, y, size);
   } else {
     const { x, y } = loadedFruitCenter(a);
-    paintSprite(bombArmed ? 'bomb' : rainbowArmed ? 'rainbow' : game.current, x, y, LOADED_SIZE);
+    paintSprite(bombArmed ? 'bomb' : rainbowArmed ? 'rainbow' : fireArmed ? 'fireball' : game.current, x, y, LOADED_SIZE);
   }
   ctx.restore();
 }
 function updateUI() {
-  const signature = [game.phase,game.shots,game.score,game.current,game.next,game.board.size,precision,precisionArmed,game.harvested,game.bombs,bombArmed,game.rainbows,rainbowArmed].join('|');
+  const signature = [game.phase,game.shots,game.score,game.current,game.next,game.board.size,precision,precisionArmed,game.harvested,game.bombs,bombArmed,game.rainbows,rainbowArmed,game.fires,fireArmed].join('|');
   if (signature === uiSnapshot) return;
   uiSnapshot = signature;
   const tutorial = currentLevel?.id === 'tutorial';
@@ -276,7 +290,7 @@ function updateUI() {
   objectivePanel.dataset.harvest = String(!!harvest);
   nextFruit.src = `./assets/fruits/${game.next}.png`;
   const readyToShoot = ['ready','aiming'].includes(game.phase);
-  swapButton.disabled = !readyToShoot || bombArmed || rainbowArmed;
+  swapButton.disabled = !readyToShoot || bombArmed || rainbowArmed || fireArmed;
   precisionButton.disabled = !precision || !readyToShoot;
   precisionButton.setAttribute('aria-pressed', String(precisionArmed));
   precisionCount.textContent = String(precision);
@@ -286,7 +300,12 @@ function updateUI() {
   rainbowButton.disabled = !game.rainbows || !readyToShoot;
   rainbowButton.setAttribute('aria-pressed', String(rainbowArmed));
   rainbowCount.textContent = currentLevel?.rainbows ? String(game.rainbows) : '🔒';
-  precisionHint.textContent = rainbowArmed ? 'Радуга заряжена: показывает выбранный цвет'
+  fireButton.disabled = !game.fires || !readyToShoot;
+  fireButton.setAttribute('aria-pressed', String(fireArmed));
+  fireCount.textContent = currentLevel?.fires ? String(game.fires) : '🔒';
+  precisionHint.textContent = fireArmed ? 'Огонь заряжен: выделяет первые три цели на пути'
+    : game.fires && !precisionArmed && !bombArmed && !rainbowArmed ? 'Огонь ×1: пробивает до трёх клеток'
+    : rainbowArmed ? 'Радуга заряжена: показывает выбранный цвет'
     : game.rainbows && !precisionArmed && !bombArmed ? 'Радуга ×1: подбирает цвет соседней группы'
     : bombArmed ? 'Бомба заряжена: уберёт выделенные плоды'
     : game.bombs && !precisionArmed ? 'Бомба ×1: убирает цель и соседей' : tutorial ? 'Точный прицел откроется после обучения'
@@ -353,9 +372,10 @@ function toGamePoint(event) {
     y:(event.clientY - r.top) * FIELD_HEIGHT / r.height};
 }
 function fire(target) {
-  if (!game.fire(target, bombArmed, rainbowArmed)) { game.cancelAim(); return; }
+  if (!game.fire(target, bombArmed, rainbowArmed, fireArmed)) { game.cancelAim(); return; }
   bombArmed = false;
   rainbowArmed = false;
+  fireArmed = false;
   if (precisionArmed) {
     precision -= 1;
     precisionArmed = false;
@@ -364,32 +384,42 @@ function fire(target) {
 precisionButton.addEventListener('click', () => {
   if (!active || !precision || !['ready', 'aiming'].includes(game.phase)) return;
   precisionArmed = !precisionArmed;
-  if (precisionArmed) { bombArmed = false; rainbowArmed = false; }
+  if (precisionArmed) { bombArmed = false; rainbowArmed = false; fireArmed = false; }
+  game.cancelAim();
   updateUI();
 });
 bombButton.addEventListener('click', () => {
   if (!active || !game.bombs || !['ready','aiming'].includes(game.phase)) return;
   bombArmed = !bombArmed;
-  if (bombArmed) { precisionArmed = false; rainbowArmed = false; }
+  if (bombArmed) { precisionArmed = false; rainbowArmed = false; fireArmed = false; }
+  game.cancelAim();
   updateUI();
 });
 rainbowButton.addEventListener('click', () => {
   if (!active || !game.rainbows || !['ready','aiming'].includes(game.phase)) return;
   rainbowArmed = !rainbowArmed;
-  if (rainbowArmed) { precisionArmed = false; bombArmed = false; }
+  if (rainbowArmed) { precisionArmed = false; bombArmed = false; fireArmed = false; }
+  game.cancelAim();
+  updateUI();
+});
+fireButton.addEventListener('click', () => {
+  if (!active || !game.fires || !['ready','aiming'].includes(game.phase)) return;
+  fireArmed = !fireArmed;
+  if (fireArmed) { precisionArmed = false; bombArmed = false; rainbowArmed = false; }
+  game.cancelAim();
   updateUI();
 });
 canvas.addEventListener('pointerdown', e => {
   if (!active || pointerId !== null || !['ready','aiming'].includes(game.phase)) return;
   pointerId = e.pointerId;
   canvas.setPointerCapture(e.pointerId);
-  game.aim(toGamePoint(e));
+  game.aim(toGamePoint(e), fireArmed);
   e.preventDefault();
 });
 canvas.addEventListener('pointermove', e => {
   if (!active) return;
   if (pointerId === e.pointerId || (pointerId === null && e.pointerType === 'mouse')) {
-    if (['ready','aiming'].includes(game.phase)) game.aim(toGamePoint(e));
+    if (['ready','aiming'].includes(game.phase)) game.aim(toGamePoint(e), fireArmed);
   }
 });
 canvas.addEventListener('pointerup', e => {

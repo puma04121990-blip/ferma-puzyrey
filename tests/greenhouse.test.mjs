@@ -18,7 +18,7 @@ function shoot(g, x,y,swap,bomb = false){
 test('greenhouse catalog opens on the previous chapter victory and validates', () => {
   assert.equal(validateCampaign(), true);
   assert.equal(CHAPTERS.at(-1).id, 'greenhouse');
-  assert.equal(CAMPAIGN.length,22);
+  assert.equal(CAMPAIGN.length,28);
   const old = Object.fromEntries(CAMPAIGN.slice(0,17).map(l => [l.id,2]));
   const before = readProgress({getItem:()=>JSON.stringify({tutorial:true,stars:old})});
   assert.equal(levelUnlocked(before,18),false);

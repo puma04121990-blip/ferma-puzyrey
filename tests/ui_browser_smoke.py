@@ -259,8 +259,8 @@ async def test_greenhouse(browser):
       ])}))""")
     await page.goto(URL)
     await page.locator("#menu-play").tap()
-    assert await page.locator("#map-chapter-label").inner_text() == "Глава 3 · уровней: 4"
-    assert await page.locator(".map-medal:disabled").count() == 3
+    assert await page.locator("#map-chapter-label").inner_text() == "Глава 3 · уровней: 10"
+    assert await page.locator(".map-medal:disabled").count() == 9
     await page.screenshot(path=str(ARTIFACTS / "greenhouse-map.png"))
     await page.locator("#map-level-19").tap()
     for level, route in [
@@ -268,9 +268,25 @@ async def test_greenhouse(browser):
         (20, [(.35,2,False)]),
         (21, [(.35,7.5,True),(.35,.15,False),(.35,6.5,True)]),
         (22, [(.35,.15,False),(4.85,7.5,False)]),
+        (23, [(.35,.15,False),(.35,4,False),(.35,2,True),(2.35,.15,True),(.35,6.5,True)]),
+        (24, [(.35,.15,False),(.35,4,False),(.35,2,True),(2.35,.15,True)]),
+        (25, [(.85,7.5,True),(.35,.15,False)]),
+        (26, [(1.35,7.5,True),(.35,.15,False)]),
+        (27, [(.35,5,True),(.35,.15,False)]),
+        (28, [(.85,7.5,False),(.35,2,False)]),
     ]:
         assert await page.locator("#level-label").inner_text() == f"Уровень {level}"
         assert await page.locator("#bomb").is_disabled()
+        if level == 24:
+            assert await page.locator("#fireball").is_enabled()
+        elif level == 28:
+            await page.locator("#fireball").tap()
+            assert await page.locator("#fireball").get_attribute("aria-pressed") == "true"
+            await page.locator("#fireball").tap()
+            assert await page.locator("#fire-count").inner_text() == "1"
+            await page.locator("#fireball").tap()
+        else:
+            assert await page.locator("#fireball").is_disabled()
         for index, (x,y,swap) in enumerate(route):
             if swap:
                 await page.locator("#swap").tap()
@@ -281,6 +297,8 @@ async def test_greenhouse(browser):
                 f["y"] + max(1, f["height"] * y / 9.8))
             await page.wait_for_function(
                 "(n) => Number(document.querySelector('#shots').textContent) === n", arg=shots-1)
+            if level == 28 and index == 0:
+                assert await page.locator("#fire-count").inner_text() == "0"
             if index < len(route)-1:
                 await page.wait_for_function("!document.querySelector('#swap').disabled")
                 if level == 19:
@@ -289,14 +307,14 @@ async def test_greenhouse(browser):
                     if index == 0:
                         await page.screenshot(path=str(ARTIFACTS / "greenhouse-crack.png"))
         await page.wait_for_function("document.querySelector('#modal').dataset.phase === 'won'")
-        if level < 22:
+        if level < 28:
             await page.locator("#modal-next").tap()
     await page.reload()
     await page.locator("#menu-play").tap()
-    assert await page.locator(".map-medal[data-state=complete]").count() == 4
+    assert await page.locator(".map-medal[data-state=complete]").count() == 10
     assert not errors, errors
     await context.close()
-    print("PASS greenhouse: locked entry, touch completion 19–22, crack/expose cue, reload")
+    print("PASS greenhouse: locked entry, touch completion 19–28, crack/expose cue, fire and reload")
 
 
 async def inspect_map(browser, width, height):
