@@ -1,3 +1,4 @@
+import { pressureAfter, offsetCellCenter } from './pressure.mjs';
 import { fireHits } from './fire-cells.mjs';
 import { readGlass, hitGlass } from './glass.mjs';
 /** Deterministic, DOM-independent Bubble Shooter geometry and rules. Units: fruit diameter = 1. */
@@ -20,9 +21,9 @@ export function validCell(row, col) {
   return Number.isInteger(row) && row >= 0 && row < MAX_ROWS &&
     Number.isInteger(col) && col >= 0 && col < rowColumns(row);
 }
-export function cellCenter(row, col) {
+export function cellCenter(row, col, pressureRows = 0) {
   if (!validCell(row, col)) throw new RangeError(`Invalid cell ${row},${col}`);
-  return { x: col + 0.5 + (row % 2) * 0.5, y: RADIUS + row * ROW_STEP };
+  return offsetCellCenter({ x: col + 0.5 + (row % 2) * 0.5, y: RADIUS + row * ROW_STEP }, pressureRows, ROW_STEP);
 }
 export function neighbors(row, col) {
   if (!validCell(row, col)) return [];
@@ -113,8 +114,8 @@ function settleBoard(next, popped, damaged = []) {
 export function bombCells(board, cell) {
   return cell ? [cell, ...neighbors(...parseKey(cell))].filter((k) => board.has(k) && board.get(k) !== CHICK) : [];
 }
-export function bombCenter(board, contact) {
-  return contact.kind === 'fruit' && board.has(contact.hitKey) ? contact.hitKey : snapCell(board, contact);
+export function bombCenter(board, contact, pressureRows = 0) {
+  return contact.kind === 'fruit' && board.has(contact.hitKey) ? contact.hitKey : snapCell(board, contact, pressureRows);
 }
 function resolveBomb(board, cell) {
   const next = new Map(board);
@@ -125,10 +126,10 @@ function resolveBomb(board, cell) {
   return settleBoard(next, popped, damaged);
 }
 
-export function traceFire(board, target) {
-  const trace = traceShot(new Map(), target);
+export function traceFire(board, target, pressureRows = 0) {
+  const trace = traceShot(new Map(), target, ORIGIN, pressureRows);
   const cells = [...board].map(([key, value]) => ({
-    key, ...cellCenter(...parseKey(key)), protected: value === CHICK
+    key, ...cellCenter(...parseKey(key), pressureRows), protected: value === CHICK
   }));
   return { ...trace, targets: fireHits(trace.segments, cells), powerFire: true };
 }
@@ -150,11 +151,11 @@ function directionFor(target, origin) {
 }
 function distance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 /** Continuous ray / circle intersection: the projectile radius is included. */
-function fruitHit(board, from, dir, limit) {
+function fruitHit(board, from, dir, limit, pressureRows) {
   let first = null;
   for (const key of board.keys()) {
     const [row, col] = parseKey(key);
-    const center = cellCenter(row, col);
+    const center = cellCenter(row, col, pressureRows);
     const ox = center.x - from.x, oy = center.y - from.y;
     const along = ox * dir.x + oy * dir.y;
     const perpSq = ox * ox + oy * oy - along * along;
@@ -165,7 +166,8 @@ function fruitHit(board, from, dir, limit) {
   return first;
 }
 /** An identical path drives both aiming preview and actual projectile animation. */
-export function traceShot(board, target, origin = ORIGIN) {
+export function traceShot(board, target, origin = ORIGIN, pressureRows = 0) {
+  const ceiling = RADIUS + pressureRows * ROW_STEP;
   const initial = directionFor(target, origin);
   const dir = { x: initial.x, y: initial.y };
   let from = { x: origin.x, y: origin.y };
@@ -173,15 +175,15 @@ export function traceShot(board, target, origin = ORIGIN) {
   for (let bounce = 0; bounce <= 40; bounce++) {
     const left = RADIUS, right = COLS - RADIUS;
     const wallT = dir.x > EPS ? (right - from.x) / dir.x : dir.x < -EPS ? (left - from.x) / dir.x : Infinity;
-    const ceilingT = (RADIUS - from.y) / dir.y;
+    const ceilingT = (ceiling - from.y) / dir.y;
     const boundary = Math.min(wallT, ceilingT);
     if (!Number.isFinite(boundary) || boundary <= EPS) throw new Error('Invalid trajectory');
-    const collision = fruitHit(board, from, dir, boundary);
+    const collision = fruitHit(board, from, dir, boundary, pressureRows);
     const kind = collision ? 'fruit' : ceilingT <= wallT + EPS ? 'ceiling' : 'wall';
     const t = collision?.t ?? boundary;
     const to = { x: from.x + dir.x * t, y: from.y + dir.y * t };
     if (kind === 'wall') to.x = dir.x < 0 ? left : right;
-    if (kind === 'ceiling') to.y = RADIUS;
+    if (kind === 'ceiling') to.y = ceiling;
     segments.push({ from, to, kind, hitKey: collision?.key ?? null, length: distance(from, to) });
     if (kind !== 'wall') {
       const totalLength = segments.reduce((n, s) => n + s.length, 0);
@@ -204,7 +206,7 @@ export function pathPoint(trace, travel) {
   }
   return { x: trace.contact.x, y: trace.contact.y };
 }
-export function snapCell(board, contact) {
+export function snapCell(board, contact, pressureRows = 0) {
   const candidates = [];
   if (contact.kind === 'fruit' && contact.hitKey && board.has(contact.hitKey)) {
     const [r, c] = parseKey(contact.hitKey);
@@ -216,8 +218,8 @@ export function snapCell(board, contact) {
     }
   }
   candidates.sort((a, b) => {
-    const da = distance(cellCenter(...parseKey(a)), contact);
-    const db = distance(cellCenter(...parseKey(b)), contact);
+    const da = distance(cellCenter(...parseKey(a), pressureRows), contact);
+    const db = distance(cellCenter(...parseKey(b), pressureRows), contact);
     return da - db || a.localeCompare(b);
   });
   return candidates[0] ?? null;
@@ -246,7 +248,7 @@ export const DEMO_LEVEL = Object.freeze({
 });
 export class BubbleGame {
   constructor({ rows = DEMO_LEVEL.rows, shots = DEMO_LEVEL.shots,
-    seed = DEMO_LEVEL.seed, current, next, goal = null, bombs = 0, rainbows = 0, fires = 0 } = {}) {
+    seed = DEMO_LEVEL.seed, current, next, goal = null, bombs = 0, rainbows = 0, fires = 0, pressure = null } = {}) {
     if (!Number.isInteger(shots) || shots <= 0) throw new RangeError('shots must be positive');
     this.board = makeBoard(rows);
     if (goal && (!(FRUITS.includes(goal.fruit) || goal.fruit === CHICK) || !Number.isInteger(goal.count) || goal.count < 1 ||
@@ -264,6 +266,10 @@ export class BubbleGame {
     this.fires = fires;
     this.random = seededRandom(seed);
     this.shots = shots;
+    this.initialShots = shots;
+    if (pressure && pressure.maxRows > 3) throw new RangeError('Pressure may lower the field at most three rows');
+    this.pressure = pressure ? {...pressure} : null;
+    this.pressureState = pressure ? pressureAfter({...pressure,shots:0}) : {rows:0,shifted:false,inShots:null};
     this.phase = this.board.size === 0 ? 'won' : 'ready';
     this.score = 0;
     this.current = current ?? this.chooseFruit();
@@ -280,7 +286,7 @@ export class BubbleGame {
   }
   aim(target, powerFire = false) {
     if (this.phase !== 'ready' && this.phase !== 'aiming') return null;
-    this.aimPath = powerFire ? traceFire(this.board, target) : traceShot(this.board, target);
+    this.aimPath = powerFire ? traceFire(this.board, target, this.pressureState.rows) : traceShot(this.board, target, ORIGIN, this.pressureState.rows);
     this.phase = 'aiming';
     return this.aimPath;
   }
@@ -297,9 +303,9 @@ export class BubbleGame {
     if (this.phase !== 'ready' && this.phase !== 'aiming') return false;
     if (Number(bomb) + Number(rainbow) + Number(powerFire) > 1 ||
         (bomb && !this.bombs) || (rainbow && !this.rainbows) || (powerFire && !this.fires)) return false;
-    const path = target ? (powerFire ? traceFire(this.board, target) : traceShot(this.board, target)) : this.aimPath;
+    const path = target ? (powerFire ? traceFire(this.board, target, this.pressureState.rows) : traceShot(this.board, target, ORIGIN, this.pressureState.rows)) : this.aimPath;
     if (!path || Boolean(path.powerFire) !== powerFire || (powerFire && !path.targets.length)) return false;
-    const rainbowFruit = rainbow ? rainbowChoice(this.board, snapCell(this.board, path.contact))?.fruit : null;
+    const rainbowFruit = rainbow ? rainbowChoice(this.board, snapCell(this.board, path.contact, this.pressureState.rows))?.fruit : null;
     if (rainbow && !rainbowFruit) return false;
     this.flight = { ...path, travel: 0, fruit: bomb ? 'bomb' : rainbow ? 'rainbow' : powerFire ? 'fireball' : this.current,
       bomb, rainbowFruit, position: { ...ORIGIN } };
@@ -322,7 +328,7 @@ export class BubbleGame {
     this.flight.position = pathPoint(this.flight, this.flight.travel);
     if (this.flight.travel < this.flight.totalLength) return true;
     this.phase = 'resolving';
-    const cell = this.flight.powerFire ? this.flight.targets[0] : this.flight.bomb ? bombCenter(this.board, this.flight.contact) : snapCell(this.board, this.flight.contact);
+    const cell = this.flight.powerFire ? this.flight.targets[0] : this.flight.bomb ? bombCenter(this.board, this.flight.contact, this.pressureState.rows) : snapCell(this.board, this.flight.contact, this.pressureState.rows);
     if (!cell) {
       this.lastResolution = { blocked: true, popped: [], dropped: [], removed: 0 };
       this.phase = 'lost';
@@ -334,8 +340,13 @@ export class BubbleGame {
       this.score += [...resolved.popped, ...resolved.dropped].filter(k => ![CRATE, CHICK].includes(this.board.get(k))).length;
       this.board = resolved.board;
       this.lastResolution = { ...resolved, cell, blocked: false };
-      this.phase = (this.goal ? this.harvested >= this.goal.count : this.board.size === 0) ? 'won'
-        : (this.shots === 0 || [...this.board.keys()].some(k => parseKey(k)[0] === MAX_ROWS - 1)) ? 'lost' : 'ready';
+      const won = this.goal ? this.harvested >= this.goal.count : this.board.size === 0;
+      if (this.pressure) this.pressureState = pressureAfter({
+        ...this.pressure, shots: this.initialShots-this.shots, won
+      });
+      this.phase = won ? 'won'
+        : (this.shots === 0 || [...this.board.keys()].some(k =>
+          parseKey(k)[0] + this.pressureState.rows >= MAX_ROWS - 1)) ? 'lost' : 'ready';
     }
     this.flight = null;
     return true;

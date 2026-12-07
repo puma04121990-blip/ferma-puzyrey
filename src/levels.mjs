@@ -1,7 +1,7 @@
 import { POND_LEVELS } from './pond-levels.mjs';
 import { CHICK, CRATE, FRUITS, makeBoard, neighbors, parseKey, cellFruit } from './engine.mjs';
-const level = (id, label, shots, seed, current, next, rows, goal = null, bombs = 0, hint = '', rainbows = 0, fires = 0) =>
-  Object.freeze({ id, label, shots, seed, current, next, goal: goal && Object.freeze(goal), bombs, hint, rainbows, fires, rows: Object.freeze(rows.map(Object.freeze)) });
+const level = (id, label, shots, seed, current, next, rows, goal = null, bombs = 0, hint = '', rainbows = 0, fires = 0, pressure = null) =>
+  Object.freeze({ id, label, shots, seed, current, next, goal: goal && Object.freeze(goal), bombs, hint, rainbows, fires, pressure:pressure && Object.freeze(pressure), rows: Object.freeze(rows.map(Object.freeze)) });
 
 export const TUTORIAL = level('tutorial', 'Обучение', 1, 142, 'apple', 'apple', [
   [null, null, null, 'apple', 'apple'],
@@ -114,15 +114,52 @@ const GREENHOUSE = Object.freeze([
 ]);
 const POND = Object.freeze(POND_LEVELS.map(c =>
   level(c.id,c.label,c.shots,c.seed,c.current,c.next,c.rows,c.goal,0,c.hint)));
+const MILL = Object.freeze([
+  level('mill-39','Уровень 39',12,1039,A,O,[
+    [_,A,A,_,_,O,O], [_,A,C,_,C,O], [_,_,P,P,P,P], [_,_,P,P],
+  ], null, 0, 'Убери длинную опору, чтобы освободить нижний ряд.'),
+  level('mill-40','Уровень 40',12,1040,P,O,[
+    [_,P,P,_,_,O,O], [_,P,C,_,C,O], [_,_,G,G,G,G], [_,_,G,G],
+  ], {fruit:G,count:6}, 0, 'Следи за счётчиком: поле опускается после выстрелов.', 0, 0, {every:1,maxRows:1}),
+  level('mill-41','Уровень 41',13,1041,O,A,[
+    [_,O,O,_,_,A,A], [_,O,C,_,C,A], [_,_,CHICK,_,_,CHICK],
+    [_,G,G,_,P,P],
+  ], {fruit:CHICK,count:2}, 0, 'Сними обе опоры, пока поле не опустилось.', 0, 0, {every:2,maxRows:2}),
+  level('mill-42','Уровень 42',10,1042,G,W,[
+    [_,G,G,_,_,W,W], [_,G,_,_,W,W], [_,_,_,_,_,W],
+  ], null, 0, 'Короткая передышка. На этом уровне поле не опускается.'),
+  level('mill-43','Уровень 43',13,1043,O,P,[
+    [_,O,O,_,_,P,P], [_,O,C,_,C,P], [_,_,covered(A),A,A,covered(A)], [_,_,A,A,A],
+  ], {fruit:A,count:6}, 0, 'Можно снять урожай с опоры вместе со стеклом.', 0, 0, {every:1,maxRows:1}),
+  level('mill-44','Уровень 44',14,1044,A,O,[
+    [_,A,A,P,P,O,O], [_,A,C,P,C,O], [_,_,CHICK,_,CHICK,_,_],
+    [_,G,G,_,P,P],
+  ], {fruit:CHICK,count:2}, 0, 'Поле опускается. Сначала определи, какая опора держит каждого цыплёнка.', 0, 0, {every:2,maxRows:2}),
+  level('mill-45','Уровень 45',10,1045,P,W,[
+    [_,P,P,_,W,W], [_,P,_,W,W], [_,P,_,_,W],
+  ], null, 0, 'Два края, два цвета. Поле не опускается.'),
+  level('mill-46','Уровень 46',14,1046,G,A,[
+    [_,G,G,_,_,A,A], [_,G,covered(O),_,C,A], [_,_,O,O,O,covered(O)],
+    [_,_,O,O,O],
+  ], {fruit:O,count:7}, 0, 'Поле может опуститься дважды. Подготовь выход к обеим опорам.', 0, 0, {every:2,maxRows:2}),
+  level('mill-47','Уровень 47',9,1047,A,P,[
+    [_,A,A,_,_,P,P], [_,A,C,_,P,P], [_,_,A,_,_,P],
+  ], null, 0, 'Короткая чистка перед финалом.'),
+  level('mill-48','Уровень 48',12,1048,P,O,[
+    [P,P,_,A,A,_,O,O], [P,_,_,A,_,_,O], [C,_,_,covered(A),_,_,C,O], [CHICK,_,_,CHICK,_,_,CHICK],
+  ], {fruit:CHICK,count:3}, 0, 'Освободи троих до нижней линии. Выигрышный выстрел отменяет сдвиг.', 0, 0, {every:2,maxRows:2}),
+]);
 const orchardStops = [[38,87.6], [22,74], [49,67], [74,57], [49,51.8], [31,38.5], [57,34.4], [74,20.8]];
 const berryStops = [[23,80], [70,80], [76,65], [30,65], [22,50], [71,50], [75,35], [28,35], [23,20], [71,20]];
 const glassStops = [[23,80], [69,80], [76,65], [27,65], [23,50], [70,50], [73,35], [30,35], [22,20], [69,20]];
 const pondStops = [[28,80], [72,80], [76,65], [28,65], [22,50], [68,50], [74,35], [30,35], [24,20], [70,20]];
+const millStops = [[22,80], [70,80], [73,65], [28,65], [23,50], [70,50], [76,35], [30,35], [23,20], [70,20]];
 const chapter = (id, name, levels, stops) => Object.freeze({id, name, levels, stops: Object.freeze(stops.map(Object.freeze))});
 export const CHAPTERS = Object.freeze([chapter('orchard', 'Сад', CHAPTER, orchardStops),
   chapter('berry', 'Ягодные ряды', BERRY, berryStops),
   chapter('greenhouse', 'Теплица', GREENHOUSE, glassStops),
-  chapter('pond', 'Пруд', POND, pondStops)]);
+  chapter('pond', 'Пруд', POND, pondStops),
+  chapter('mill', 'Мельница', MILL, millStops)]);
 export const CAMPAIGN = Object.freeze(CHAPTERS.flatMap(entry => entry.levels));
 export function validateCampaign(chapters = CHAPTERS) {
   const ids = new Set([TUTORIAL.id]), chapterIds = new Set();
@@ -131,6 +168,10 @@ export function validateCampaign(chapters = CHAPTERS) {
         stops.some(s => s.length !== 2 || s.some(n => !Number.isFinite(n) || n < 10 || n > 90))) throw new Error('Invalid chapter: ' + id);
     chapterIds.add(id);
     for (const data of levels) {
+      if (data.pressure && (!Number.isInteger(data.pressure.every) || data.pressure.every < 1 ||
+          !Number.isInteger(data.pressure.maxRows) || data.pressure.maxRows < 1 || data.pressure.maxRows > 3)) {
+        throw new Error('Invalid pressure rule: ' + data.id);
+      }
       if (!data.id || ids.has(data.id) || !Number.isInteger(data.shots) || data.shots < 1 ||
           !Number.isInteger(data.seed) || !Number.isInteger(data.rainbows) || data.rainbows < 0 || !Number.isInteger(data.fires) || data.fires < 0 || ![data.current, data.next].every(type => FRUITS.includes(type))) throw new Error('Invalid level: ' + data.id);
       ids.add(data.id);

@@ -1,4 +1,4 @@
-import { BubbleGame, ORIGIN, COLS, FIELD_HEIGHT, cellCenter, parseKey, pathPoint, snapCell, bombCenter, bombCells, rainbowChoice, CHICK, glassAt } from './engine.mjs';
+import { BubbleGame, ORIGIN, COLS, FIELD_HEIGHT, cellCenter, parseKey, pathPoint, MAX_ROWS, snapCell, bombCenter, bombCells, rainbowChoice, CHICK, glassAt } from './engine.mjs';
 import { ratingFor } from './levels.mjs';
 import { loadedFruitCenter, fruitInFlight, LOADED_SIZE, MUZZLE_OFFSET } from './presentation.mjs';
 
@@ -154,9 +154,14 @@ function render() {
   const sx = canvas.width / COLS, sy = canvas.height / FIELD_HEIGHT;
   ctx.setTransform(sx, 0, 0, sy, 0, 0);
   ctx.clearRect(0, 0, COLS, FIELD_HEIGHT);
+  if (game.pressure) {
+    const line = cellCenter(MAX_ROWS - 1, 0).y;
+    ctx.save(); ctx.strokeStyle = '#db7230'; ctx.lineWidth = .045; ctx.setLineDash([.15,.12]);
+    ctx.beginPath(); ctx.moveTo(.12,line); ctx.lineTo(COLS-.12,line); ctx.stroke(); ctx.restore();
+  }
   for (const [key, fruit] of game.board) {
     const [row, col] = parseKey(key);
-    const pos = cellCenter(row, col);
+    const pos = cellCenter(row, col, game.pressureState.rows);
     if (currentLevel?.id === 'tutorial') {
       ctx.save();
       ctx.strokeStyle = '#fff4af';
@@ -205,22 +210,22 @@ function render() {
       ctx.strokeStyle = '#ff9925';
       ctx.lineWidth = .075;
       for (const cell of aim.targets ?? []) {
-        const pos = cellCenter(...parseKey(cell));
+        const pos = cellCenter(...parseKey(cell), game.pressureState.rows);
         ctx.beginPath(); ctx.arc(pos.x,pos.y,.48,0,Math.PI*2); ctx.stroke();
       }
       ctx.restore();
     }
     if (rainbowArmed) {
-      const match = rainbowChoice(game.board, snapCell(game.board, aim.contact));
+      const match = rainbowChoice(game.board, snapCell(game.board, aim.contact, game.pressureState.rows));
       if (match) {
-        const pos = cellCenter(...parseKey(match.group[0]));
+        const pos = cellCenter(...parseKey(match.group[0]), game.pressureState.rows);
         paintSprite(match.fruit, pos.x, pos.y, .64);
       }
     }
     if (bombArmed) {
-      const center = bombCenter(game.board, aim.contact);
+      const center = bombCenter(game.board, aim.contact, game.pressureState.rows);
       for (const cell of bombCells(game.board, center)) {
-        const { x, y } = cellCenter(...parseKey(cell));
+        const { x, y } = cellCenter(...parseKey(cell), game.pressureState.rows);
         ctx.save();
         ctx.strokeStyle = '#ffdb69';
         ctx.lineWidth = .075;
@@ -230,9 +235,9 @@ function render() {
         ctx.restore();
       }
     } else if (precisionArmed) {
-      const cell = snapCell(game.board, aim.contact);
+      const cell = snapCell(game.board, aim.contact, game.pressureState.rows);
       if (cell) {
-        const { x, y } = cellCenter(...parseKey(cell));
+        const { x, y } = cellCenter(...parseKey(cell), game.pressureState.rows);
         ctx.save();
         ctx.globalAlpha = .45;
         paintSprite(game.current, x, y, .94);
@@ -277,13 +282,21 @@ function render() {
   ctx.restore();
 }
 function updateUI() {
-  const signature = [game.phase,game.shots,game.score,game.current,game.next,game.board.size,precision,precisionArmed,game.harvested,game.bombs,bombArmed,game.rainbows,rainbowArmed,game.fires,fireArmed].join('|');
+  const signature = [game.phase,game.shots,game.score,game.current,game.next,game.board.size,precision,precisionArmed,game.harvested,game.bombs,bombArmed,game.rainbows,rainbowArmed,game.fires,fireArmed,game.pressureState.rows,game.pressureState.inShots].join('|');
   if (signature === uiSnapshot) return;
   uiSnapshot = signature;
   const tutorial = currentLevel?.id === 'tutorial';
   document.getElementById('level-label').textContent = currentLevel?.label ?? 'Уровень 1';
   document.getElementById('tutorial-banner').hidden = !tutorial || !['ready', 'aiming'].includes(game.phase);
   shotsLabel.textContent = String(game.shots);
+  const pressureStatus = document.getElementById('pressure-status');
+  const nextShift = game.pressureState.inShots;
+  pressureStatus.hidden = !game.pressure || ['lost','won'].includes(game.phase);
+  if (!pressureStatus.hidden) {
+    pressureStatus.dataset.warning = String(nextShift === 1);
+    pressureStatus.textContent = nextShift === null ? 'Поле больше не опустится' :
+      nextShift === 1 ? 'Поле опустится после выстрела' : 'Выстрелов до сдвига: ' + nextShift;
+  }
   scoreLabel.textContent = String(game.score);
   const harvest = game.goal && `${harvestNames[game.goal.fruit]} ${Math.min(game.harvested, game.goal.count)}/${game.goal.count}`;
   objective.textContent = harvest || 'Очистить поле';
@@ -469,6 +482,7 @@ function frame(timestamp) {
   lastTime = timestamp;
   if (active) {
     const previousBoard = game.board;
+    const previousPressure = game.pressureState.rows;
     const flightFruit = game.flight?.fruit;
     game.step(dt);
     if (reduceEffects.matches) effects = [];
@@ -477,11 +491,11 @@ function frame(timestamp) {
       if (previousBoard !== game.board) {
         const { popped, dropped, damaged = [] } = game.lastResolution;
         for (const {cell} of damaged) {
-          if (game.board.has(cell)) effects.push({ ...cellCenter(...parseKey(cell)), age: 0, fruit: 'glass-shard', falling: false });
+          if (game.board.has(cell)) effects.push({ ...cellCenter(...parseKey(cell), game.pressureState.rows), age: 0, fruit: 'glass-shard', falling: false });
         }
         for (const [keys, falling] of [[popped, false], [dropped, true]]) {
           for (const key of keys) {
-            effects.push({ ...cellCenter(...parseKey(key)), age: 0, fruit: previousBoard.get(key) ?? flightFruit, falling });
+            effects.push({ ...cellCenter(...parseKey(key), previousPressure), age: 0, fruit: previousBoard.get(key) ?? flightFruit, falling });
           }
         }
       }

@@ -125,7 +125,7 @@ function goMap(chapterIndex = null, focusPage = null) {
   const nodes = makeNodes(chapter);
   const sheet = trail.parentElement;
   sheet.dataset.chapter = chapter.id;
-  sheet.querySelector('h1').textContent = ['greenhouse','pond'].includes(chapter.id) ? chapter.name : 'Карта уровней';
+  sheet.querySelector('h1').textContent = ['greenhouse','pond','mill'].includes(chapter.id) ? chapter.name : 'Карта уровней';
   byId('map-chapter-label').textContent = `Глава ${shownChapter + 1} · уровней: ${chapter.levels.length}`;
   trail.setAttribute('aria-label', chapter.name);
   pageControls.hidden = CHAPTERS.length <= 1;

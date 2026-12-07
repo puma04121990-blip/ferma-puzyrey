@@ -46,6 +46,7 @@
       <svg class="berry-trail" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><path d="M23 120 C44 126 62 126 70 120 S82 101 76 97.5 C62 91 40 103 30 97.5 S16 81 22 75 C30 68 57 81 71 75 S84 57 75 52.5 C64 46 42 58 28 52.5 S18 36 23 30 C32 23 53 35 71 30" /></svg>
       <svg class="greenhouse-trail" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><path d="M23 120 C42 129 61 125 69 120 S86 104 76 97.5 C63 88 41 103 27 97.5 S16 82 23 75 C34 65 57 82 70 75 S82 59 73 52.5 C63 45 42 56 30 52.5 S14 38 22 30 C31 21 55 35 69 30" /></svg>
       <svg class="pond-trail" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><path class="pond-water" d="M1 85 C17 69 14 42 39 40 C69 25 86 55 95 70 C105 101 75 110 52 106 C32 101 15 115 1 101Z" /><path class="pond-bank" d="M28 120 C44 129 61 125 72 120 S85 104 76 97.5 C60 88 42 105 28 97.5 S14 81 22 75 C34 66 58 82 68 75 S82 59 74 52.5 C61 43 44 58 30 52.5 S14 38 24 30 C35 23 54 37 70 30" /></svg>
+      <svg class="mill-trail" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><path d="M22 120 C44 129 61 125 70 120 S86 103 73 97.5 C56 92 41 104 28 97.5 S16 79 23 75 C34 65 57 82 70 75 S88 60 76 52.5 C63 45 42 58 30 52.5 S14 39 23 30 C35 23 54 37 70 30"/></svg>
       <ol class="map-trail" id="map-trail" aria-label="Маршрут по саду"></ol>
       <nav id="map-pages" aria-label="Главы" hidden>
         <button id="map-prev" type="button" aria-label="Предыдущая глава">‹</button>
@@ -163,6 +164,7 @@
     <div class="arena" id="arena">
       <canvas id="field" aria-label="Поле: наведите и отпустите, чтобы выстрелить" tabindex="0"></canvas>
       <div id="tutorial-banner" class="tutorial-banner" hidden>Собери 3 одинаковых фрукта</div>
+      <span id="pressure-status" class="pressure-status" aria-live="polite" hidden></span>
       <span class="field-hint" id="field-hint">Наведи на плоды и отпусти</span>
       <div class="shot-line">
         <div class="shots-plaque"><span>Выстрелы</span> <strong id="shots">19</strong></div>

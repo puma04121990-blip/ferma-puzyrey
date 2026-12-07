@@ -238,3 +238,9 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 .collection-card img {width:clamp(47px,20cqw,110px);height:clamp(47px,20cqw,104px);object-fit:contain;}
 .collection-card span {font-size:clamp(11px,3.8cqw,16px);}
 .collection-card[data-unlocked=false] img {filter:grayscale(1);opacity:.43;}
+.mill-trail { display:none; position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.map-sheet[data-chapter=mill] { background: radial-gradient(ellipse at 29% 26%,#d1af65,#906343 66%,#594b34); }
+.map-sheet[data-chapter=mill] .mill-trail { display:block; }
+.mill-trail path { fill:none; stroke:#f2d89a; stroke-width:6; stroke-linecap:round; }
+.pressure-status { position:absolute; bottom:30%; left:6px; z-index:4; pointer-events:none; background:#332820e8; color:#ffe4a3; border-radius:8px; padding:4px 6px; font-size:clamp(10px,3.2cqw,14px); font-weight:850; }
+.pressure-status[data-warning=true] { color:#fff9db; background:#963819; }

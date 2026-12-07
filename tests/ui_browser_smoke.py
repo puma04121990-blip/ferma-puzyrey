@@ -379,10 +379,73 @@ async def test_pond(browser):
             await page.locator("#modal-next").tap()
     await page.reload()
     await page.locator("#menu-play").tap()
+    assert await page.locator("#map-level-39").is_enabled()
+    await page.locator("#map-prev").tap()
     assert await page.locator(".map-medal[data-state=complete]").count() == 10
     assert not errors, errors
     await context.close()
     print("PASS pond: locked entry, touch completion 29–38 and final rescue")
+
+
+async def test_mill(browser):
+    context = await browser.new_context(viewport={"width":360,"height":640}, is_mobile=True, has_touch=True)
+    page = await context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    await page.add_init_script("""localStorage.setItem('babyl-farms:campaign:v1',
+      JSON.stringify({tutorial:true, stars: Object.fromEntries([
+        ...Array.from({length:8},(_,i) => ['orchard-'+(i+1),2]),
+        ...Array.from({length:10},(_,i) => ['berry-'+(i+9),2]),
+        ...Array.from({length:10},(_,i) => ['greenhouse-'+(i+19),2]),
+        ...Array.from({length:10},(_,i) => ['pond-'+(i+29),2])
+      ])}))""")
+    await page.goto(URL)
+    await page.locator("#menu-play").tap()
+    assert await page.locator("#map-chapter-label").inner_text() == "Глава 5 · уровней: 10"
+    assert await page.locator(".map-medal:disabled").count() == 9
+    await page.locator("#map-level-39").tap()
+    for level,route in [
+        (39,[(.35,.15,False),(1.35,7.5,False)]),
+        (40,[(.35,.15,False),(.35,.15,True)]),
+        (41,[(.85,4,False),(1.85,6.5,False)]),
+        (42,[(.35,5,True),(.35,.15,False)]),
+        (43,[(.35,.15,False),(4.85,7.5,False)]),
+        (44,[(.85,4,False),(4.85,7.5,False),(.35,.15,False),(.35,4,True)]),
+        (45,[(.35,5,True),(.35,.15,False)]),
+        (46,[(1.35,7.5,True),(.35,.15,False)]),
+        (47,[(3.85,.15,True),(.35,.15,False)]),
+        (48,[(4.85,5,True),(.85,7.5,True),(.35,7.5,False)]),
+    ]:
+        assert await page.locator("#level-label").inner_text() == f"Уровень {level}"
+        if level == 40:
+            assert "после выстрела" in await page.locator("#pressure-status").inner_text()
+        elif level in (39,42):
+            assert not await page.locator("#pressure-status").is_visible()
+        for index,(x,y,swap) in enumerate(route):
+            if swap:
+                await page.locator("#swap").tap()
+            shots = int(await page.locator("#shots").inner_text())
+            f = await page.locator("#field").bounding_box()
+            assert f
+            await page.touchscreen.tap(f["x"] + f["width"] * x / 8,
+                f["y"] + max(1, f["height"] * y / 9.8))
+            await page.wait_for_function(
+                "(n) => Number(document.querySelector('#shots').textContent) === n", arg=shots-1)
+            if index < len(route)-1:
+                await page.wait_for_function("!document.querySelector('#swap').disabled")
+                if level==40:
+                    assert "больше не опустится" in await page.locator("#pressure-status").inner_text()
+        await page.wait_for_function("document.querySelector('#modal').dataset.phase === 'won'")
+        if level==48:
+            assert "Цыплята 3/3" in await page.locator("#result-goal-text").inner_text()
+        if level<48:
+            await page.locator("#modal-next").tap()
+    await page.reload()
+    await page.locator("#menu-play").tap()
+    assert await page.locator(".map-medal[data-state=complete]").count() == 10
+    assert not errors, errors
+    await context.close()
+    print("PASS Mill: touch 39–48, warning, actual field drop, and saved results")
 
 
 async def inspect_map(browser, width, height):
@@ -788,6 +851,7 @@ async def main():
             await test_farm_economy(browser)
             await test_greenhouse(browser)
             await test_pond(browser)
+            await test_mill(browser)
             await test_vk_launch(browser)
             await browser.close()
     finally:
