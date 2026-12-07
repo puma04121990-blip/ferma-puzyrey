@@ -2,7 +2,7 @@ import { farmSound } from './sound-browser.mjs';
 import { startRound, stopRound } from './main.mjs';
 import { TUTORIAL, CHAPTERS, CAMPAIGN, levelUnlocked } from './levels.mjs';
 
-import { readFarmProfile, grantWin, persistFarmProfile } from './farm-profile.mjs';
+import { readFarmProfile, grantWin, persistFarmProfile, COSMETICS, cosmeticsUnlocked, chooseCosmetic } from './farm-profile.mjs';
 import { collectionCards } from './collection.mjs';
 import { mountFarm } from './farm-screen.mjs';
 
@@ -12,6 +12,7 @@ const screens = {
   map: byId('map-screen'),
   game: byId('game-screen'),
   farm: byId('farm-screen'),
+  shop: byId('shop-screen'),
   harvest: byId('harvest-screen'),
   collection: byId('collection-screen'),
   finale: byId('finale-screen'),
@@ -85,6 +86,50 @@ function goHarvest() {
   card.textContent = result.card ? 'Новая карточка: «' + result.card + '»' : '';
   byId('harvest-next').textContent = nextLevel ? 'Дальше' : campaignComplete() ? 'Праздник' : 'К уровням';
   show('harvest', byId('harvest-next'));
+}
+function drawShop() {
+  const available = cosmeticsUnlocked(profile);
+  byId('shop-wallet').textContent = String(profile.balance);
+  byId('shop-guide').textContent = available ? 'Только за игровые монеты. Украшения не влияют на прохождение.'
+    : 'Витрина откроется после ящиков, грядки и украшения сада. Играть можно и без них.';
+  const rows = COSMETICS.map(item => {
+    const row = document.createElement('article');
+    row.className = 'farm-card shop-card';
+    const title = document.createElement('h2');
+    title.textContent = item.title;
+    const owned = Object.hasOwn(profile.cosmetics,item.id);
+    const shown = profile.cosmetics[item.id] === true;
+    const action = document.createElement('button');
+    action.type='button';
+    action.id='shop-buy-'+item.id;
+    action.className='farm-action';
+    action.disabled=!available || (!owned && profile.balance < item.price);
+    action.textContent=owned ? shown ? 'Убрать' : 'Поставить' : 'Купить · ' + item.price;
+    action.setAttribute('aria-label', action.textContent + ': ' + item.title);
+    const status = document.createElement('span');
+    status.className='farm-card-status';
+    status.textContent=owned ? shown ? 'На ферме' : 'Куплено, снято'
+      : !available ? 'Закрыто' : profile.balance < item.price ? 'Не хватает: '+(item.price-profile.balance) : 'Игровые монеты';
+    action.addEventListener('click', () => {
+      const result = chooseCosmetic(profile,item.id);
+      if (result.reason) return;
+      storeProfile(result.profile);
+      if (result.purchased) farmSound.play('purchase');
+      byId('shop-notice').textContent = !durable ? 'Не удалось сохранить. Изменение останется в этой сессии.'
+        : result.purchased ? 'Куплено и поставлено: '+item.title.toLowerCase()+'.'
+        : result.profile.cosmetics[item.id] ? 'Снова на ферме.' : 'Снято без списания монет.';
+      drawShop();
+      byId('shop-buy-'+item.id).focus({preventScroll:true});
+    });
+    row.append(title,action,status);
+    return row;
+  });
+  byId('shop-items').replaceChildren(...rows);
+}
+function goShop() {
+  byId('shop-notice').textContent='';
+  drawShop();
+  show('shop',byId('shop-back'));
 }
 let nextLevel = null;
 
@@ -169,9 +214,13 @@ function goMap(chapterIndex = null, focusPage = null) {
     : !levelUnlocked(profile.progress, firstMissing) ? `Пройди предыдущую главу · ${score}`
     : !profile.progress.tutorial && shownChapter === 0 ? 'Начни с первого задания'
     : `Уровень ${firstMissing + 1} открыт · ${score}`;
-  show('map', (focusPage && !focusPage.disabled ? focusPage : null) ??
+  const destination = (focusPage && !focusPage.disabled ? focusPage : null) ??
     nodes.find(n => n.index === active)?.button ?? nodes.filter(n => !n.button.disabled).at(-1)?.button ??
-    (prev.disabled ? byId('map-back') : prev));
+    (prev.disabled ? byId('map-back') : prev);
+  show('map', destination);
+  // A short landscape window scrolls the portrait map rather than shrinking its buttons.
+  if (screens.map.scrollHeight > screens.map.clientHeight + 1) destination.scrollIntoView({block:'nearest'});
+
 }
 
 function launch(config) {
@@ -201,6 +250,10 @@ function launch(config) {
 
 prev.addEventListener('click', () => goMap(shownChapter - 1, next));
 next.addEventListener('click', () => goMap(shownChapter + 1, prev));
+byId('farm-shop').addEventListener('click',goShop);
+byId('shop-back').addEventListener('click',goFarm);
+byId('shop-farm').addEventListener('click',goFarm);
+byId('shop-play').addEventListener('click',()=>goMap());
 byId('farm-collection').addEventListener('click', goCollection);
 byId('collection-back').addEventListener('click', goFarm);
 byId('result-coins').addEventListener('click', goHarvest);

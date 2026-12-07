@@ -75,6 +75,17 @@
     <svg viewBox="0 0 360 142" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <path d="M-25 122Q40 77 113 110T242 90T391 96V155H-25Z" fill="#699b3f" />
       <path d="M-12 146Q112 102 175 120T350 108L374 145Z" fill="#e8b775" />
+      <g class="farm-extra farm-extra-sign">
+        <path d="M56 77V39" stroke="#674222" stroke-width="5"/><path d="M29 40L68 39 75 48 69 57 29 57Z" stroke="#724528" stroke-width="2.5" fill="#edb65f"/>
+        <path d="M40 48H64M52 44L56 52" stroke="#86532a" stroke-width="2" fill="none"/>
+      </g>
+      <g class="farm-extra farm-extra-flowers" fill="#ffe280" stroke="#945332" stroke-width="1.5">
+        <circle cx="107" cy="126" r="6"/><circle cx="129" cy="117" r="5"/><circle cx="211" cy="129" r="6"/>
+      </g>
+      <g class="farm-extra farm-extra-lights">
+        <path d="M208 50Q248 80 291 46" fill="none" stroke="#624e30" stroke-width="2"/>
+        <g fill="#ffef88" stroke="#d0893f"><circle cx="218" cy="56" r="4"/><circle cx="236" cy="64" r="4"/><circle cx="254" cy="64" r="4"/><circle cx="272" cy="57" r="4"/></g>
+      </g>
       <g class="farm-object farm-object-crates">
         <ellipse cx="70" cy="107" rx="43" ry="13" fill="#3d632b" opacity=".58"/>
         <path d="M34 73L79 65 104 76 101 100 61 110 35 99Z" fill="var(--crate-color, #ad672f)" stroke="#623a1e" stroke-width="4" />
@@ -100,6 +111,21 @@
   <div class="farm-links">
     <button type="button" id="farm-play" class="image-action">К уровням</button>
     <button type="button" id="farm-collection" class="image-action alt">Коллекция</button>
+    <button type="button" id="farm-shop" class="image-action alt">Украшения</button>
+  </div>
+</section>
+<section id="shop-screen" class="game-shell country-farm country-shop" aria-labelledby="shop-title" hidden>
+  <header class="farm-header">
+    <button id="shop-back" type="button" class="farm-back" aria-label="На ферму">‹</button>
+    <h1 id="shop-title">Украшения</h1>
+    <span class="farm-wallet"><img src="./assets/ui/icons/icon-coin.png" alt="Монеты" /><b id="shop-wallet">0</b></span>
+  </header>
+  <p class="farm-guide" id="shop-guide">Только за игровые монеты. Игровое поле не меняется.</p>
+  <div id="shop-items" class="farm-items" aria-label="Доступные украшения"></div>
+  <p id="shop-notice" class="farm-notice" role="status" aria-live="polite"></p>
+  <div class="farm-links">
+    <button type="button" id="shop-farm" class="image-action">На ферму</button>
+    <button type="button" id="shop-play" class="image-action alt">К уровням</button>
   </div>
 </section>
 <section id="harvest-screen" class="game-shell country-farm country-harvest" aria-labelledby="harvest-title" hidden>

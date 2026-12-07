@@ -565,6 +565,104 @@ async def test_sound(browser):
     print("PASS sound: no cues muted, gesture starts sound, pause control, preference survives reload")
 
 
+async def test_mobile_lifecycle(browser):
+    context = await browser.new_context(viewport={"width":360,"height":640}, is_mobile=True,has_touch=True)
+    page = await context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    await page.add_init_script("""(() => {
+      window.mobileInit=0;
+      window.AndroidBridge = {VKWebAppInit(){window.mobileInit++}};
+      localStorage.setItem('babyl-farms:campaign:v1',JSON.stringify({tutorial:true,stars:{}}));
+    })()""")
+    await page.goto(URL+"?vk_app_id=54692985&vk_platform=mobile_android")
+    await page.wait_for_function("window.mobileInit===1")
+    await page.locator("#menu-play").tap()
+    await page.locator("#map-level").tap()
+    assert await page.locator("#shots").inner_text() == "12"
+    session = await context.new_cdp_session(page)
+
+    def point(field,x,y):
+        return {"x":field["x"]+field["width"]*x/8, "y":field["y"]+field["height"]*y/9.8}
+
+    f = await page.locator("#field").bounding_box()
+    await session.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[point(f,4,3)]})
+    await page.wait_for_function("document.querySelector('#modal').dataset.phase==='aiming'")
+    await page.set_viewport_size({"width":640,"height":360})
+    await page.wait_for_function("document.querySelector('#modal').dataset.phase==='ready'")
+    await session.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+    assert await page.locator("#shots").inner_text() == "12"
+
+    for selector in ("#pause","#swap",".boosters button"):
+        for control in await page.locator(selector).all():
+            rect=await control.bounding_box()
+            assert rect and min(rect["width"],rect["height"])>=44,(selector,rect)
+            assert rect["y"]>=0 and rect["y"]+rect["height"]<=360,(selector,rect)
+    field_rect=await page.locator("#field").bounding_box()
+    left=await page.locator(".shots-plaque").bounding_box()
+    right=await page.locator(".queue").bounding_box()
+    assert left["x"]+left["width"] < field_rect["x"] and right["x"]>field_rect["x"]+field_rect["width"]
+    await page.screenshot(path=str(ARTIFACTS / "mobile-landscape.png"))
+    f = await page.locator("#field").bounding_box()
+    p=point(f,.5,.1)
+    await page.touchscreen.tap(p["x"],p["y"])
+    await page.wait_for_function("document.querySelector('#modal').dataset.phase==='flying'")
+    await page.evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}))")
+    await page.wait_for_function("document.querySelector('#modal').dataset.phase==='paused'")
+    await page.wait_for_timeout(650)
+    assert await page.locator("#shots").inner_text()=="11"
+    await page.set_viewport_size({"width":360,"height":640})
+    await page.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))")
+    assert await page.locator("#resume").is_visible()
+    await page.locator("#resume").tap()
+    await page.wait_for_function("document.querySelector('#modal').dataset.phase==='ready'")
+    assert await page.locator("#shots").inner_text()=="11"
+    assert not errors,errors
+    await context.close()
+    print("PASS mobile lifecycle: Android bridge, rotate cancels held aim, pagehide and resume preserve shot")
+
+
+async def test_cosmetics(browser):
+    context = await browser.new_context(viewport={"width":360,"height":640}, is_mobile=True,has_touch=True)
+    page=await context.new_page()
+    errors=[]
+    page.on("pageerror",lambda e: errors.append(str(e)))
+    await page.add_init_script("""localStorage.setItem('babyl-farms:campaign:v1',
+      JSON.stringify({tutorial:true,stars:Object.fromEntries([
+        ...Array.from({length:8},(_,i)=>['orchard-'+(i+1),1]),
+        ...Array.from({length:6},(_,i)=>['berry-'+(i+9),1])
+      ])}))""")
+    await page.goto(URL)
+    await page.locator("#menu-farm").tap()
+    await page.locator("#farm-shop").tap()
+    assert await page.locator("#shop-buy-sign").is_disabled()
+    await page.locator("#shop-back").tap()
+    for item in ("crates","garden","ornament"):
+        await page.locator("#farm-upgrade-"+item).tap()
+    assert await page.locator("#farm-coins").inner_text()=="155"
+    await page.locator("#farm-shop").tap()
+    assert await page.locator("#shop-wallet").inner_text()=="155"
+    await page.locator("#shop-buy-sign").tap()
+    assert await page.locator("#shop-wallet").inner_text()=="65"
+    await page.locator("#shop-farm").tap()
+    assert await page.locator("#farm-scene").get_attribute("data-extra-sign")=="true"
+    await page.locator("#farm-shop").tap()
+    await page.locator("#shop-buy-sign").tap()
+    assert await page.locator("#shop-wallet").inner_text()=="65"
+    await page.reload()
+    await page.locator("#menu-farm").tap()
+    assert await page.locator("#farm-scene").get_attribute("data-extra-sign")=="false"
+    await page.locator("#farm-shop").tap()
+    assert await page.locator("#shop-buy-sign").inner_text()=="Поставить"
+    await page.locator("#shop-buy-sign").tap()
+    assert await page.locator("#shop-wallet").inner_text()=="65"
+    await page.locator("#shop-play").tap()
+    assert await page.locator("#map-level-15").is_enabled()
+    assert not errors,errors
+    await context.close()
+    print("PASS cosmetics: base budget, buy once, show/hide, reload and continue campaign")
+
+
 async def inspect_map(browser, width, height):
     context = await browser.new_context(viewport={"width": width, "height": height},
         is_mobile=width <= 430, has_touch=width <= 430, reduced_motion="reduce")
@@ -971,6 +1069,8 @@ async def main():
             await test_mill(browser)
             await test_festival(browser)
             await test_sound(browser)
+            await test_mobile_lifecycle(browser)
+            await test_cosmetics(browser)
             await test_vk_launch(browser)
             await browser.close()
     finally:

@@ -263,3 +263,30 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 .country-menu { position:relative; padding-top:max(55px, calc(env(safe-area-inset-top) + 49px)); }
 .harvest-link-mark { font-size:.86em; color:#67320e; margin-inline-start:4px; white-space:nowrap; }
 #result-coins { flex-wrap:wrap; justify-content:center; }
+.country-map, .country-farm { overscroll-behavior:contain; }
+.country-farm { padding-top:max(8px,env(safe-area-inset-top)); }
+@media (orientation:landscape) and (max-height:430px) {
+  .country-menu { gap:4px; }
+  .menu-logo { height:min(25dvh,100px); }
+  .menu-hero { height:min(28dvh,110px); }
+  .menu-play { height:54px; flex:none; }
+  .menu-farm { height:44px; flex:none; }
+  .brand-logo { height:44px; }
+  .hud-primary { min-height:44px; }
+  .bottom-hud { padding-block:4px; }
+  .boosters { height:48px; }
+  .boosters img { width:27px; height:27px; }
+}
+.farm-extra { opacity:0; }
+.farm-scene[data-extra-sign=true] .farm-extra-sign,
+.farm-scene[data-extra-flowers=true] .farm-extra-flowers,
+.farm-scene[data-extra-lights=true] .farm-extra-lights { opacity:1; }
+.shop-card { min-height:69px; }
+.shop-card .farm-action { grid-row:1 / span 2; }
+#shop-items { margin-block:3px; }
+@media (orientation:landscape) and (max-height:430px) {
+  .arena { overflow:visible; }
+  .shot-line { left:50%; right:auto; bottom:4px; width:min(390px,90cqw); transform:translateX(-50%); }
+  .field-hint { left:auto; right:calc(100% + 18px); bottom:59px; max-width:min(116px,24cqw); transform:none; }
+  .pressure-status { left:calc(100% + 18px); bottom:64px; width:max-content; max-width:min(116px,24cqw); }
+}

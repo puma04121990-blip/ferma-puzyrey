@@ -51,6 +51,7 @@ async function setup(t, id) {
   };
   return {
     capture, pointer, visibility, render,
+    windowEvent: (type) => { globals.window.emit(type); render(); },
     click: (id) => { element(id).emit('click'); render(); },
     shots: () => element('shots').textContent,
     hintHidden: () => element('field-hint').hidden,
@@ -96,5 +97,38 @@ test('hiding during flight pauses and resumes the same shot', async (t) => {
   assert.equal(ui.canSwap(), false, 'shot should still be in flight after resuming');
   for (let i = 0; i < 100; i++) ui.render();
   assert.equal(ui.canSwap(), true);
+  assert.equal(ui.shots(), '18');
+});
+
+test('resizing during aim cancels the gesture without costing a shot', async (t) => {
+  const ui = await setup(t, 'resize-aim');
+  ui.pointer('pointerdown', 1);
+  ui.render();
+  assert.equal(ui.capture.size, 1);
+  ui.windowEvent('resize');
+  assert.equal(ui.capture.size, 0);
+  ui.pointer('pointerup', 1);
+  ui.render();
+  assert.equal(ui.shots(), '19');
+  ui.pointer('pointerdown', 2);
+  ui.pointer('pointerup', 2);
+  ui.render();
+  assert.equal(ui.shots(), '18');
+});
+
+test('pagehide protects a held shot even without visibilitychange', async (t) => {
+  const ui = await setup(t, 'pagehide');
+  ui.pointer('pointerdown', 1);
+  ui.render();
+  ui.windowEvent('pagehide');
+  ui.pointer('pointerup', 1);
+  ui.render();
+  assert.equal(ui.shots(), '19');
+  assert.equal(ui.canSwap(), false);
+  ui.click('resume');
+  assert.equal(ui.canSwap(), true);
+  ui.pointer('pointerdown', 2);
+  ui.pointer('pointerup', 2);
+  ui.render();
   assert.equal(ui.shots(), '18');
 });

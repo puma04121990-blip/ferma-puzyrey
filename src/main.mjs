@@ -448,9 +448,11 @@ canvas.addEventListener('pointerup', e => {
   fire(toGamePoint(e));
   e.preventDefault();
 });
-canvas.addEventListener('pointercancel', e => {
+function interruptPointer(e) {
   if (pointerId === e.pointerId) { pointerId = null; game.cancelAim(); }
-});
+}
+canvas.addEventListener('pointercancel', interruptPointer);
+canvas.addEventListener('lostpointercapture', interruptPointer);
 canvas.addEventListener('pointerleave', e => {
   if (pointerId === null && e.pointerType === 'mouse') game.cancelAim();
 });
@@ -478,12 +480,28 @@ restartButton.addEventListener('click', () => {
   startRound(currentLevel ?? undefined, resultHandler, nextLabel);
   canvas.focus?.();
 });
-document.addEventListener('visibilitychange', () => {
-  if (!active || !document.hidden) return;
+function pauseForBackground() {
+  if (!active) return;
   cancelTouch();
   game.pause();
+  farmSound.silence();
+  updateUI();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseForBackground();
 });
-window.addEventListener('resize', render);
+// Some host WebViews detach the page before visibilitychange arrives.
+window.addEventListener('pagehide', pauseForBackground);
+function reflow() {
+  if (active && game.phase === 'aiming') {
+    // The old release coordinates no longer describe what the player aimed at.
+    cancelTouch();
+    updateUI();
+  }
+  render();
+}
+window.addEventListener('resize', reflow);
+window.visualViewport?.addEventListener('resize', reflow);
 function frame(timestamp) {
   const dt = lastTime ? (timestamp - lastTime) / 1000 : 0;
   lastTime = timestamp;

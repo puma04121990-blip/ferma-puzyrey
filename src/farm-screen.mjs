@@ -1,4 +1,4 @@
-import { UPGRADES, chooseUpgrade } from './farm-profile.mjs';
+import { UPGRADES, COSMETICS, chooseUpgrade } from './farm-profile.mjs';
 
 const optionNames = { honey:'Медовые', green:'Зелёные', berries:'Ягоды', flowers:'Цветы',
   lantern:'Фонарь', flags:'Флажки' };
@@ -55,8 +55,9 @@ export function mountFarm({ getProfile, save, isDurable, onUpgrade }) {
   });
 
   function sync() {
-    const {balance, upgrades} = getProfile();
+    const {balance, upgrades, cosmetics} = getProfile();
     wallet.textContent = String(balance);
+    for (const {id} of COSMETICS) scene.setAttribute('data-extra-' + id, String(cosmetics[id] === true));
     warning.hidden = isDurable();
     scene.setAttribute('aria-label', 'Ферма. Построено: ' +
       (UPGRADES.filter(item => upgrades[item.id]).map(item => item.title.toLowerCase()).join(', ') || 'пока ничего'));
