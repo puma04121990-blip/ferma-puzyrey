@@ -1,6 +1,7 @@
 /** Deterministic, DOM-independent Bubble Shooter geometry and rules. Units: fruit diameter = 1. */
 export const FRUITS = Object.freeze(['apple', 'pear', 'grape', 'orange', 'watermelon']);
 export const CRATE = 'crate';
+export const CHICK = 'chick';
 export const COLS = 8;
 export const MAX_ROWS = 9;
 export const RADIUS = 0.5;
@@ -36,7 +37,7 @@ export function makeBoard(layout) {
     if (!Array.isArray(row) || row.length > rowColumns(r)) throw new TypeError(`Invalid row ${r}`);
     row.forEach((fruit, c) => {
       if (fruit == null) return;
-      if (!FRUITS.includes(fruit) && fruit !== CRATE) throw new TypeError(`Unknown fruit ${fruit}`);
+      if (!FRUITS.includes(fruit) && fruit !== CRATE && fruit !== CHICK) throw new TypeError(`Unknown fruit ${fruit}`);
       board.set(cellKey(r, c), fruit);
     });
   });
@@ -70,6 +71,22 @@ export function resolvePlacement(board, key, fruit) {
   return settleBoard(next, popped);
 }
 
+// The same helper drives the preview and the resolved shot. Ties follow FRUITS order.
+export function rainbowChoice(board, cell) {
+  if (!cell || board.has(cell) || !validCell(...parseKey(cell))) return null;
+  let best = null, size = 0;
+  for (const fruit of FRUITS) {
+    const next = new Map(board);
+    next.set(cell, fruit);
+    const group = groupFrom(next, cell);
+    if (group.length > size && group.length > 1) {
+      size = group.length;
+      best = { fruit, group };
+    }
+  }
+  return best;
+}
+
 function settleBoard(next, popped) {
   const attached = new Set();
   const queue = [];
@@ -88,7 +105,7 @@ function settleBoard(next, popped) {
 }
 
 export function bombCells(board, cell) {
-  return cell ? [cell, ...neighbors(...parseKey(cell))].filter((k) => board.has(k)) : [];
+  return cell ? [cell, ...neighbors(...parseKey(cell))].filter((k) => board.has(k) && board.get(k) !== CHICK) : [];
 }
 export function bombCenter(board, contact) {
   return contact.kind === 'fruit' && board.has(contact.hitKey) ? contact.hitKey : snapCell(board, contact);
@@ -205,10 +222,10 @@ export const DEMO_LEVEL = Object.freeze({
 });
 export class BubbleGame {
   constructor({ rows = DEMO_LEVEL.rows, shots = DEMO_LEVEL.shots,
-    seed = DEMO_LEVEL.seed, current, next, goal = null, bombs = 0 } = {}) {
+    seed = DEMO_LEVEL.seed, current, next, goal = null, bombs = 0, rainbows = 0 } = {}) {
     if (!Number.isInteger(shots) || shots <= 0) throw new RangeError('shots must be positive');
     this.board = makeBoard(rows);
-    if (goal && (!FRUITS.includes(goal.fruit) || !Number.isInteger(goal.count) || goal.count < 1 ||
+    if (goal && (!(FRUITS.includes(goal.fruit) || goal.fruit === CHICK) || !Number.isInteger(goal.count) || goal.count < 1 ||
         [...this.board.values()].filter((fruit) => fruit === goal.fruit).length < goal.count)) {
       throw new RangeError('Impossible harvest goal');
     }
@@ -217,6 +234,8 @@ export class BubbleGame {
     this.harvestCells = new Set(goal ? [...this.board.keys()].filter((cell) => this.board.get(cell) === goal.fruit) : []);
     this.harvested = 0;
     this.bombs = bombs;
+    if (!Number.isInteger(rainbows) || rainbows < 0) throw new RangeError('Invalid rainbow count');
+    this.rainbows = rainbows;
     this.random = seededRandom(seed);
     this.shots = shots;
     this.phase = this.board.size === 0 ? 'won' : 'ready';
@@ -229,7 +248,7 @@ export class BubbleGame {
     this.pauseFrom = null;
   }
   chooseFruit() {
-    const available = [...new Set(this.board.values())].filter(fruit => fruit !== CRATE).sort();
+    const available = [...new Set(this.board.values())].filter(fruit => FRUITS.includes(fruit)).sort();
     const types = available.length ? available : FRUITS;
     return types[Math.floor(this.random() * types.length)];
   }
@@ -248,13 +267,17 @@ export class BubbleGame {
     [this.current, this.next] = [this.next, this.current];
     return true;
   }
-  fire(target, bomb = false) {
+  fire(target, bomb = false, rainbow = false) {
     if (this.phase !== 'ready' && this.phase !== 'aiming') return false;
     const path = target ? traceShot(this.board, target) : this.aimPath;
-    if (!path || (bomb && !this.bombs)) return false;
-    this.flight = { ...path, travel: 0, fruit: bomb ? 'bomb' : this.current, bomb, position: { ...ORIGIN } };
+    if (!path || (bomb && (!this.bombs || rainbow)) || (rainbow && !this.rainbows)) return false;
+    const rainbowFruit = rainbow ? rainbowChoice(this.board, snapCell(this.board, path.contact))?.fruit : null;
+    if (rainbow && !rainbowFruit) return false;
+    this.flight = { ...path, travel: 0, fruit: bomb ? 'bomb' : rainbow ? 'rainbow' : this.current,
+      bomb, rainbowFruit, position: { ...ORIGIN } };
     this.shots -= 1;
     if (bomb) this.bombs -= 1;
+    else if (rainbow) this.rainbows -= 1;
     else {
       this.current = this.next;
       this.next = this.chooseFruit();
@@ -275,11 +298,11 @@ export class BubbleGame {
       this.lastResolution = { blocked: true, popped: [], dropped: [], removed: 0 };
       this.phase = 'lost';
     } else {
-      const resolved = this.flight.bomb ? resolveBomb(this.board, cell) : resolvePlacement(this.board, cell, this.flight.fruit);
+      const resolved = this.flight.bomb ? resolveBomb(this.board, cell) : resolvePlacement(this.board, cell, this.flight.rainbowFruit ?? this.flight.fruit);
       for (const key of [...resolved.popped, ...resolved.dropped]) {
         if (this.harvestCells.delete(key)) this.harvested += 1;
       }
-      this.score += [...resolved.popped, ...resolved.dropped].filter(k => this.board.get(k) !== CRATE).length;
+      this.score += [...resolved.popped, ...resolved.dropped].filter(k => ![CRATE, CHICK].includes(this.board.get(k))).length;
       this.board = resolved.board;
       this.lastResolution = { ...resolved, cell, blocked: false };
       this.phase = (this.goal ? this.harvested >= this.goal.count : this.board.size === 0) ? 'won'

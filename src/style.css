@@ -179,3 +179,5 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 #map-pages { position: absolute; z-index: 1; bottom: 3%; right: 3%; display: flex; gap: 4px; }
 #map-pages button { min-width: 44px; min-height: 44px; border: 2px solid #ffc96a; border-radius: 12px; color: #fff3d4; background: #663717; font-size: 24px; }
 #map-pages button:disabled { opacity: .46; }
+.boosters #rainbow[aria-pressed=true] { border-color: #ffcff5; box-shadow: inset 0 0 6px #ffcff5, 0 0 6px #f29ddd; }
+#rainbow-count { border-radius: 1em; background: #fff0bf; color: #603610; padding: 0 .35em; text-shadow: none; }

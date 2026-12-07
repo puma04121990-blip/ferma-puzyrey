@@ -1,4 +1,4 @@
-import { BubbleGame, ORIGIN, COLS, FIELD_HEIGHT, cellCenter, parseKey, pathPoint, snapCell, bombCenter, bombCells } from './engine.mjs';
+import { BubbleGame, ORIGIN, COLS, FIELD_HEIGHT, cellCenter, parseKey, pathPoint, snapCell, bombCenter, bombCells, rainbowChoice, CHICK } from './engine.mjs';
 import { ratingFor } from './levels.mjs';
 import { loadedFruitCenter, fruitInFlight, LOADED_SIZE, MUZZLE_OFFSET } from './presentation.mjs';
 
@@ -13,6 +13,8 @@ const resumeButton = document.getElementById('resume');
 const shotsLabel = document.getElementById('shots');
 const scoreLabel = document.getElementById('score');
 const nextFruit = document.getElementById('next-fruit');
+const rainbowButton = document.getElementById('rainbow');
+const rainbowCount = document.getElementById('rainbow-count');
 const bombButton = document.getElementById('bomb');
 const bombCount = document.getElementById('bomb-count');
 const objective = document.querySelector('.objective');
@@ -26,7 +28,7 @@ const paths = {
   apple:'assets/fruits/apple.png', pear:'assets/fruits/pear.png', grape:'assets/fruits/grape.png',
   orange:'assets/fruits/orange.png', watermelon:'assets/fruits/watermelon.png',
   cannonBase:'assets/cannon/cannon-base.png', cannonBarrel:'assets/cannon/cannon-barrel.png',
-  bomb:'assets/boosters/bomb.png', aimDot:'assets/effects/aim-dot.png', aimContact:'assets/effects/aim-contact.png'
+  bomb:'assets/boosters/bomb.png', rainbow:'assets/boosters/rainbow.png', aimDot:'assets/effects/aim-dot.png', aimContact:'assets/effects/aim-contact.png'
 };
 const sprites = {};
 for (const [name, path] of Object.entries(paths)) {
@@ -45,7 +47,8 @@ let effects = [];
 let precision = 0;
 let precisionArmed = false;
 let bombArmed = false;
-const harvestNames = { apple: 'Яблоки', pear: 'Груши', grape: 'Виноград', orange: 'Апельсины', watermelon: 'Арбузы' };
+let rainbowArmed = false;
+const harvestNames = { apple: 'Яблоки', pear: 'Груши', grape: 'Виноград', orange: 'Апельсины', watermelon: 'Арбузы', chick: 'Цыплята' };
 const reduceEffects = window.matchMedia('(prefers-reduced-motion: reduce)');
 const fruitColors = { apple: '#ff592c', pear: '#d3ef43', grape: '#ec90ff', orange: '#ffbf32', watermelon: '#81d845' };
 let active = true;
@@ -56,6 +59,7 @@ export function startRound(config, onResult, followingLabel) {
   precision = config?.id && config.id !== 'tutorial' ? 1 : 0;
   precisionArmed = false;
   bombArmed = false;
+  rainbowArmed = false;
   nextLabel = followingLabel;
   effects = [];
   resultHandler = onResult;
@@ -86,6 +90,15 @@ let lastTime = 0;
 let uiSnapshot = '';
 
 function paintSprite(name, x, y, size, height = size) {
+  if (name === CHICK) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(size, height);
+    ctx.strokeStyle = '#713a19'; ctx.lineWidth = .055;
+    ctx.fillStyle = '#ffd35c'; ctx.beginPath(); ctx.ellipse(-.07, .11, .38, .30, -.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffe787'; ctx.beginPath(); ctx.arc(.12, -.18, .24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ff9b43'; ctx.beginPath(); ctx.moveTo(.30, -.17); ctx.lineTo(.46, -.09); ctx.lineTo(.30, -.04); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#502d19'; ctx.beginPath(); ctx.arc(.16, -.20, .04, 0, Math.PI * 2); ctx.fill();
+    ctx.restore(); return;
+  }
   if (name === 'crate') {
     ctx.save(); ctx.translate(x, y); ctx.scale(size, height);
     ctx.fillStyle = '#713a19'; ctx.fillRect(-.46, -.44, .92, .88);
@@ -133,7 +146,12 @@ function render() {
     ctx.save();
     const t = age / (falling ? .59 : .34);
     ctx.globalAlpha = Math.max(0, 1 - t);
-    if (falling) {
+    if (falling && fruit === CHICK) {
+      // The chick descends safely on a visible leaf instead of popping.
+      ctx.fillStyle = '#5e9f39';
+      ctx.beginPath(); ctx.ellipse(x, y + age * age * 6 + .30, .58, .12, -.15, 0, Math.PI * 2); ctx.fill();
+      paintSprite(fruit, x, y + age * age * 6, .88);
+    } else if (falling) {
       paintSprite(fruit, x + Math.sin(age * 5 + x) * t * .45, y + age * age * 10, .96);
     } else {
       ctx.fillStyle = fruitColors[fruit] || '#fff5ae';
@@ -155,6 +173,13 @@ function render() {
       paintSprite('aimDot', p.x, p.y, .23);
     }
     paintSprite('aimContact', aim.contact.x, aim.contact.y, .48);
+    if (rainbowArmed) {
+      const match = rainbowChoice(game.board, snapCell(game.board, aim.contact));
+      if (match) {
+        const pos = cellCenter(...parseKey(match.group[0]));
+        paintSprite(match.fruit, pos.x, pos.y, .64);
+      }
+    }
     if (bombArmed) {
       const center = bombCenter(game.board, aim.contact);
       for (const cell of bombCells(game.board, center)) {
@@ -210,12 +235,12 @@ function render() {
     paintSprite(game.flight.fruit, x, y, size);
   } else {
     const { x, y } = loadedFruitCenter(a);
-    paintSprite(bombArmed ? 'bomb' : game.current, x, y, LOADED_SIZE);
+    paintSprite(bombArmed ? 'bomb' : rainbowArmed ? 'rainbow' : game.current, x, y, LOADED_SIZE);
   }
   ctx.restore();
 }
 function updateUI() {
-  const signature = [game.phase,game.shots,game.score,game.current,game.next,game.board.size,precision,precisionArmed,game.harvested,game.bombs,bombArmed].join('|');
+  const signature = [game.phase,game.shots,game.score,game.current,game.next,game.board.size,precision,precisionArmed,game.harvested,game.bombs,bombArmed,game.rainbows,rainbowArmed].join('|');
   if (signature === uiSnapshot) return;
   uiSnapshot = signature;
   const tutorial = currentLevel?.id === 'tutorial';
@@ -228,14 +253,19 @@ function updateUI() {
   objectivePanel.dataset.harvest = String(!!harvest);
   nextFruit.src = `./assets/fruits/${game.next}.png`;
   const readyToShoot = ['ready','aiming'].includes(game.phase);
-  swapButton.disabled = !readyToShoot || bombArmed;
+  swapButton.disabled = !readyToShoot || bombArmed || rainbowArmed;
   precisionButton.disabled = !precision || !readyToShoot;
   precisionButton.setAttribute('aria-pressed', String(precisionArmed));
   precisionCount.textContent = String(precision);
   bombButton.disabled = !game.bombs || !['ready','aiming'].includes(game.phase);
   bombButton.setAttribute('aria-pressed', String(bombArmed));
   bombCount.textContent = currentLevel?.bombs ? String(game.bombs) : '🔒';
-  precisionHint.textContent = bombArmed ? 'Бомба заряжена: уберёт выделенные плоды'
+  rainbowButton.disabled = !game.rainbows || !readyToShoot;
+  rainbowButton.setAttribute('aria-pressed', String(rainbowArmed));
+  rainbowCount.textContent = currentLevel?.rainbows ? String(game.rainbows) : '🔒';
+  precisionHint.textContent = rainbowArmed ? 'Радуга заряжена: показывает выбранный цвет'
+    : game.rainbows && !precisionArmed && !bombArmed ? 'Радуга ×1: подбирает цвет соседней группы'
+    : bombArmed ? 'Бомба заряжена: уберёт выделенные плоды'
     : game.bombs && !precisionArmed ? 'Бомба ×1: убирает цель и соседей' : tutorial ? 'Точный прицел откроется после обучения'
     : precisionArmed ? 'Точный прицел включён: наведись и стреляй'
     : precision ? 'Прицел ×1: показывает клетку попадания' : 'Точный прицел использован';
@@ -267,8 +297,8 @@ function updateUI() {
     ? (harvest ? 'Цель выполнена · ' + harvest : 'Цель выполнена')
     : (harvest || `Осталось плодов: ${game.board.size}`);
   const resultFruit = document.getElementById('result-fruit');
-  resultFruit.hidden = !game.goal || !ended;
-  if (game.goal) resultFruit.src = `./assets/fruits/${game.goal.fruit}.png`;
+  resultFruit.hidden = !game.goal || game.goal.fruit === CHICK || !ended;
+  if (game.goal && game.goal.fruit !== CHICK) resultFruit.src = `./assets/fruits/${game.goal.fruit}.png`;
   document.getElementById('result-harvest').hidden = !won;
   for (const id of ['game-top', 'game-arena', 'game-bottom']) {
     document.getElementById(id).inert = paused || ended;
@@ -293,8 +323,9 @@ function toGamePoint(event) {
     y:(event.clientY - r.top) * FIELD_HEIGHT / r.height};
 }
 function fire(target) {
-  if (!game.fire(target, bombArmed)) return;
+  if (!game.fire(target, bombArmed, rainbowArmed)) { game.cancelAim(); return; }
   bombArmed = false;
+  rainbowArmed = false;
   if (precisionArmed) {
     precision -= 1;
     precisionArmed = false;
@@ -303,13 +334,19 @@ function fire(target) {
 precisionButton.addEventListener('click', () => {
   if (!active || !precision || !['ready', 'aiming'].includes(game.phase)) return;
   precisionArmed = !precisionArmed;
-  if (precisionArmed) bombArmed = false;
+  if (precisionArmed) { bombArmed = false; rainbowArmed = false; }
   updateUI();
 });
 bombButton.addEventListener('click', () => {
   if (!active || !game.bombs || !['ready','aiming'].includes(game.phase)) return;
   bombArmed = !bombArmed;
-  if (bombArmed) precisionArmed = false;
+  if (bombArmed) { precisionArmed = false; rainbowArmed = false; }
+  updateUI();
+});
+rainbowButton.addEventListener('click', () => {
+  if (!active || !game.rainbows || !['ready','aiming'].includes(game.phase)) return;
+  rainbowArmed = !rainbowArmed;
+  if (rainbowArmed) { precisionArmed = false; bombArmed = false; }
   updateUI();
 });
 canvas.addEventListener('pointerdown', e => {

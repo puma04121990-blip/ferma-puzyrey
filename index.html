@@ -42,7 +42,7 @@
         <h1>Карта уровней</h1>
         <p class="map-chapter" id="map-chapter-label">Глава 1 · 8 уровней</p>
       </header>
-      <svg class="berry-trail" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><path d="M38 131.4 C35 120 13 118 24 102 C31 91 61 88 65 72 C73 52 38 55 45 37.5" /></svg>
+      <svg class="berry-trail" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><path d="M23 120 C44 126 62 126 70 120 S82 101 76 97.5 C62 91 40 103 30 97.5 S16 81 22 75 C30 68 57 81 71 75 S84 57 75 52.5 C64 46 42 58 28 52.5 S18 36 23 30 C32 23 53 35 71 30" /></svg>
       <ol class="map-trail" id="map-trail" aria-label="Маршрут по саду"></ol>
       <nav id="map-pages" aria-label="Главы" hidden>
         <button id="map-prev" type="button" aria-label="Предыдущая глава">‹</button>
@@ -109,7 +109,7 @@
   </div>
   <footer id="game-bottom" class="bottom-hud">
     <div class="boosters" aria-label="Бустеры">
-      <button type="button" disabled title="Радужный плод: в разработке"><img src="./assets/boosters/rainbow.png" alt="" /> <span>Радуга 🔒</span></button>
+      <button id="rainbow" type="button" disabled aria-pressed="false" aria-describedby="precision-hint" title="Радуга доступна на уровне 14"><img src="./assets/boosters/rainbow.png" alt="" /> <span>Радуга <b id="rainbow-count">🔒</b></span></button>
       <button id="bomb" type="button" disabled aria-pressed="false" aria-describedby="precision-hint" title="Бомба доступна на уровне 5"><img src="./assets/boosters/bomb.png" alt="" /> <span>Бомба <b id="bomb-count">🔒</b></span></button>
       <button type="button" disabled title="Огненный шар: в разработке"><img src="./assets/boosters/fireball.png" alt="" /> <span>Огонь 🔒</span></button>
       <button id="precision" type="button" disabled aria-pressed="false" aria-describedby="precision-hint"><img src="./assets/boosters/aim.png" alt="" /> <span>Прицел <b id="precision-count">0</b></span></button>

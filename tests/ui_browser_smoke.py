@@ -116,7 +116,7 @@ async def test_second_chapter(browser):
     await page.goto(URL)
     await page.locator("#menu-play").tap()
     await page.locator("#map-next-page").tap()
-    assert await page.locator(".map-medal:disabled").count() == 4
+    assert await page.locator(".map-medal:disabled").count() == 10
     assert "предыдущую главу" in await page.locator("#map-status").inner_text()
     await page.locator("#map-prev").tap()
     assert await page.locator(".map-medal").count() == 8
@@ -126,7 +126,7 @@ async def test_second_chapter(browser):
         Array.from({length:8},(_,i) => ['orchard-'+(i+1),2]))}))""")
     await page.reload()
     await page.locator("#menu-play").tap()
-    assert await page.locator("#map-chapter-label").inner_text() == "Глава 2 · уровней: 4"
+    assert await page.locator("#map-chapter-label").inner_text() == "Глава 2 · уровней: 10"
     assert await page.locator("#map-level-9").is_enabled()
     assert await page.locator("#map-level-10").is_disabled()
     await page.screenshot(path=str(ARTIFACTS / "second-chapter-map.png"))
@@ -136,9 +136,23 @@ async def test_second_chapter(browser):
         (10, [(.25, .05, True), (.25, 2, False)]),
         (11, [(3.25, .05, False)]),
         (12, [(.4, 7.2, True), (.4, 1.8, False)]),
+        (13, [(.35, 5, True), (.35, .15, False)]),
+        (14, [(.35, 6.5, False), (.35, 2, True)]),
+        (15, [(.35, .15, False), (.35, 4, True)]),
+        (16, [(.35, 2, False)]),
+        (17, [(.35, 2, True)]),
+        (18, [(4.85, 7.5, True), (.35, .15, False)]),
     ]:
         assert await page.locator("#level-label").inner_text() == f"Уровень {level}"
         assert await page.locator("#bomb").is_disabled()
+        if level == 14:
+            await page.locator("#rainbow").tap()
+            assert await page.locator("#rainbow").get_attribute("aria-pressed") == "true"
+            await page.locator("#rainbow").tap()
+            assert await page.locator("#rainbow-count").inner_text() == "1"
+            await page.locator("#rainbow").tap()
+        if level in (16, 18):
+            assert "Цыплята" in await page.locator(".objective").inner_text()
         if level == 11:
             assert "ящиком" in await page.locator("#field-hint").inner_text()
             await page.screenshot(path=str(ARTIFACTS / "chapter-two-crate.png"))
@@ -154,19 +168,23 @@ async def test_second_chapter(browser):
                 "(n) => Number(document.querySelector('#shots').textContent) === n",
                 arg=shots_before - 1,
             )
+            if level == 14 and index == 0:
+                assert await page.locator("#rainbow-count").inner_text() == "0"
             if index < len(route) - 1:
                 await page.wait_for_function("!document.querySelector('#swap').disabled")
         await page.wait_for_function("document.querySelector('#modal').dataset.phase === 'won'")
-        if level < 12:
+        if level == 18:
+            assert "Цыплята 2/2" in await page.locator("#result-goal-text").inner_text()
+        if level < 18:
             await page.locator("#modal-next").tap()
     await page.reload()
     await page.locator("#menu-play").tap()
-    assert await page.locator(".map-medal[data-state=complete]").count() == 4
+    assert await page.locator(".map-medal[data-state=complete]").count() == 10
     await page.locator("#map-prev").tap()
     assert await page.locator(".map-medal[data-state=complete]").count() == 8
     assert not errors, errors
     await context.close()
-    print("PASS second chapter: locked entry, touch completion 9–12 and preserved stars")
+    print("PASS second chapter: locked entry, touch completion 9–18, rainbow, rescue and preserved stars")
 
 
 async def inspect_map(browser, width, height):
@@ -196,6 +214,17 @@ async def inspect_map(browser, width, height):
             rect = await el.bounding_box()
             assert rect and 0 <= rect["y"] and rect["y"] + rect["height"] <= height
     await page.screenshot(path=str(ARTIFACTS / f"map-{width}x{height}.png"))
+    await page.locator("#map-next-page").click()
+    meds = await page.locator(".map-medal").all()
+    assert len(meds) == 10
+    assert await page.locator("#map-prev").is_visible()
+    boxes = []
+    for el in meds:
+        box = await el.bounding_box()
+        assert box and min(box["width"], box["height"]) >= 44
+        assert not any(min(box["x"]+box["width"], b["x"]+b["width"]) > max(box["x"], b["x"]) and
+            min(box["y"]+box["height"], b["y"]+b["height"]) > max(box["y"], b["y"]) for b in boxes)
+        boxes.append(box)
     await page.locator("#map-tutorial").click()
     assert await page.locator("#tutorial-banner").is_visible()
     await context.close()
