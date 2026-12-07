@@ -1,3 +1,4 @@
+import { farmSound } from './sound-browser.mjs';
 import { startRound, stopRound } from './main.mjs';
 import { TUTORIAL, CHAPTERS, CAMPAIGN, levelUnlocked } from './levels.mjs';
 
@@ -24,7 +25,7 @@ function storeProfile(nextProfile) {
   durable = persistFarmProfile(storage, profile);
   byId('game-coins').textContent = String(profile.balance);
 }
-const drawFarm = mountFarm({ getProfile: () => profile, save: storeProfile, isDurable: () => durable });
+const drawFarm = mountFarm({ getProfile: () => profile, save: storeProfile, isDurable: () => durable, onUpgrade: () => farmSound.play('purchase') });
 function goFarm() {
   stopRound();
   drawFarm();

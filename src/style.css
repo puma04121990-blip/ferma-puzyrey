@@ -258,3 +258,8 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 .finale-panel h1 { margin:3px auto; font-size:clamp(23px,8cqw,36px); }
 .finale-panel p { margin:4px auto; font-weight:750; }
 .finale-logo { width:min(62%,210px); max-height:26dvh; object-fit:contain; }
+.sound-toggle { min-height:44px; padding:5px 9px; border:2px solid #ffc96a; border-radius:12px; color:#fff3d4; background:#603617; font-size:clamp(11px,3.8cqw,14px); font-weight:850; }
+.menu-sound { position:absolute; top:max(6px,env(safe-area-inset-top)); right:max(7px,env(safe-area-inset-right)); z-index:1; }
+.country-menu { position:relative; padding-top:max(55px, calc(env(safe-area-inset-top) + 49px)); }
+.harvest-link-mark { font-size:.86em; color:#67320e; margin-inline-start:4px; white-space:nowrap; }
+#result-coins { flex-wrap:wrap; justify-content:center; }

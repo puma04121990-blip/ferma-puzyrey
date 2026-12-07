@@ -12,6 +12,7 @@
 <body>
 <main>
 <section id="menu-screen" class="game-shell country-menu" aria-label="Главное меню">
+  <button type="button" class="sound-toggle menu-sound" id="menu-sound" aria-pressed="true">Звук включён</button>
   <img class="menu-logo" src="./assets/ui/logo-farm.webp" alt="Ферма Пузырей" />
   <div class="menu-hero" aria-hidden="true">
     <img class="hero-base" src="./assets/cannon/cannon-base.png" alt="" />
@@ -213,7 +214,7 @@
         <strong id="result-goal-text"></strong>
       </div>
       <p id="modal-description">Игра приостановлена.</p>
-      <button type="button" id="result-coins" class="result-coins" aria-label="Подробнее об урожае" hidden><img src="./assets/ui/icons/icon-coin.png" alt="" /><span id="result-coins-label"></span></button>
+      <button type="button" id="result-coins" class="result-coins" aria-label="Подробнее об урожае" hidden><img src="./assets/ui/icons/icon-coin.png" alt="" /><span id="result-coins-label"></span><span class="harvest-link-mark" aria-hidden="true">Урожай ›</span></button>
       <div id="result-harvest" class="result-harvest" aria-hidden="true" hidden>
         <i></i><i></i><i></i><i></i>
         <img src="./assets/fruits/grape.png" alt="" />
@@ -223,6 +224,7 @@
         <img src="./assets/fruits/watermelon.png" alt="" />
       </div>
       <div class="modal-actions">
+        <button type="button" id="pause-sound" class="sound-toggle" aria-pressed="true" hidden>Звук включён</button>
         <button type="button" id="resume" class="image-action">Продолжить</button>
         <button type="button" id="modal-next" class="image-action" hidden>Первый уровень</button>
         <button type="button" id="restart" class="image-action alt">Повторить</button>

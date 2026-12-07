@@ -1,3 +1,4 @@
+import { farmSound } from './sound-browser.mjs';
 import { BubbleGame, ORIGIN, COLS, FIELD_HEIGHT, cellCenter, parseKey, pathPoint, MAX_ROWS, snapCell, bombCenter, bombCells, rainbowChoice, CHICK, glassAt } from './engine.mjs';
 import { ratingFor } from './levels.mjs';
 import { loadedFruitCenter, fruitInFlight, LOADED_SIZE, MUZZLE_OFFSET } from './presentation.mjs';
@@ -76,6 +77,7 @@ export function startRound(config, onResult, followingLabel) {
 }
 
 export function stopRound() {
+  farmSound.silence();
   active = false;
   cancelTouch();
 }
@@ -336,6 +338,7 @@ function updateUI() {
   modal.dataset.phase = game.phase;
   modal.classList.toggle('hidden', !(paused || ended));
   resumeButton.hidden = !paused;
+  document.getElementById('pause-sound').hidden = !paused;
   const nextButton = document.getElementById('modal-next');
   nextButton.hidden = !(nextLabel && game.phase === 'won');
   if (nextLabel) nextButton.textContent = tutorial || currentLevel?.id === 'festival-60' ? nextLabel : 'Дальше: ' + nextLabel.toLowerCase();
@@ -389,6 +392,7 @@ function toGamePoint(event) {
 }
 function fire(target) {
   if (!game.fire(target, bombArmed, rainbowArmed, fireArmed)) { game.cancelAim(); return; }
+  farmSound.play('shot');
   bombArmed = false;
   rainbowArmed = false;
   fireArmed = false;
@@ -461,6 +465,7 @@ pauseButton.addEventListener('click', () => {
   if (!active) return;
   cancelTouch();
   game.pause();
+  farmSound.silence();
   updateUI();
   resumeButton.focus?.();
 });
@@ -484,9 +489,18 @@ function frame(timestamp) {
   lastTime = timestamp;
   if (active) {
     const previousBoard = game.board;
+    const wasFlying = game.phase === 'flying';
     const previousPressure = game.pressureState.rows;
     const flightFruit = game.flight?.fruit;
     game.step(dt);
+    if (wasFlying && game.phase !== 'flying') {
+      const resolved = game.lastResolution;
+      if (game.phase === 'won') farmSound.play('won');
+      else if (game.phase === 'lost') farmSound.play('lost');
+      else if (resolved?.damaged?.length) farmSound.play('glass');
+      else if (resolved?.dropped.length) farmSound.play('drop');
+      else if (resolved?.popped.length) farmSound.play('pop');
+    }
     if (reduceEffects.matches) effects = [];
     else if (game.phase !== 'paused') {
       effects = effects.filter((effect) => (effect.age += Math.min(.1, dt)) < (effect.falling ? .59 : .34));

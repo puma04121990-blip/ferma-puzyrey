@@ -517,6 +517,54 @@ async def test_festival(browser):
     print("PASS festival: touch 49–60, separate counters, ending and replay access")
 
 
+async def test_sound(browser):
+    context = await browser.new_context(viewport={"width":320,"height":480}, is_mobile=True, has_touch=True)
+    page = await context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    await page.add_init_script("""(() => {
+      window.oscillatorCount=0;
+      const orig=AudioContext.prototype.createOscillator;
+      AudioContext.prototype.createOscillator=function() {
+        window.oscillatorCount++;
+        return orig.call(this);
+      };
+      localStorage.setItem('babyl-farms:campaign:v1',JSON.stringify({tutorial:true,stars:{}}));
+    })()""")
+    await page.goto(URL)
+    assert await page.evaluate("window.oscillatorCount") == 0
+    button = await page.locator("#menu-sound").bounding_box()
+    logo = await page.locator(".menu-logo").bounding_box()
+    assert button and logo and button["height"] >= 44 and button["y"] + button["height"] <= logo["y"] + .1
+    await page.locator("#menu-sound").tap()
+    assert await page.locator("#menu-sound").get_attribute("aria-pressed") == "false"
+    await page.locator("#menu-play").tap()
+    await page.locator("#map-level").tap()
+
+    async def shoot(value):
+        field=await page.locator("#field").bounding_box()
+        assert field
+        await page.touchscreen.tap(field["x"]+field["width"]*value/8, field["y"]+1)
+        await page.wait_for_function("document.querySelector('#modal').dataset.phase==='flying'")
+        await page.wait_for_function("document.querySelector('#modal').dataset.phase==='ready'")
+
+    await shoot(.5)
+    assert await page.evaluate("window.oscillatorCount") == 0
+    await page.locator("#pause").tap()
+    await page.locator("#pause-sound").tap()
+    assert await page.locator("#pause-sound").get_attribute("aria-pressed") == "true"
+    await page.locator("#resume").tap()
+    await shoot(3.5)
+    assert await page.evaluate("window.oscillatorCount") > 0
+    await page.locator("#pause").tap()
+    await page.locator("#pause-sound").tap()
+    await page.reload()
+    assert await page.locator("#menu-sound").get_attribute("aria-pressed") == "false"
+    assert not errors,errors
+    await context.close()
+    print("PASS sound: no cues muted, gesture starts sound, pause control, preference survives reload")
+
+
 async def inspect_map(browser, width, height):
     context = await browser.new_context(viewport={"width": width, "height": height},
         is_mobile=width <= 430, has_touch=width <= 430, reduced_motion="reduce")
@@ -922,6 +970,7 @@ async def main():
             await test_pond(browser)
             await test_mill(browser)
             await test_festival(browser)
+            await test_sound(browser)
             await test_vk_launch(browser)
             await browser.close()
     finally:

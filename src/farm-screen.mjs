@@ -3,7 +3,7 @@ import { UPGRADES, chooseUpgrade } from './farm-profile.mjs';
 const optionNames = { honey:'Медовые', green:'Зелёные', berries:'Ягоды', flowers:'Цветы',
   lantern:'Фонарь', flags:'Флажки' };
 
-export function mountFarm({ getProfile, save, isDurable }) {
+export function mountFarm({ getProfile, save, isDurable, onUpgrade }) {
   const view = document.getElementById('farm-screen');
   const scene = view.querySelector('#farm-scene');
   const wallet = view.querySelector('#farm-coins');
@@ -45,6 +45,7 @@ export function mountFarm({ getProfile, save, isDurable }) {
       const result = chooseUpgrade(before, item.id, select.value);
       if (result.reason) { sync(); return; }
       save(result.profile);
+      if (!before.upgrades[item.id]) onUpgrade?.();
       sync();
       notice.textContent = before.upgrades[item.id] ? 'Вид обновлён.' : 'Построено: ' + item.title.toLowerCase() + '.';
     });
