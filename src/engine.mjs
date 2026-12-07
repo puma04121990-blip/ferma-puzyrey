@@ -64,6 +64,10 @@ export function resolvePlacement(board, key, fruit) {
   const matched = groupFrom(next, key);
   const popped = matched.length >= 3 ? matched : [];
   for (const k of popped) next.delete(k);
+  return settleBoard(next, popped);
+}
+
+function settleBoard(next, popped) {
   const attached = new Set();
   const queue = [];
   for (const k of next.keys()) {
@@ -78,6 +82,19 @@ export function resolvePlacement(board, key, fruit) {
   const dropped = [];
   for (const k of next.keys()) if (!attached.has(k)) { dropped.push(k); next.delete(k); }
   return { board: next, popped, dropped, removed: popped.length + dropped.length };
+}
+
+export function bombCells(board, cell) {
+  return cell ? [cell, ...neighbors(...parseKey(cell))].filter((k) => board.has(k)) : [];
+}
+export function bombCenter(board, contact) {
+  return contact.kind === 'fruit' && board.has(contact.hitKey) ? contact.hitKey : snapCell(board, contact);
+}
+function resolveBomb(board, cell) {
+  const next = new Map(board);
+  const popped = bombCells(board, cell);
+  for (const k of popped) next.delete(k);
+  return settleBoard(next, popped);
 }
 
 function directionFor(target, origin) {
@@ -185,9 +202,18 @@ export const DEMO_LEVEL = Object.freeze({
 });
 export class BubbleGame {
   constructor({ rows = DEMO_LEVEL.rows, shots = DEMO_LEVEL.shots,
-    seed = DEMO_LEVEL.seed, current, next } = {}) {
+    seed = DEMO_LEVEL.seed, current, next, goal = null, bombs = 0 } = {}) {
     if (!Number.isInteger(shots) || shots <= 0) throw new RangeError('shots must be positive');
     this.board = makeBoard(rows);
+    if (goal && (!FRUITS.includes(goal.fruit) || !Number.isInteger(goal.count) || goal.count < 1 ||
+        [...this.board.values()].filter((fruit) => fruit === goal.fruit).length < goal.count)) {
+      throw new RangeError('Impossible harvest goal');
+    }
+    if (!Number.isInteger(bombs) || bombs < 0) throw new RangeError('Invalid bomb count');
+    this.goal = goal ? {...goal} : null;
+    this.harvestCells = new Set(goal ? [...this.board.keys()].filter((cell) => this.board.get(cell) === goal.fruit) : []);
+    this.harvested = 0;
+    this.bombs = bombs;
     this.random = seededRandom(seed);
     this.shots = shots;
     this.phase = this.board.size === 0 ? 'won' : 'ready';
@@ -219,14 +245,17 @@ export class BubbleGame {
     [this.current, this.next] = [this.next, this.current];
     return true;
   }
-  fire(target) {
+  fire(target, bomb = false) {
     if (this.phase !== 'ready' && this.phase !== 'aiming') return false;
     const path = target ? traceShot(this.board, target) : this.aimPath;
-    if (!path) return false;
-    this.flight = { ...path, travel: 0, fruit: this.current, position: { ...ORIGIN } };
+    if (!path || (bomb && !this.bombs)) return false;
+    this.flight = { ...path, travel: 0, fruit: bomb ? 'bomb' : this.current, bomb, position: { ...ORIGIN } };
     this.shots -= 1;
-    this.current = this.next;
-    this.next = this.chooseFruit();
+    if (bomb) this.bombs -= 1;
+    else {
+      this.current = this.next;
+      this.next = this.chooseFruit();
+    }
     this.aimPath = null;
     this.phase = 'flying';
     return true;
@@ -238,16 +267,19 @@ export class BubbleGame {
     this.flight.position = pathPoint(this.flight, this.flight.travel);
     if (this.flight.travel < this.flight.totalLength) return true;
     this.phase = 'resolving';
-    const cell = snapCell(this.board, this.flight.contact);
+    const cell = this.flight.bomb ? bombCenter(this.board, this.flight.contact) : snapCell(this.board, this.flight.contact);
     if (!cell) {
       this.lastResolution = { blocked: true, popped: [], dropped: [], removed: 0 };
       this.phase = 'lost';
     } else {
-      const resolved = resolvePlacement(this.board, cell, this.flight.fruit);
+      const resolved = this.flight.bomb ? resolveBomb(this.board, cell) : resolvePlacement(this.board, cell, this.flight.fruit);
+      for (const key of [...resolved.popped, ...resolved.dropped]) {
+        if (this.harvestCells.delete(key)) this.harvested += 1;
+      }
       this.board = resolved.board;
       this.score += resolved.removed;
       this.lastResolution = { ...resolved, cell, blocked: false };
-      this.phase = this.board.size === 0 ? 'won'
+      this.phase = (this.goal ? this.harvested >= this.goal.count : this.board.size === 0) ? 'won'
         : (this.shots === 0 || [...this.board.keys()].some(k => parseKey(k)[0] === MAX_ROWS - 1)) ? 'lost' : 'ready';
     }
     this.flight = null;

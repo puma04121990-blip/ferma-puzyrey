@@ -1,5 +1,5 @@
-const level = (id, label, shots, seed, current, next, rows) =>
-  Object.freeze({ id, label, shots, seed, current, next, rows: Object.freeze(rows.map(Object.freeze)) });
+const level = (id, label, shots, seed, current, next, rows, goal = null, bombs = 0) =>
+  Object.freeze({ id, label, shots, seed, current, next, goal: goal && Object.freeze(goal), bombs, rows: Object.freeze(rows.map(Object.freeze)) });
 
 export const TUTORIAL = level('tutorial', 'Обучение', 1, 142, 'apple', 'apple', [
   [null, null, null, 'apple', 'apple'],
@@ -19,13 +19,13 @@ export const CHAPTER = Object.freeze([
   // Remove the stem above the grapes and the whole bunch comes down.
   level('orchard-3', 'Уровень 3', 13, 1441, P, A, [
     [A,A,_,P,P,_,O,O], [A,_,_,P,_,_,O], [A,A,_,G,G,_,O,O], [_,_,G,G,G], [_,_,_,G,G],
-  ]),
+  ], { fruit: G, count: 6 }),
   level('orchard-4', 'Уровень 4', 15, 908, W, G, [
     [P,P,G,G,O,O,A,A], [P,G,G,O,O,A,A], [P,P,G,_,O,_,A,A], [W,W,G,_,O,A,A], [_,W,W,_,_,_,A],
   ]),
   level('orchard-5', 'Уровень 5', 15, 651, O, W, [
     [O,O,_,A,A,_,W,W], [O,O,_,A,_,W,W], [P,P,_,A,A,_,G,G], [P,P,_,A,_,G,G], [_,P,_,W,W,_,G],
-  ]),
+  ], { fruit: A, count: 5 }, 1),
   level('orchard-6', 'Уровень 6', 16, 1532, G, P, [
     [A,A,P,P,G,G,W,W], [A,P,P,G,G,W,W], [A,O,O,P,_,G,W,W], [O,O,P,_,G,G,W],
     [_,O,O,_,A,A,W,W], [_,_,O,_,A],

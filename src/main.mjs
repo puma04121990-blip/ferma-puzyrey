@@ -1,4 +1,4 @@
-import { BubbleGame, ORIGIN, COLS, FIELD_HEIGHT, cellCenter, parseKey, pathPoint, snapCell } from './engine.mjs';
+import { BubbleGame, ORIGIN, COLS, FIELD_HEIGHT, cellCenter, parseKey, pathPoint, snapCell, bombCenter, bombCells } from './engine.mjs';
 import { ratingFor } from './levels.mjs';
 import { loadedFruitCenter, fruitInFlight, LOADED_SIZE, MUZZLE_OFFSET } from './presentation.mjs';
 
@@ -13,6 +13,10 @@ const resumeButton = document.getElementById('resume');
 const shotsLabel = document.getElementById('shots');
 const scoreLabel = document.getElementById('score');
 const nextFruit = document.getElementById('next-fruit');
+const bombButton = document.getElementById('bomb');
+const bombCount = document.getElementById('bomb-count');
+const objective = document.querySelector('.objective');
+const objectivePanel = document.querySelector('.objective-panel');
 const precisionButton = document.getElementById('precision');
 const precisionCount = document.getElementById('precision-count');
 const precisionHint = document.getElementById('precision-hint');
@@ -22,7 +26,7 @@ const paths = {
   apple:'assets/fruits/apple.png', pear:'assets/fruits/pear.png', grape:'assets/fruits/grape.png',
   orange:'assets/fruits/orange.png', watermelon:'assets/fruits/watermelon.png',
   cannonBase:'assets/cannon/cannon-base.png', cannonBarrel:'assets/cannon/cannon-barrel.png',
-  aimDot:'assets/effects/aim-dot.png', aimContact:'assets/effects/aim-contact.png'
+  bomb:'assets/boosters/bomb.png', aimDot:'assets/effects/aim-dot.png', aimContact:'assets/effects/aim-contact.png'
 };
 const sprites = {};
 for (const [name, path] of Object.entries(paths)) {
@@ -40,6 +44,8 @@ let nextLabel;
 let effects = [];
 let precision = 0;
 let precisionArmed = false;
+let bombArmed = false;
+const harvestNames = { apple: 'Яблоки', pear: 'Груши', grape: 'Виноград', orange: 'Апельсины', watermelon: 'Арбузы' };
 const reduceEffects = window.matchMedia('(prefers-reduced-motion: reduce)');
 const fruitColors = { apple: '#ff592c', pear: '#d3ef43', grape: '#ec90ff', orange: '#ffbf32', watermelon: '#81d845' };
 let active = true;
@@ -49,6 +55,7 @@ export function startRound(config, onResult, followingLabel) {
   currentLevel = config;
   precision = config?.id?.startsWith('orchard-') ? 1 : 0;
   precisionArmed = false;
+  bombArmed = false;
   nextLabel = followingLabel;
   effects = [];
   resultHandler = onResult;
@@ -139,7 +146,19 @@ function render() {
       paintSprite('aimDot', p.x, p.y, .23);
     }
     paintSprite('aimContact', aim.contact.x, aim.contact.y, .48);
-    if (precisionArmed) {
+    if (bombArmed) {
+      const center = bombCenter(game.board, aim.contact);
+      for (const cell of bombCells(game.board, center)) {
+        const { x, y } = cellCenter(...parseKey(cell));
+        ctx.save();
+        ctx.strokeStyle = '#ffdb69';
+        ctx.lineWidth = .075;
+        ctx.beginPath();
+        ctx.arc(x, y, .49, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (precisionArmed) {
       const cell = snapCell(game.board, aim.contact);
       if (cell) {
         const { x, y } = cellCenter(...parseKey(cell));
@@ -182,12 +201,12 @@ function render() {
     paintSprite(game.flight.fruit, x, y, size);
   } else {
     const { x, y } = loadedFruitCenter(a);
-    paintSprite(game.current, x, y, LOADED_SIZE);
+    paintSprite(bombArmed ? 'bomb' : game.current, x, y, LOADED_SIZE);
   }
   ctx.restore();
 }
 function updateUI() {
-  const signature = [game.phase,game.shots,game.score,game.current,game.next,game.board.size,precision,precisionArmed].join('|');
+  const signature = [game.phase,game.shots,game.score,game.current,game.next,game.board.size,precision,precisionArmed,game.harvested,game.bombs,bombArmed].join('|');
   if (signature === uiSnapshot) return;
   uiSnapshot = signature;
   const tutorial = currentLevel?.id === 'tutorial';
@@ -195,12 +214,20 @@ function updateUI() {
   document.getElementById('tutorial-banner').hidden = !tutorial || !['ready', 'aiming'].includes(game.phase);
   shotsLabel.textContent = String(game.shots);
   scoreLabel.textContent = String(game.score);
+  const harvest = game.goal && `${harvestNames[game.goal.fruit]} ${Math.min(game.harvested, game.goal.count)}/${game.goal.count}`;
+  objective.textContent = harvest || 'Очистить поле';
+  objectivePanel.dataset.harvest = String(!!harvest);
   nextFruit.src = `./assets/fruits/${game.next}.png`;
-  swapButton.disabled = !['ready','aiming'].includes(game.phase);
-  precisionButton.disabled = !precision || swapButton.disabled;
+  const readyToShoot = ['ready','aiming'].includes(game.phase);
+  swapButton.disabled = !readyToShoot || bombArmed;
+  precisionButton.disabled = !precision || !readyToShoot;
   precisionButton.setAttribute('aria-pressed', String(precisionArmed));
   precisionCount.textContent = String(precision);
-  precisionHint.textContent = tutorial ? 'Точный прицел откроется после обучения'
+  bombButton.disabled = !game.bombs || !['ready','aiming'].includes(game.phase);
+  bombButton.setAttribute('aria-pressed', String(bombArmed));
+  bombCount.textContent = currentLevel?.bombs ? String(game.bombs) : '🔒';
+  precisionHint.textContent = bombArmed ? 'Бомба заряжена: уберёт выделенные плоды'
+    : game.bombs && !precisionArmed ? 'Бомба ×1: убирает цель и соседей' : tutorial ? 'Точный прицел откроется после обучения'
     : precisionArmed ? 'Точный прицел включён: наведись и стреляй'
     : precision ? 'Прицел ×1: показывает клетку попадания' : 'Точный прицел использован';
   const paused = game.phase === 'paused';
@@ -234,7 +261,7 @@ function updateUI() {
   }
   document.getElementById('modal-title').textContent = paused ? 'Пауза' : game.phase === 'won' ? (tutorial ? 'Обучение пройдено!' : 'Уровень пройден!') : 'Попробуй ещё!';
   document.getElementById('modal-description').textContent = paused ? 'Продолжить игру?' :
-    ended ? `${!tutorial && currentLevel ? currentLevel.label + ' · ' : ''}Убрано плодов: ${game.score}. Осталось выстрелов: ${game.shots}.${game.phase === 'won' && !tutorial && !nextLabel && currentLevel ? ' Первая глава завершена.' : ''}` : '';
+    ended ? `${!tutorial && currentLevel ? currentLevel.label + ' · ' : ''}Убрано плодов: ${game.score}. Осталось выстрелов: ${game.shots}.${harvest ? ' Цель: ' + harvest + '.' : ''}${game.phase === 'won' && !tutorial && !nextLabel && currentLevel ? ' Первая глава завершена.' : ''}` : '';
   hint.textContent = tutorial ? 'Наведи яблоко на пару и отпусти' : 'Наведи на плоды и отпусти';
   hint.hidden = game.phase !== 'ready' || game.shots < 1;
 }
@@ -244,7 +271,8 @@ function toGamePoint(event) {
     y:(event.clientY - r.top) * FIELD_HEIGHT / r.height};
 }
 function fire(target) {
-  if (!game.fire(target)) return;
+  if (!game.fire(target, bombArmed)) return;
+  bombArmed = false;
   if (precisionArmed) {
     precision -= 1;
     precisionArmed = false;
@@ -253,6 +281,13 @@ function fire(target) {
 precisionButton.addEventListener('click', () => {
   if (!active || !precision || !['ready', 'aiming'].includes(game.phase)) return;
   precisionArmed = !precisionArmed;
+  if (precisionArmed) bombArmed = false;
+  updateUI();
+});
+bombButton.addEventListener('click', () => {
+  if (!active || !game.bombs || !['ready','aiming'].includes(game.phase)) return;
+  bombArmed = !bombArmed;
+  if (bombArmed) precisionArmed = false;
   updateUI();
 });
 canvas.addEventListener('pointerdown', e => {

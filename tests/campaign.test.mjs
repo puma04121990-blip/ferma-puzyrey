@@ -76,7 +76,7 @@ const routes = [
   [[.25,3,true],[.25,3],[6.25,5,true]],
   [[.25,0,true],[.25,3],[2.25,7.5]],
   [[.25,0],[.25,0],[.25,5,true],[.25,6.5,true],[2.25,0]],
-  [[.25,6.5],[3.75,0],[.25,0,true],[.25,0],[.25,7.5],[.25,7.5,true],[1.25,7.5,true],[.25,5],[5.75,6.5,true]],
+  [[.25,6.5],[3.75,0],[.25,0,true],[.25,0],[.25,7.5],[.25,7.5,true],[1.25,7.5,true],[.25,0],[.25,3,true]],
   [[.25,0],[.25,5,true],[.25,0],[.25,5],[1.25,6.5,true],[2.25,0]],
   [[5.25,7.5,true],[.25,0],[.25,5,true],[.25,0,true],[.25,5],[7.75,7.5,true]],
   [[2.25,0,true],[.25,5],[.25,0,true],[4.75,6.5,true],[6.25,6.5,true],[.25,6.5,true],[2.25,0,true]],
@@ -87,11 +87,15 @@ routes.forEach((route, i) => {
     const game = new BubbleGame(level);
     let drops = 0;
     for (const [x, y, swap] of route) {
+      if (game.phase === 'won') break;
       shoot(game, x, swap, y);
       drops += game.lastResolution.dropped.length;
     }
     assert.equal(game.phase, 'won');
-    assert.equal(game.board.size, 0);
+    if (level.goal) {
+      assert.ok(game.harvested >= level.goal.count);
+      assert.ok(game.board.size > 0, 'harvest ends before full clear');
+    } else assert.equal(game.board.size, 0);
     assert.ok(game.shots > 0);
     if (level.id === 'orchard-3') assert.ok(drops >= 5);
   });

@@ -256,6 +256,55 @@ async def test_precision(browser):
     print("PASS precision: toggle, touch cancel, one charge per shot, attempt reset")
 
 
+async def test_harvest_and_bomb(browser):
+    context = await browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    page = await context.new_page()
+    await page.add_init_script("""localStorage.setItem('babyl-farms:campaign:v1',
+      JSON.stringify({tutorial:true, stars: {'orchard-1':2, 'orchard-2':2, 'orchard-3':2, 'orchard-4':2}}))""")
+    await page.goto(URL, wait_until="networkidle")
+    await page.locator("#menu-play").tap()
+    await page.locator("#map-level-5").tap()
+    assert await page.locator(".objective").inner_text() == "Яблоки 0/5"
+    bomb = page.locator("#bomb")
+    await bomb.tap()
+    assert await bomb.get_attribute("aria-pressed") == "true"
+    await page.locator("#precision").tap()
+    assert await bomb.get_attribute("aria-pressed") == "false"
+    await page.locator("#swap").tap()
+    await bomb.tap()
+    field = await page.locator("#field").bounding_box()
+    coords = {"x": field["x"] + field["width"] * .25 / 8, "y": field["y"] + field["height"] * 6.5 / 9.8}
+    cdp = await context.new_cdp_session(page)
+    await cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [coords]})
+    await page.screenshot(path=str(ARTIFACTS / "bomb-preview.png"))
+    await cdp.send("Input.dispatchTouchEvent", {"type": "touchCancel", "touchPoints": []})
+    assert await page.locator("#bomb-count").inner_text() == "1"
+    assert await page.locator("#shots").inner_text() == "15"
+    # This route uses a normal shot first, then the bomb without changing the queue.
+    await bomb.tap()
+    await page.touchscreen.tap(coords["x"], coords["y"])
+    await page.wait_for_function("document.querySelector('#shots').textContent === '14' && !document.querySelector('#swap').disabled")
+    for i, (x, y, mode) in enumerate(((.25, 6.5, 2), (2.75, 0, 0), (.25, 6.5, 0),
+        (.25, 7.5, 1), (.25, 6.5, 0), (.75, 6.5, 1), (.25, 0, 0), (.25, 3, 1))):
+        if mode == 2:
+            await bomb.tap()
+        elif mode == 1:
+            await page.locator("#swap").tap()
+        await page.touchscreen.tap(field["x"] + field["width"] * x / 8,
+                                   field["y"] + max(1, field["height"] * y / 9.8))
+        if i < 7:
+            await page.wait_for_function(
+                "(n) => Number(document.querySelector('#shots').textContent) === n && !document.querySelector('#swap').disabled",
+                arg=13 - i,
+            )
+    await page.wait_for_function("document.querySelector('#modal-title').textContent === 'Уровень пройден!'")
+    assert await page.locator(".objective").inner_text() == "Яблоки 5/5"
+    assert await page.locator("#bomb-count").inner_text() == "0"
+    assert await page.locator("#precision-count").inner_text() == "1"
+    await context.close()
+    print("PASS harvest and bomb on touch: aim, cancel, queue, threshold and win")
+
+
 async def test_mouse_input(browser):
     context = await browser.new_context(viewport={"width": 1280, "height": 720})
     page = await context.new_page()
@@ -434,6 +483,7 @@ async def main():
                 await inspect_viewport(browser, width, height)
             await test_mouse_input(browser)
             await test_precision(browser)
+            await test_harvest_and_bomb(browser)
             await capture_cannon_aim(browser)
             await test_touch_input(browser)
             for width, height in [(320, 480), (360, 640), (390, 844), (1280, 720)]:

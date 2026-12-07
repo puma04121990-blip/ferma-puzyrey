@@ -12,7 +12,7 @@ function target() {
 async function setup(t, id) {
   const elements = new Map();
   const element = (id) => {
-    if (!elements.has(id)) elements.set(id, { ...target(), classList: { toggle() {} }, setAttribute() {} });
+    if (!elements.has(id)) elements.set(id, { ...target(), classList: { toggle() {} }, setAttribute() {}, dataset: {} });
     return elements.get(id);
   };
   const ctx = { setTransform() {}, clearRect() {}, save() {}, translate() {}, rotate() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, ellipse() {}, closePath() {}, clip() {} };
@@ -24,7 +24,7 @@ async function setup(t, id) {
     hasPointerCapture: (id) => capture.has(id),
     releasePointerCapture: (id) => capture.delete(id),
   });
-  const doc = { ...target(), hidden: false, getElementById: element };
+  const doc = { ...target(), hidden: false, getElementById: element, querySelector: element };
   let frame;
   let time = 0;
   const globals = {
