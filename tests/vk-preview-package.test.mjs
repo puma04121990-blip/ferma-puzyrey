@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { lstatSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+
+const repo = fileURLToPath(new URL('../',import.meta.url));
+const root = resolve(process.env.VK_PREVIEW_DIR || repo);
+const read = path => readFileSync(join(root,path),'utf8');
+
+function assertLocal(parent, path) {
+  const full = resolve(root,dirname(parent),path);
+  const local = relative(root,full);
+  assert.match(local,/^(?:index\.html$|(?:src|assets)\/)/,`${parent}: not in preview: ${path}`);
+  assert.ok(lstatSync(full).isFile(),`${parent}: not a regular file: ${path}`);
+}
+
+function filesIn(path) {
+  return readdirSync(join(root,path),{withFileTypes:true}).flatMap(entry => {
+    const name=join(path,entry.name);
+    if (entry.isDirectory()) return filesIn(name);
+    assert.ok(entry.isFile(),`Non-regular entry in preview: ${name}`);
+    return [name];
+  });
+}
+
+test('VK preview includes local dependencies and the complete tracked art and vendor files', t => {
+  const paths = ['index.html',...filesIn('src'),...filesIn('assets')];
+  const html = read('index.html');
+  for (const [,path] of html.matchAll(/\b(?:src|href)=["'](\.[^"']+)["']/g)) assertLocal('index.html',path);
+  for (const file of paths.filter(path => path.endsWith('.mjs'))) {
+    for (const [,path] of read(file).matchAll(/^\s*(?:import|export)\s+[^\n]*?\sfrom\s+['"]([^'"]+)['"]/gm)) {
+      assert.ok(path.startsWith('.'),`${file}: unexpected external module: ${path}`);
+      assertLocal(file,path);
+    }
+  }
+  for (const [,path] of read('src/style.css').matchAll(/url\(\s*['"]?(\.{1,2}\/[^"'\s)]+)['"]?\s*\)/g)) assertLocal('src/style.css',path);
+
+  const expected = new Map([
+    ['assets/backgrounds/chapter-orchard.webp','d7fb662593cdef861df53f6a8b5dd4bffd2409d42a12c0c5cca10d512fa3c337'],
+    ['assets/ui/logo-farm.webp','5cc3adc14fe6f654f0906ff7454731b27a15e50f2e3156deefdcf2f14a27b57b'],
+    ['src/vendor/VK-BRIDGE-LICENSE','15752ef20d62ef8f9b56deb04f8afbcb05d63823215ef2a2325da0890c940ab9'],
+    ['src/vendor/vk-bridge.min.js','bd08f0a2f88b6b9d10935da31723fc4a9678c6a92ecd5acf15966263ab8ab8df'],
+  ]);
+  for (const name of ['ASSET_PACKAGE_MANIFEST','HUD_ASSET_PACKAGE_MANIFEST']) {
+    const {assets} = JSON.parse(readFileSync(join(repo,'docs',name+'.json'),'utf8'));
+    for (const {path,sha256} of assets) expected.set(path,sha256);
+  }
+  const bytes = paths.reduce((sum,path) => sum+lstatSync(join(root,path)).size,0);
+  for (const [path,sha256] of expected) {
+    assert.ok(paths.includes(path),`Missing preview dependency: ${path}`);
+    assert.equal(createHash('sha256').update(readFileSync(join(root,path))).digest('hex'),sha256,path);
+  }
+  const unmanaged = paths.filter(path => /^(?:assets|src\/vendor)\//.test(path) && !expected.has(path));
+  assert.deepEqual(unmanaged,[], 'Record new art or vendor assets in the preview inventory');
+  t.diagnostic(`${paths.length} preview files; ${expected.size} tracked artwork/vendor files; ${bytes} bytes before ZIP`);
+});

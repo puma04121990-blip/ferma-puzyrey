@@ -32,6 +32,7 @@ jobs:
           npm run check
           mkdir -p "$RUNNER_TEMP/vk-dev/build"
           cp -R index.html src assets "$RUNNER_TEMP/vk-dev/build/"
+          VK_PREVIEW_DIR="$RUNNER_TEMP/vk-dev/build" node --test tests/vk-preview-package.test.mjs
           cat >"$RUNNER_TEMP/vk-dev/vk-hosting-config.json" <<'JSON'
           {
             "app_id": 54692985,
