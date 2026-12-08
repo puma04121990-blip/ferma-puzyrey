@@ -1210,6 +1210,31 @@ async def test_backdrops_decode_before_paint(browser):
         await context.close()
 
 
+async def test_greenhouse_compact_hud(browser):
+    for width,height in [(320,480),(640,360)]:
+        context = await browser.new_context(viewport={"width":width,"height":height},is_mobile=True,has_touch=True)
+        page = await context.new_page()
+        await page.add_init_script("""localStorage.setItem('babyl-farms:campaign:v1',JSON.stringify({tutorial:true,
+          stars:Object.fromEntries([...Array.from({length:8},(_,i)=>['orchard-'+(i+1),2]),
+          ...Array.from({length:10},(_,i)=>['berry-'+(i+9),2])])}))""")
+        await page.goto(URL)
+        await page.locator("#menu-play").tap()
+        await page.locator("#map-level-19").tap()
+        for selector in ("#field","#next-fruit",".queue","#field-hint","#game-top"):
+            await page.locator(selector).wait_for(state="visible")
+        field,fruit,queue,hint,hud = [
+            await page.locator(selector).bounding_box()
+            for selector in ("#field","#next-fruit",".queue","#field-hint","#game-top")
+        ]
+        assert all((field,fruit,queue,hint,hud))
+        assert queue["x"] <= fruit["x"] and fruit["x"]+fruit["width"] <= queue["x"]+queue["width"]
+        assert hud["y"]+hud["height"] <= hint["y"]
+        if width < height:
+            assert fruit["x"]+fruit["width"] <= field["x"]+field["width"]
+        assert (await page.locator("#swap").bounding_box())["width"] >= 44
+        await context.close()
+
+
 async def main():
     ARTIFACTS.mkdir(exist_ok=True)
     server = ThreadingHTTPServer(
@@ -1236,6 +1261,7 @@ async def main():
             await test_second_chapter(browser)
             await test_farm_economy(browser)
             await test_greenhouse(browser)
+            await test_greenhouse_compact_hud(browser)
             await test_pond(browser)
             await test_mill(browser)
             await test_festival(browser)

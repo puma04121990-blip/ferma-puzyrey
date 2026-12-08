@@ -41,10 +41,10 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 #field { position: relative; z-index: 1; display: block; width: 100%; height: auto; aspect-ratio: 8 / 9.8; cursor: crosshair; touch-action: none; user-select: none; }
 .field-hint { position: absolute; z-index: 3; left: 50%; bottom: 24%; transform: translateX(-50%); pointer-events: none; width: max-content; max-width: 90%; padding: 3px 8px; background: #472b13a3; color: #fff4d8; border-radius: 10px; font-size: clamp(9px, 2.7cqw, 12px); font-weight: 750; text-align: center; }
 .bottom-hud { flex: 0 0 auto; z-index: 2; margin: 0 auto; width: min(100%, 490px); padding: 6px clamp(8px, 3cqw, 16px) 7px; background: url('../assets/ui/panel-wood-wide.png') center / 100% 100% no-repeat; color: #fff0c1; text-shadow: 1px 1px 2px #59300c; }
-.shot-line { position: absolute; z-index: 3; inset: auto 5px 3px; display: grid; grid-template-columns: 32% 1fr 32%; align-items: end; pointer-events: none; }
+.shot-line { position: absolute; z-index: 3; inset: auto 5px 3px; display: grid; grid-template-columns: max-content minmax(0,1fr) max-content; align-items: end; pointer-events: none; }
 .shots-plaque { justify-self: start; display: grid; justify-items: center; max-width: 100%; padding: 2px 8px 3px; border: 3px solid #eda33d; border-radius: 13px; background: linear-gradient(#fff0cc,#eebd75); box-shadow: inset 0 0 0 1px #fff4ce, 0 2px 0 #7b431e, 0 3px 4px #48270dae; color: #58260e; font-size: clamp(9px, 2.8cqw, 15px); line-height: 1; white-space: nowrap; font-weight: 900; }
 .shots-plaque strong { font-size: clamp(17px, 5.2cqw, 29px); }
-.queue { grid-column: 3; justify-self: end; display: flex; align-items: center; max-width: 100%; gap: 1px; padding: 0 2px 0 0; border-radius: 999px; background: linear-gradient(#fff3ce,#e7b970); border: 2px solid #e8a34c; box-shadow: 0 2px 0 #7d411d, 0 3px 4px #48270dae; }
+.queue { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 1px; padding: 0 2px 0 0; border-radius: 999px; background: linear-gradient(#fff3ce,#e7b970); border: 2px solid #e8a34c; box-shadow: 0 2px 0 #7d411d, 0 3px 4px #48270dae; }
 .queue > img { display: block; width: clamp(23px, 11cqw, 52px); height: clamp(23px, 11cqw, 52px); object-fit: contain; background: radial-gradient(circle,#429725,#124515 80%); border: 2px solid #d59a45; border-radius: 50%; }
 .swap-button { pointer-events: auto; border: 0; background: transparent; width: clamp(44px, 13cqw, 62px); height: clamp(44px, 13cqw, 62px); flex-shrink: 0; padding: 4px; }
 .swap-button img { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -322,4 +322,12 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
   background:#4d2d17;
   border:1px solid #ffdb85;
   color:#fff5d8;
+}
+
+@media (orientation:landscape) and (max-height:430px) {
+  .field-hint[data-mechanic]:not([data-mechanic=""]) {
+    max-width:min(142px,28cqw);
+    font-size:clamp(9px,2.4cqw,11px);
+    line-height:1.13;
+  }
 }
