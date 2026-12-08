@@ -100,10 +100,11 @@ function map(district){
  '<p class="paper map-zone">'+info.caption+'</p>'+pager+'<div class="map-stops">'+
  info.items.map(({level:l,index:i,pin,locked,stars})=>'<button class="green map-node '+(locked?'locked':'')+(stars?' won':'')+'" style="left:'+pin[0]+'%;top:'+pin[1]+'%" data-do="level:'+i+'" aria-label="Уровень '+l.num+': '+l.title+(locked?' · закрыто':'')+'">'+l.num+(locked?'<span>Замок</span>':stars?'<span>'+('★'.repeat(stars))+'</span>':'')+'</button>').join('')+'</div>'+tabs('map'),'map');
 }
-let hubSub='';
+let hubSub='',practiceLesson=false;
 function farmPin(){
  const plant=profile.plant, ready=plant&&plant.readyAt<=Date.now();
- return '<div class="farm-pin">'+btn('plot',plant?picture(plant.type)+(ready?'Готово':'Растёт'):'Пустая грядка',ready?'green':'wood')+'</div>';
+ return '<div class="farm-pin"'+(plant&&!ready?' data-farm-ripe="'+plant.readyAt+'"':'')+
+  '>'+btn('plot',plant?picture(plant.type)+'<span>'+(ready?'Готово':'Растёт')+'</span>':'Пустая грядка',ready?'green':'wood')+'</div>';
 }
 function hub(k,sub=''){
  if(k==='farm')loadScene('farmyard');hubSub=sub;
@@ -168,7 +169,8 @@ function settings(){
  modal(title('Настройки')+toggleButtons()+btn('close','Готово','green')+'<p class="small build-label">Сборка: '+build+'</p>','settings');
 }
 function picture(type){return type?'<img src="'+readFruit(type)+'" alt="'+(titles[type]??'')+'">':'';}
-function start(level,keep=false,restore=null){
+function start(level,keep=false,restore=null,practice=false){
+ practiceLesson=level===tutorial&&practice;
  loadScene('battle');
  show('<header class="game-head">'+round('exit','home','На карту')+logo+'<button class="paper goal" data-do="goal"><b>'+
   (level===tutorial?'Обучение':'Уровень '+level.num)+'</b><span id="goal">Цель</span></button>'+round('pause','pause','Пауза')+'</header>'+
@@ -246,7 +248,7 @@ function tick(t){
  flare=flare.filter(f=>(f.elapsed+=d)<f.duration);paint();
  if(flight||flare.length)frame=requestAnimationFrame(tick);
  else if(phase==='resolving'){
-  if(state.level===tutorial&&!state.outcome&&state.turn){const oldLesson=state.level;start(oldLesson);return;}
+  if(state.level===tutorial&&!state.outcome&&state.turn){start(tutorial,false,null,practiceLesson);return;}
   if(state.outcome)result();else{phase='ready';update();paint();if(state.level!==tutorial)commit({type:'round',snapshot:snapshot()},'round:'+runId+':'+state.revision);}
  }
 }
@@ -259,6 +261,10 @@ async function result(){
   modal(atlasLayer('support','result-cast')+title('Попробуй ещё!')+'<p class="loss-reason">'+state.reason+'</p>'+goalSeal(rest,'pending')+
    '<div class="result-actions">'+btn('restart',icon('repeat')+' Повторить','green')+btn('map','К карте','blue')+'</div>','result','loss');
   return;
+ }
+ if(lesson&&practiceLesson){
+  modal(title('Отличный выстрел!')+'<p>Три томата собраны.</p>'+btn('practice-end','К справке','green'),'result','lesson-result');
+  note(784,.24);return;
  }
  const c=lesson?{type:'lesson',value:'done'}:{type:'win',level:state.level.id,stars:rating(state)};
  const id='win:'+runId;
@@ -299,6 +305,10 @@ document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;if(opened==='paused'||opened==='confirm')resume();else if(opened&&opened!=='result')hide(true);else if(!opened&&scene==='game')pause();else if(!opened&&scene!=='menu')menu();
 });
 window.addEventListener('popstate',e=>{
+ if(scene==='map'&&['preview','locked','tutorial-choice'].includes(opened)){
+  try{history.pushState({babyl:'map'},'');}catch{}
+  hide(true);return;
+ }
  const keepResult=(phase==='won'||phase==='lost')&&(pendingAction||(phase==='won'&&opened==='result'&&retryAction));
  if(scene==='game'&&state&&(keepResult||!['won','lost'].includes(phase))){
   try{history.pushState({babyl:'game'},'');}catch{}
@@ -325,7 +335,8 @@ main.addEventListener('click',async e=>{
   preArm=preArm===arg?'':arg;preview(prepared,true);
  }
  if(a==='go'){if(!profile.lesson&&prepared===0)tutorialChoice();else start(levels[prepared],true);}
- if(a==='learn'||a==='practice')start(tutorial);
+ if(a==='learn'||a==='practice')start(tutorial,false,null,a==='practice');
+ if(a==='practice-end'){menu();help(helpPage);}
  if(a==='skip'&&await commit({type:'lesson',value:'skip'}))start(levels[0]);
  if(a==='first')start(levels[0],true);
  if(a==='advance'&&state){const target=state.level.num;map();preview(target);}
@@ -333,8 +344,8 @@ main.addEventListener('click',async e=>{
  if(a==='goal'&&state){const notes=state.level.goals.map(g=>goalInfo[g.key]);statusText=notes.join(' ');update();}
  if(a==='toggle'&&await commit({type:'setting',key:arg,value:!profile[arg]})){b.setAttribute('aria-pressed',String(profile[arg]));b.textContent=b.textContent.replace(/: .+$/,': '+(profile[arg]?'да':'нет'));if(arg==='music')music();if(arg==='reduce')main.dataset.reduce=String(profile.reduce);}
  if(a==='pause')pause();if(a==='resume')resume();if(a==='exit')confirm(true);if(a==='restart-check')confirm(false);
- if(a==='discard'&&await commit({type:'round'},'discard:'+runId))map();
- if(a==='restart'&&state){if(state.level!==tutorial&&!(await commit({type:'round'},'discard:'+runId)))return;start(state.level);}
+ if(a==='discard'&&(state?.level===tutorial||await commit({type:'round'},'discard:'+runId)))map();
+ if(a==='restart'&&state){if(state.level!==tutorial&&!(await commit({type:'round'},'discard:'+runId)))return;start(state.level,false,null,practiceLesson);}
  if(a==='retry-save'&&retryAction){if(opened==='result')await result();else{const {cmd,id}=retryAction;if(await commit(cmd,id))hub(scene,hubSub);}}
  if(a==='arm'&&state&&phase==='ready'){
   if(!count(arg)){statusText=boosts[arg].details+' Нет зарядов.';update();return;}
@@ -378,8 +389,20 @@ main.addEventListener('click',async e=>{
 });
 setInterval(()=>{
  if(document.hidden)return;
+ const t=Date.now();
+ for(const el of view.querySelectorAll('[data-farm-ripe]')){
+  if(+el.dataset.farmRipe>t)continue;
+  el.removeAttribute('data-farm-ripe');
+  const action=el.querySelector('[data-do=plot]');
+  if(el.classList.contains('farm-pin')){
+   action.classList.replace('wood','green');action.querySelector('span').textContent='Готово';
+  }else{
+   el.querySelector('p').textContent='Готово · '+crops[profile.plant.type].title;
+   action.textContent='Открыть готовую грядку';
+  }
+ }
  for(const el of document.querySelectorAll('[data-clock]')){
-  if(+el.dataset.clock>Date.now())el.textContent=timeLeft(+el.dataset.clock);
+  if(+el.dataset.clock>t)el.textContent=timeLeft(+el.dataset.clock);
   else if(opened==='plot')modal(title('Грядка')+detail('plot',profile,btn),'plot');
   else if(scene==='harvest'&&dialog.hidden)hub('harvest');
  }
