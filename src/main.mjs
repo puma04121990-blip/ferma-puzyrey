@@ -28,7 +28,7 @@ async function commit(cmd,id=unique()){
  }catch(e){if(cmd.type!=='use'&&cmd.type!=='round')retryAction={cmd,id};reportError(e.message);return false;}
  finally{pendingAction=false;}
 }
-let scene='menu',state=null,phase='',oldPhase='',board=null,canvas=null,angle=0,aim=null,pointer=null,flight=null,flare=[],frame=0,last=0,observer,focusFrom,opened=null,showLesson=false,statusText='',audio;
+let fromPop=false, scene='menu',state=null,phase='',oldPhase='',board=null,canvas=null,angle=0,aim=null,pointer=null,flight=null,flare=[],frame=0,last=0,observer,focusFrom,opened=null,showLesson=false,statusText='',audio;
 const shapes={
  play:'M7 4v16l13-8z',left:'M12 5l-7 7 7 7m-6-7h14',home:'m3 11 9-7 9 7M6 10v10h12V10m-8 10v-6h4v6',
  pause:'M8 5v14m8-14v14',repeat:'M20 5v6h-6m6 0a8 8 0 1 0 0 6',swap:'M3 8h17m-4-4 4 4-4 4M21 16H4m4-4-4 4 4 4',
@@ -43,6 +43,7 @@ const hero='<img class="hero" src="'+asset('cow-basket.webp')+'" alt="">';
 const wallet=()=>'<div class="wallet"><span class="resource" aria-label="Монеты: '+profile.coins+'"><i class="coin"></i>'+profile.coins+'</span><span class="resource" aria-label="Семена: '+profile.seeds+'"><i class="seed"></i>'+profile.seeds+'</span></div>';
 const stars=n=>'<div class="stars" aria-label="'+n+' из 3 звёзд">'+[0,1,2].map(i=>'<svg aria-hidden="true" viewBox="0 0 48 48"><path d="M24 3q2 0 3 3l5 10 11 2q4 1 1 5l-8 8 1 11q0 4-4 2l-9-5-9 5q-4 2-4-2l1-11-8-8q-3-4 1-5l11-2 5-10q1-3 3-3z" fill="'+(i<n?'#ffc943':'#dbc6a0')+'" stroke="'+(i<n?'#ae651c':'#a98151')+'" stroke-width="2.3"/><path d="m23 9-4 11-10 2" fill="none" stroke="#fff1bc" stroke-width="2" stroke-linecap="round"/></svg>').join('')+'</div>';
 const reduced=()=>profile.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches;
+main.dataset.reduce=String(profile.reduce);
 function note(freq,dur=.1,level=.07){
  if(!profile.sound||!audio||audio.state!=='running')return;
  const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;g.gain.setValueAtTime(level,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(audio.destination);o.start();o.stop(t+dur);o.onended=()=>{o.disconnect();g.disconnect()};
@@ -55,6 +56,9 @@ function unlockAudio(){if(!audio&&window.AudioContext)audio=new AudioContext();a
 main.addEventListener('pointerdown',unlockAudio,{once:true});main.addEventListener('keydown',unlockAudio,{once:true});
 function show(html,key){
  cancelAnimationFrame(frame);frame=0;observer?.disconnect();state=null;board=null;canvas=null;pointer=null;flight=null;last=0;flare=[];hide();
+ if(scene!==key&&!fromPop){
+  try{history.pushState({babyl:key},'');}catch{}
+ }
  scene=key;main.dataset.scene=key;view.innerHTML='<section class="scene '+key+'">'+html+'</section>';
 }
 const names={farm:'Моя ферма',harvest:'Урожай',collection:'Коллекция',shop:'Магазин'};
@@ -99,7 +103,7 @@ function preview(index=prepared,keep=false){
  }
  const pict='<div class="mini-board">'+l.tiles.map(t=>{const p=byID.get(t.id);return '<img src="'+readFruit(t.kind==='crate'?'crate':t.type)+'" alt="" style="left:'+(p.x/3.2)+'%;top:'+(p.r*23)+'%">';}).join('')+'</div>';
  const choices='<div class="pickrow">'+Object.entries(boosts).map(([k,b])=>'<button class="paper" data-do="pick:'+k+'" aria-pressed="'+(k===preArm)+'">'+picture(k)+b.title+' ×'+(profile.boosts[k]+(l.practice?.[k]??0))+'</button>').join('')+'</div>';
- modal(title('Уровень '+l.num+' · '+l.title)+pict+'<p>'+l.goals.map(g=>textGoal(g)).join(' · ')+' · '+l.shoots+' выстрелов</p>'+choices+'<p class="small">'+
+ modal(title('Уровень '+l.num+' · '+l.title)+pict+'<p>'+l.goals.map(g=>textGoal(g)).join(' · ')+' · '+l.shoots+' выстрелов</p>'+choices+'<p class="small">Выбор заряда бесплатный. Расход только после выстрела.</p><p class="small">'+
   (profile.best[l.id]?'Рекорд: '+profile.best[l.id]+' из 3 звёзд':'Первая победа: 100 монет и 2 семени.')+'</p>'+
   btn('go','Играть','green')+btn('close','К карте'),'preview');
 }
@@ -128,8 +132,8 @@ function settings(){modal(title('Настройки')+toggleButtons()+btn('close
 function picture(type){return type?'<img src="'+readFruit(type)+'" alt="'+(titles[type]??'')+'">':'';}
 function start(level,keep=false,restore=null){
  loadScene('battle');
- show('<header class="game-head">'+round('exit','home','На карту')+logo+'<div class="paper goal"><b>'+
-  (level===tutorial?'Обучение':'Уровень '+level.num)+'</b><button id="goal" data-do="goal">Цель</button></div>'+round('pause','pause','Пауза')+'</header>'+
+ show('<header class="game-head">'+round('exit','home','На карту')+logo+'<button class="paper goal" data-do="goal"><b>'+
+  (level===tutorial?'Обучение':'Уровень '+level.num)+'</b><span id="goal">Цель</span></button>'+round('pause','pause','Пауза')+'</header>'+
  '<div class="field"><canvas tabindex="0" aria-label="Игровое поле: наведи, затем отпусти. Клавиатура: стрелки и пробел."></canvas>'+
  '<div class="paper cue" '+(level===tutorial?'':'hidden')+'>Собери 3 одинаковых томата</div><div class="bubble-note status" aria-live="polite"></div></div>'+
  '<footer class="game-foot"><div class="wood moves">Выстрелы<strong id="moves"></strong></div>'+
@@ -247,6 +251,16 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Tab'&&!dialog.hidden){const a=[...dialog.querySelectorAll('button:not(:disabled)')];if(e.shiftKey&&document.activeElement===a[0]){e.preventDefault();a.at(-1)?.focus();}else if(!e.shiftKey&&document.activeElement===a.at(-1)){e.preventDefault();a[0]?.focus();}}
  if(e.key!=='Escape')return;if(opened==='paused'||opened==='confirm')resume();else if(opened&&opened!=='result')hide(true);else if(!opened&&scene==='game')pause();else if(!opened&&scene!=='menu')menu();
 });
+window.addEventListener('popstate',e=>{
+ if(scene==='game'&&state&&!['won','lost'].includes(phase)){
+  try{history.pushState({babyl:'game'},'');}catch{}
+  if(opened==='confirm')resume();else if(opened!=='paused'){if(!dialog.hidden)hide(true);pause();}return;
+ }
+ if(!['menu','map','farm','harvest','collection','shop'].includes(e.state?.babyl))return;
+ fromPop=true;
+ if(e.state.babyl==='menu')menu();else if(e.state.babyl==='map')map();else hub(e.state.babyl);
+ fromPop=false;
+});
 main.addEventListener('click',async e=>{
  const b=e.target.closest('button[data-do]');if(!b||b.disabled||pendingAction)return;const [a,arg]=b.dataset.do.split(':');
  if(a==='menu')menu();if(a==='map')map();if(a in names)hub(a,arg);if(a==='close')hide(true);
@@ -268,7 +282,7 @@ main.addEventListener('click',async e=>{
  if(a==='advance'&&state){const target=state.level.num;map();preview(target);}
  if(a==='help')help();if(a==='help-next')help(helpPage+1);if(a==='help-prev')help(helpPage-1);if(a==='settings')settings();
  if(a==='goal'&&state){const notes=state.level.goals.map(g=>goalInfo[g.key]);statusText=notes.join(' ');update();}
- if(a==='toggle'&&await commit({type:'setting',key:arg,value:!profile[arg]})){b.setAttribute('aria-pressed',String(profile[arg]));b.textContent=b.textContent.replace(/: .+$/,': '+(profile[arg]?'да':'нет'));if(arg==='music')music();}
+ if(a==='toggle'&&await commit({type:'setting',key:arg,value:!profile[arg]})){b.setAttribute('aria-pressed',String(profile[arg]));b.textContent=b.textContent.replace(/: .+$/,': '+(profile[arg]?'да':'нет'));if(arg==='music')music();if(arg==='reduce')main.dataset.reduce=String(profile.reduce);}
  if(a==='pause')pause();if(a==='resume')resume();if(a==='exit')confirm(true);if(a==='restart-check')confirm(false);
  if(a==='discard'&&await commit({type:'round'},'discard:'+runId))map();
  if(a==='restart'&&state){if(state.level!==tutorial&&!(await commit({type:'round'},'discard:'+runId)))return;start(state.level);}
@@ -320,4 +334,5 @@ setInterval(()=>{
   else if(scene==='harvest'&&dialog.hidden)hub('harvest');
  }
 },1000);
+try{history.replaceState({babyl:'menu'},'');}catch{}
 menu();(window.requestIdleCallback||window.setTimeout)(()=>{loadScene('battle');loadScene('world');});

@@ -108,7 +108,21 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
    click(p,'first')
    for k in ['exit','pause','swap','arm:bomb']:
     box=loc(p,k).bounding_box()
-    assert box and box['x']>=-1 and box['y']>=-1 and box['x']+box['width']<=w+1 and box['y']+box['height']<=h+1,k
+    assert box and (k!='arm:bomb' or box['width']>=43.5) and box['x']>=-1 and box['y']>=-1 and box['x']+box['width']<=w+1 and box['y']+box['height']<=h+1,k
    c.close();print(f'{w}x{h}: keyboard and mid-flight pause, controls inside viewport.')
+  c,p=setup(390,768,False)
+  click(p,'help')
+  for i in range(5):click(p,'help-next')
+  expect(p.get_by_role('dialog')).to_contain_text('6 из 6')
+  click(p,'help-prev');expect(p.get_by_role('dialog')).to_contain_text('Спаси цыплёнка')
+  click(p,'practice');p.go_back()
+  expect(p.get_by_role('dialog')).to_contain_text('Пауза')
+  click(p,'resume')
+  p.evaluate("Storage.prototype.setItem = function(){throw new Error('test denial')}")
+  p.locator('canvas').focus();p.keyboard.press('Space')
+  expect(p.get_by_role('dialog')).to_contain_text('Не удалось сохранить')
+  expect(loc(p,'retry-save')).to_be_visible()
+  expect(loc(p,'first')).to_have_count(0)
+  c.close();print('Help: all six cards; browser Back pauses; denied write preserves uncommitted victory.')
   assert not errs,errs
   b.close()
