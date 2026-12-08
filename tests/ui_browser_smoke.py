@@ -263,7 +263,12 @@ async def test_farm_economy(browser):
     await play(second)
     assert await page.locator("#result-coins-label").inner_text() == "+35 монет · всего 70"
     await page.locator("#modal-farm").tap()
-    await page.get_by_label("Вид: Ящики").select_option("green")
+    await page.locator("#farm-pin-crates").tap()
+    await page.locator("#farm-option-green").tap()
+    assert await page.locator("#farm-coins").inner_text() == "70"
+    assert await page.locator("#farm-scene").get_attribute("data-preview") == "crates"
+    assert await page.locator("#farm-scene").get_attribute("data-crates") == ""
+    assert await page.locator("#farm-scene .garden-prop[data-preview] use").get_attribute("href") == "#prop-green"
     await page.locator("#farm-upgrade-crates").tap()
     assert await page.locator("#farm-coins").inner_text() == "30"
     assert await page.locator("#farm-scene").get_attribute("data-crates") == "green"
@@ -276,7 +281,10 @@ async def test_farm_economy(browser):
     await page.locator("#farm-collection").tap()
     assert await page.locator("#collection-count").inner_text() == "1/8"
     await page.locator("#collection-back").tap()
-    await page.get_by_label("Вид: Ящики").select_option("honey")
+    await page.locator("#farm-pin-crates").tap()
+    await page.locator("#farm-option-honey").tap()
+    assert await page.locator("#farm-scene").get_attribute("data-crates") == "green"
+    assert await page.locator("#farm-scene").get_attribute("data-preview") == "crates"
     await page.locator("#farm-upgrade-crates").tap()
     assert await page.locator("#farm-coins").inner_text() == "30"
     await page.locator("#farm-play").tap()
@@ -701,12 +709,20 @@ async def test_cosmetics(browser):
     assert await page.locator("#shop-buy-sign").is_disabled()
     await page.locator("#shop-back").tap()
     for item in ("crates","garden","ornament"):
+        await page.locator("#farm-pin-"+item).tap()
         await page.locator("#farm-upgrade-"+item).tap()
     assert await page.locator("#farm-coins").inner_text()=="155"
     await page.locator("#farm-shop").tap()
     assert await page.locator("#shop-wallet").inner_text()=="155"
+    await page.locator("#shop-preview-flowers").tap()
+    assert await page.locator("#shop-scene").get_attribute("data-preview") == "flowers"
+    assert await page.locator("#shop-scene .garden-prop[data-preview] use").get_attribute("href") == "#prop-flowers"
+    assert await page.locator("#shop-wallet").inner_text()=="155"
+    await page.screenshot(path=str(ARTIFACTS / "garden-shop-preview.png"))
+    await page.locator("#shop-preview-sign").tap()
     await page.locator("#shop-buy-sign").tap()
     assert await page.locator("#shop-wallet").inner_text()=="65"
+    assert await page.locator("#shop-scene").get_attribute("data-preview") == ""
     await page.locator("#shop-farm").tap()
     assert await page.locator("#farm-scene").get_attribute("data-extra-sign")=="true"
     await page.locator("#farm-shop").tap()

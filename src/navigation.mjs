@@ -3,9 +3,9 @@ import { farmSound } from './sound-browser.mjs';
 import { startRound, stopRound } from './main.mjs';
 import { TUTORIAL, CHAPTERS, CAMPAIGN, levelUnlocked } from './levels.mjs';
 
-import { readFarmProfile, grantWin, persistFarmProfile, COSMETICS, cosmeticsUnlocked, chooseCosmetic, encodeBackup, importBackup } from './farm-profile.mjs';
+import { readFarmProfile, grantWin, persistFarmProfile, encodeBackup, importBackup } from './farm-profile.mjs';
 import { collectionCards } from './collection.mjs';
-import { mountFarm } from './farm-screen.mjs';
+import { mountFarm, mountShop } from './farm-screen.mjs';
 
 const byId = (id) => document.getElementById(id);
 const chapterScenes = Object.freeze({berry:'Ягодные ряды',greenhouse:'Теплица',pond:'Пруд',mill:'Мельница',festival:'Фестиваль'});
@@ -30,7 +30,9 @@ function storeProfile(nextProfile) {
   durable = persistFarmProfile(storage, profile);
   byId('game-coins').textContent = String(profile.balance);
 }
-const drawFarm = mountFarm({ getProfile: () => profile, save: storeProfile, isDurable: () => durable, onUpgrade: () => farmSound.play('purchase') });
+const farmContext = { getProfile: () => profile, save: storeProfile, isDurable: () => durable, onUpgrade: () => farmSound.play('purchase') };
+const drawFarm = mountFarm(farmContext);
+const drawShop = mountShop(farmContext);
 function goFarm() {
   stopRound();
   drawFarm();
@@ -137,47 +139,7 @@ function goHarvest() {
   byId('harvest-next').textContent = nextLevel ? 'Дальше' : campaignComplete() ? 'Праздник' : 'К уровням';
   show('harvest', byId('harvest-next'));
 }
-function drawShop() {
-  const available = cosmeticsUnlocked(profile);
-  byId('shop-wallet').textContent = String(profile.balance);
-  byId('shop-guide').textContent = available ? 'Только за игровые монеты. Украшения не влияют на прохождение.'
-    : 'Витрина откроется после ящиков, грядки и украшения сада. Играть можно и без них.';
-  const rows = COSMETICS.map(item => {
-    const row = document.createElement('article');
-    row.className = 'farm-card shop-card';
-    const title = document.createElement('h2');
-    title.textContent = item.title;
-    const owned = Object.hasOwn(profile.cosmetics,item.id);
-    const shown = profile.cosmetics[item.id] === true;
-    const action = document.createElement('button');
-    action.type='button';
-    action.id='shop-buy-'+item.id;
-    action.className='farm-action';
-    action.disabled=!available || (!owned && profile.balance < item.price);
-    action.textContent=owned ? shown ? 'Убрать' : 'Поставить' : 'Купить · ' + item.price;
-    action.setAttribute('aria-label', action.textContent + ': ' + item.title);
-    const status = document.createElement('span');
-    status.className='farm-card-status';
-    status.textContent=owned ? shown ? 'На ферме' : 'Куплено, снято'
-      : !available ? 'Закрыто' : profile.balance < item.price ? 'Не хватает: '+(item.price-profile.balance) : 'Игровые монеты';
-    action.addEventListener('click', () => {
-      const result = chooseCosmetic(profile,item.id);
-      if (result.reason) return;
-      storeProfile(result.profile);
-      if (result.purchased) farmSound.play('purchase');
-      byId('shop-notice').textContent = !durable ? 'Не удалось сохранить. Изменение останется в этой сессии.'
-        : result.purchased ? 'Куплено и поставлено: '+item.title.toLowerCase()+'.'
-        : result.profile.cosmetics[item.id] ? 'Снова на ферме.' : 'Снято без списания монет.';
-      drawShop();
-      byId('shop-buy-'+item.id).focus({preventScroll:true});
-    });
-    row.append(title,action,status);
-    return row;
-  });
-  byId('shop-items').replaceChildren(...rows);
-}
 function goShop() {
-  byId('shop-notice').textContent='';
   drawShop();
   show('shop',byId('shop-back'));
 }
