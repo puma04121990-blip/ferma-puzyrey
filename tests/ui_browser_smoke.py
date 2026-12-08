@@ -1221,7 +1221,7 @@ async def test_level_objectives(browser):
         await page.locator("#menu-play").tap()
         await page.locator("#map-level").tap()
         panel = page.locator("#level-objective")
-        assert "Задание" in await panel.inner_text()
+        assert (await panel.locator(".objective-label").text_content()).strip() == "Задание"
         assert await page.locator("#objective-action").inner_text() == "Убери все плоды"
         await page.locator("#home").tap()
         await page.locator("#map-level-3").tap()
@@ -1238,10 +1238,19 @@ async def test_level_objectives(browser):
             parseFloat(getComputedStyle(action).fontSize) >= 14 &&
             field.bottom <= innerHeight;
         }""")
+        await panel.tap()
+        assert await panel.get_attribute("aria-expanded") == "true"
+        assert "Упавшие тоже считаются" in await page.locator("#objective-help").inner_text()
+        assert await page.locator("#objective-help").is_visible()
+        await page.keyboard.press("Escape")
+        assert await panel.get_attribute("aria-expanded") == "false"
+        assert not await page.locator("#objective-help").is_visible()
+        await panel.tap()
         field = await page.locator("#field").bounding_box()
         shots = int(await page.locator("#shots").inner_text())
         await page.touchscreen.tap(field["x"]+field["width"]*.4,field["y"]+2)
         await page.wait_for_function("(n)=>Number(document.querySelector('#shots').textContent) === n",arg=shots-1)
+        assert await panel.get_attribute("aria-expanded") == "false"
         assert await panel.is_visible()
         await context.close()
     print("PASS goal panel: clear and collect copy visible before the first shot on short portrait and landscape")

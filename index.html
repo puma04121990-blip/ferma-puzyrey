@@ -221,12 +221,19 @@
         <img src="./assets/ui/icons/star-empty.png" alt="" />
         <img src="./assets/ui/icons/star-empty.png" alt="" />
       </div>
-    </div>
-    <div class="objective-panel" id="level-objective">
-      <span class="objective-label">Задание</span>
-      <div class="objective-copy">
-        <strong id="objective-action">Убери все плоды</strong>
-        <span class="objective" id="objective-progress" hidden></span>
+      <div class="goal-slot">
+        <button type="button" class="objective-panel" id="level-objective" aria-expanded="false" aria-controls="objective-help">
+          <span class="objective-copy">
+            <span class="objective-label">Задание</span>
+            <strong id="objective-action">Убери все плоды</strong>
+            <span class="objective" id="objective-progress" hidden></span>
+          </span>
+          <span class="objective-mark" aria-hidden="true">?</span>
+        </button>
+        <div class="objective-help" id="objective-help" role="region" aria-label="Как выполнить задание" hidden>
+          <strong>Как выполнить</strong>
+          <p id="objective-help-text"></p>
+        </div>
       </div>
     </div>
   </header>

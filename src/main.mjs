@@ -26,6 +26,27 @@ const objective = document.querySelector('.objective');
 const objectivePanel = document.getElementById('level-objective');
 const objectiveAction = document.getElementById('objective-action');
 let objectiveEmphasis;
+const objectiveHelp = document.getElementById('objective-help');
+const objectiveHelpText = document.getElementById('objective-help-text');
+function showObjectiveHelp(open) {
+  objectivePanel.setAttribute('aria-expanded', String(open));
+  objectiveHelp.hidden = !open;
+}
+objectivePanel.addEventListener('click', () => showObjectiveHelp(objectiveHelp.hidden));
+document.addEventListener('pointerdown', event => {
+  if (!objectiveHelp.hidden && !objectivePanel.contains(event.target) && !objectiveHelp.contains(event.target)) {
+    showObjectiveHelp(false);
+  }
+}, true);
+document.addEventListener('keydown', event => {
+  if (!objectiveHelp.hidden && event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    showObjectiveHelp(false);
+    objectivePanel.focus({preventScroll:true});
+  }
+}, true);
+
 const precisionButton = document.getElementById('precision');
 const precisionCount = document.getElementById('precision-count');
 const precisionHint = document.getElementById('precision-hint');
@@ -92,8 +113,8 @@ export function startRound(config, onResult, followingLabel) {
   if (!reduceEffects.matches && typeof objectivePanel.animate === 'function') {
     // Draw the eye to the goal without covering or disabling the field.
     objectiveEmphasis = objectivePanel.animate([
-      {boxShadow:'inset 0 0 0 1px #fff6cf, 0 0 0 4px #ffed86, 0 0 18px #ffef9f'},
-      {boxShadow:'inset 0 0 0 1px #fff6cf, 0 2px 4px #522d1f6b'},
+      {filter:'drop-shadow(0 0 7px #ffdc61)'},
+      {filter:'drop-shadow(0 2px 1px #51290e77)'},
     ], {duration:1850,easing:'ease-out'});
   }
 
@@ -103,6 +124,7 @@ export function startRound(config, onResult, followingLabel) {
 
 export function stopRound() {
   objectiveEmphasis?.cancel();
+  showObjectiveHelp(false);
   farmSound.silence();
   active = false;
   if (frameId !== null) cancelAnimationFrame(frameId);
@@ -384,7 +406,10 @@ function updateUI() {
     : 'Убери все плоды';
   objective.textContent = harvest;
   objective.hidden = !harvest;
-  objectivePanel.dataset.progress = String(!!harvest);
+  objectiveHelpText.textContent = tutorial ? 'Направь яблоко на пару таких же и отпусти.'
+    : rescue ? 'Убери плоды, на которых держатся цыплята. Стрелять в самих цыплят не нужно.'
+    : goalRows.length ? 'Сбивай плоды, указанные в задании. Упавшие тоже считаются. Заполни все счётчики.'
+    : 'Соединяй по три одинаковых плода или больше. Убери с поля все плоды до конца выстрелов.';
   nextFruit.src = `./assets/fruits/${game.next}.png`;
   const readyToShoot = ['ready','aiming'].includes(game.phase);
   swapButton.disabled = !readyToShoot || bombArmed || rainbowArmed || fireArmed;
