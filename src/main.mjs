@@ -1,3 +1,4 @@
+import {attachViewport} from './view/viewport.mjs';
 import {districtOf,districtRegion,mapView,terminalCaption} from './content/release.mjs';
 import {atlasLayer,rewardPair,goalSeal,upgradeIllustration,helpDiagram} from './view/presentation.mjs';
 import {asset} from './view/asset.mjs';
@@ -8,6 +9,7 @@ import {tutorial,levels,titles,goalCaption,goalInfo} from './content/first.mjs';
 import {open,store,boosts,decor,allCrops,expansions,ownsExpansion,plantAt,dayKey,unlocked,complete,chapterEnds,chapterLabels} from './model/profile.mjs';
 import {tabs,boosterButton,bodies,detail,timeLeft} from './view/hub.mjs';
 import {createBoard,readFruit,flying,img} from './view/board.mjs';
+attachViewport(window,document.documentElement);
 const main=document.querySelector('#farm'),view=document.querySelector('#view'),dialog=document.querySelector('#dialog'),background=document.querySelector('.backdrop');
 const selector=s=>document.querySelector(s), prefix='babyl-atlas-2026-v1';
 const skin={},lite=new Map();

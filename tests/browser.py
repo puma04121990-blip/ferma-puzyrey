@@ -456,5 +456,49 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   p.reload();click(p,'map');click(p,'farm')
   expect(p.locator('.field-card').filter(has_text='Старый двор')).to_contain_text('Ромашки')
   c.close();print('Clean profile: tutorial and all 50 levels, reload at each district, all four upgrades and durable second decor slot.')
+  # Android's desktop-site mode can expose ~980 CSS pixels on a narrow phone.
+  c=b.new_context(viewport={'width':980,'height':1820},screen={'width':393,'height':852},has_touch=True,
+                  device_scale_factor=1, reduced_motion='reduce')
+  p=c.new_page();p.set_default_timeout(3700);p.on('pageerror',lambda e:errs.append(str(e)))
+  p.add_init_script("Object.defineProperties(screen,{width:{get:()=>393},height:{get:()=>852}})")
+  p.goto(url)
+  def stage(w,h):
+   p.wait_for_function("""([w,h])=>{
+    const b=document.querySelector('#farm').getBoundingClientRect();
+    return Math.abs(b.x)<1.1&&Math.abs(b.y)<1.1&&Math.abs(b.width-w)<1.1&&Math.abs(b.height-h)<1.1;
+   }""",arg=[w,h])
+   box=p.locator('#farm').bounding_box()
+   assert abs(box['x'])<=1 and abs(box['y'])<=1 and abs(box['width']-w)<=1 and abs(box['height']-h)<=1,box
+  stage(980,1820)
+  assert float(p.locator('html').evaluate("(el)=>el.style.getPropertyValue('--farm-zoom')"))>2
+  click(p,'map');click(p,'farm');stage(980,1820);cap(p,'vk-phone-desktop-mode-farm')
+  click(p,'map');click(p,'level:0');click(p,'go');click(p,'learn')
+  stage(980,1820);assert loc(p,'pause').bounding_box()['width']>100
+  cap(p,'vk-phone-desktop-mode-battle')
+  p.set_viewport_size({'width':980,'height':1550});stage(980,1550)
+  shot(p);expect(p.get_by_role('dialog')).to_contain_text('Отличный выстрел')
+  click(p,'first');p.set_viewport_size({'width':1820,'height':980})
+  expect(p.locator('html')).to_have_attribute('data-farm-frame','short-wide')
+  stage(1820,980)
+  assert p.locator('canvas').bounding_box()['height']>240
+  c.close();print('VK-like wide CSS viewport on a narrow touch device: portrait fills viewport, resize and touch work, landscape switches layout.')
+  for w,h in [(360,760),(412,915),(768,1024)]:
+   c=b.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,device_scale_factor=2)
+   p=c.new_page();p.on('pageerror',lambda e:errs.append(str(e)));p.goto(url);stage(w,h)
+   click(p,'map');click(p,'farm');stage(w,h)
+   c.close()
+  print('Portrait phone and tablet sizes fill the available content without bands.')
+  c,p=setup(412,880,True)
+  p.evaluate("""() => {
+   document.body.innerHTML='<iframe title="VK game" src="/?embedded=1" style="border:0;width:320px;height:468px"></iframe>';
+  }""")
+  inner=p.frame_locator('iframe')
+  cell=inner.locator('#farm')
+  expect(cell).to_be_visible()
+  assert cell.evaluate("(el)=>[Math.round(el.getBoundingClientRect().width),Math.round(el.getBoundingClientRect().height)]")==[320,468]
+  inner.locator('[data-do=map]').last.click()
+  inner.locator('[data-do=farm]').last.click()
+  expect(inner.get_by_role('heading',name='Моя ферма')).to_be_visible()
+  c.close();print('Real nested iframe: the farm fits 320×468, not the top-level phone dimensions.')
   assert not errs,errs
   b.close()
