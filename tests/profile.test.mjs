@@ -76,3 +76,24 @@ test('only two absent records allow a new profile; unusable records are not over
   assert.equal(broken.getItem(key),'null');assert.equal(broken.getItem(key===KEY?KEY+'.backup':KEY),null);
  }
 });
+
+test('Expansion prices and crop permissions are transactional; old profiles still open',()=>{
+ let p=fresh();
+ assert.throws(()=>change(p,'blocked',{type:'expand',slot:'corn'}),/закрыт/);
+ for(let i=1;i<=10;i++)p=change(p,'chapter:'+i,{type:'win',level:'L'+String(i).padStart(2,'0'),stars:2});
+ p=change(p,'second-plot',{type:'expand',slot:'corn'});
+ assert.deepEqual([p.coins,p.seeds,p.extraPlots.corn],[730,19,null]);
+ assert.equal(change(p,'second-plot',{type:'expand',slot:'corn'}),p);
+ assert.throws(()=>change(p,'second-plot-new',{type:'expand',slot:'corn'}),/уже открыт/);
+ const at=1000;
+ assert.throws(()=>change(p,'bad-culture',{type:'plant',key:'tomato',slot:'corn'},at),/закрыта/);
+ p=change(p,'base-bed',{type:'plant',key:'tomato'},at);
+ p=change(p,'corn-bed',{type:'plant',key:'corn',slot:'corn'},at);
+ assert.deepEqual([p.seeds,p.plant.type,p.extraPlots.corn.readyAt],[16,'tomato',2701000]);
+ assert.throws(()=>change(p,'wrong-plot',{type:'harvest',key:'corn-bed'},2701000));
+ assert.throws(()=>change(p,'early-corn',{type:'harvest',key:'corn-bed',slot:'corn'},2700999));
+ p=change(p,'corn-harvest',{type:'harvest',key:'corn-bed',slot:'corn'},2701000);
+ assert.equal(p.coins,885);assert.equal(p.collection.corn,2701000);assert.equal(p.plant.type,'tomato');
+ assert.equal(change(p,'corn-harvest',{type:'harvest',key:'corn-bed',slot:'corn'},2701000),p);
+ const m=memory();m.setItem(KEY,JSON.stringify(p));assert.deepEqual(open(m).value,p);
+});

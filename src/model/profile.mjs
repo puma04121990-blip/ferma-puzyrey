@@ -2,6 +2,16 @@ export const KEY='babyl-atlas-2026-v2';
 export const boosts={rainbow:{title:'Радуга',price:150,details:'Берёт цвет крупнейшей достижимой соседней группы.'},bomb:{title:'Бомба',price:120,details:'Клетка удара и её соседи.'},fire:{title:'Огонь',price:180,details:'До трёх клеток на линии выстрела.'}};
 export const decor={daisies:{title:'Ромашки',price:200},lantern:{title:'Фонарь',price:300}};
 export const crops={tomato:{title:'Томат',price:1,minutes:10,reward:60},pumpkin:{title:'Тыква',price:2,minutes:30,reward:140}};
+export const expansions={
+ corn:{title:'Кукурузный участок',level:'L10',coins:420,seeds:4,crop:'corn'},
+ orchard:{title:'Фруктовый сад',level:'L20',coins:600,seeds:5,crop:'plum'},
+ yard:{title:'Старый двор',level:'L30',coins:800,seeds:6},
+ warm:{title:'Тёплая грядка',level:'L40',coins:1050,seeds:8,crop:'zucchini'}
+};
+export const allCrops={...crops,corn:{title:'Кукуруза',price:2,minutes:45,reward:155},
+ plum:{title:'Слива',price:3,minutes:75,reward:245},zucchini:{title:'Кабачок',price:3,minutes:120,reward:280}};
+export const ownsExpansion=(p,slot)=>Object.hasOwn(p.extraPlots??{},slot);
+export const plantAt=(p,slot)=>slot?p.extraPlots?.[slot]??null:p.plant;
 export const daily=[['coins',50],['seeds',1],['coins',75],['rainbow',1],['coins',100],['seeds',2],['coins',150]];
 export const dayKey=t=>Math.floor((t+36000000)/86400000);
 export const fresh=()=>({version:2,rev:0,coins:0,seeds:0,best:{},chapters:{},lesson:null,sound:true,music:true,reduce:false,boosts:{rainbow:0,bomb:0,fire:0},owned:[],equipped:null,tier:1,plant:null,collection:{},day:null,dayIndex:0,events:[],resume:null});
@@ -18,7 +28,12 @@ export function validate(p){
  invariant(Object.keys(boosts).every(k=>natural(p.boosts?.[k]))&&[1,2].includes(p.tier),'Повреждён инвентарь.');
  invariant(natural(p.dayIndex)&&p.dayIndex<daily.length&&(p.day===null||Number.isSafeInteger(p.day)),'Повреждён календарь.');
  invariant(Array.isArray(p.events)&&Array.isArray(p.owned)&&p.owned.every(k=>k in decor)&&(!p.equipped||p.owned.includes(p.equipped))&&p.collection,'Повреждены предметы.');
- invariant(!p.plant||(Object.hasOwn(crops,p.plant.type)&&typeof p.plant.id==='string'&&natural(p.plant.readyAt)&&natural(p.plant.reward)),'Повреждена посадка.');
+ const hasPlant=(plant,allowed)=>plant==null||(Boolean(plant)&&allowed.includes(plant.type)&&
+  typeof plant.id==='string'&&natural(plant.readyAt)&&natural(plant.reward));
+ invariant(hasPlant(p.plant,Object.keys(crops)),'Повреждена посадка.');
+ invariant(p.extraPlots===undefined||(p.extraPlots&&typeof p.extraPlots==='object'&&!Array.isArray(p.extraPlots)&&
+  Object.entries(p.extraPlots).every(([slot,plant])=>Object.hasOwn(expansions,slot)&&
+   hasPlant(plant,[expansions[slot].crop].filter(Boolean)))),'Повреждены дополнительные участки.');
  return p;
 }
 export function change(prev,id,cmd,now=Date.now()){
@@ -49,14 +64,28 @@ export function change(prev,id,cmd,now=Date.now()){
  case 'upgrade':
   invariant(p.best.L03,'Сначала пройди уровень 3.');invariant(p.tier===1&&!p.plant,'Собери урожай перед улучшением.');
   charge('coins',250);charge('seeds',3);p.tier=2;break;
- case 'plant': {
-  const c=Object.hasOwn(crops,cmd.key)&&crops[cmd.key];invariant(c&&(p.tier===2||cmd.key==='tomato'),'Культура закрыта.');
-  invariant(!p.plant,'Грядка уже занята.');charge('seeds',c.price);
-  p.plant={id,type:cmd.key,readyAt:now+c.minutes*60000,reward:c.reward};break;
+ case 'expand': {
+  const x=Object.hasOwn(expansions,cmd.slot)&&expansions[cmd.slot];
+  invariant(x&&p.best[x.level],'Участок пока закрыт.');invariant(!ownsExpansion(p,cmd.slot),'Участок уже открыт.');
+  charge('coins',x.coins);charge('seeds',x.seeds);p.extraPlots??={};p.extraPlots[cmd.slot]=null;break;
  }
- case 'harvest':
-  invariant(p.plant?.id===cmd.key&&p.plant.readyAt<=now,'Урожай ещё не готов или уже собран.');
-  p.coins+=p.plant.reward;p.collection[p.plant.type]??=now;p.plant=null;break;
+ case 'plant': {
+  const c=Object.hasOwn(allCrops,cmd.key)&&allCrops[cmd.key];
+  const slot=cmd.slot??null;
+  invariant(c&&(slot?ownsExpansion(p,slot)&&expansions[slot].crop===cmd.key:
+   Object.hasOwn(crops,cmd.key)&&(p.tier===2||cmd.key==='tomato')),'Культура закрыта.');
+  invariant(!plantAt(p,slot),'Грядка уже занята.');charge('seeds',c.price);
+  const planted={id,type:cmd.key,readyAt:now+c.minutes*60000,reward:c.reward};
+  if(slot)p.extraPlots[slot]=planted;else p.plant=planted;
+  break;
+ }
+ case 'harvest': {
+  const slot=cmd.slot??null,planted=plantAt(p,slot);
+  invariant(planted?.id===cmd.key&&planted.readyAt<=now,'Урожай ещё не готов или уже собран.');
+  p.coins+=planted.reward;p.collection[planted.type]??=now;
+  if(slot)p.extraPlots[slot]=null;else p.plant=null;
+  break;
+ }
  case 'daily': {
   const today=dayKey(now);
   invariant(p.day===null||today>p.day,'Бонус уже получен.');const [key,n]=daily[p.dayIndex];

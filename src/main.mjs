@@ -5,7 +5,7 @@ import {aimAt,maxAngle} from './engine/aim.mjs';
 import {launch,byID} from './engine/grid.mjs';
 import {create,predict,resolve,swap,rating,progress} from './engine/round.mjs';
 import {tutorial,levels,titles,goalCaption,goalInfo} from './content/first.mjs';
-import {open,store,boosts,decor,crops,unlocked,complete,chapterEnds,chapterLabels} from './model/profile.mjs';
+import {open,store,boosts,decor,allCrops,expansions,ownsExpansion,plantAt,unlocked,complete,chapterEnds,chapterLabels} from './model/profile.mjs';
 import {tabs,boosterButton,bodies,detail,timeLeft} from './view/hub.mjs';
 import {createBoard,readFruit,flying,img} from './view/board.mjs';
 const main=document.querySelector('#farm'),view=document.querySelector('#view'),dialog=document.querySelector('#dialog'),background=document.querySelector('.backdrop');
@@ -102,7 +102,7 @@ function map(district){
  '<p class="paper map-zone">'+info.caption+'</p>'+pager+'<div class="map-stops">'+
  info.items.map(({level:l,index:i,pin,locked,stars})=>'<button class="green map-node '+(locked?'locked':'')+(stars?' won':'')+'" style="left:'+pin[0]+'%;top:'+pin[1]+'%" data-do="level:'+i+'" aria-label="Уровень '+l.num+': '+l.title+(locked?' · закрыто':'')+'">'+l.num+(locked?'<span>Замок</span>':stars?'<span>'+('★'.repeat(stars))+'</span>':'')+'</button>').join('')+'</div>'+tabs('map'),'map');
 }
-let hubSub='',practiceLesson=false;
+let hubSub='',practiceLesson=false,plotSlot='';
 function farmPin(){
  const plant=profile.plant, ready=plant&&plant.readyAt<=Date.now();
  return '<div class="farm-pin"'+(plant&&!ready?' data-farm-ripe="'+plant.readyAt+'"':'')+
@@ -169,6 +169,11 @@ function settings(){
  const raw=document.querySelector('meta[name=farm-build]')?.content;
  const build=/^[0-9a-f]{12}$/.test(raw??'')?raw:'локальная';
  modal(title('Настройки')+toggleButtons()+btn('close','Готово','green')+'<p class="small build-label">Сборка: '+build+'</p>','settings');
+}
+function plotModal(slot=''){
+ if(slot&&(!ownsExpansion(profile,slot)||!expansions[slot]?.crop))return;
+ plotSlot=slot;
+ modal(title(slot?expansions[slot].title:'Грядка')+detail('plot',profile,btn,Date.now(),slot),'plot');
 }
 function picture(type){return type?'<img src="'+readFruit(type)+'" alt="'+(titles[type]??'')+'">':'';}
 function start(level,keep=false,restore=null,practice=false){
@@ -325,7 +330,7 @@ window.addEventListener('popstate',e=>{
  fromPop=false;
 });
 main.addEventListener('click',async e=>{
- const b=e.target.closest('button[data-do]');if(!b||b.disabled||pendingAction)return;const [a,arg]=b.dataset.do.split(':');
+ const b=e.target.closest('button[data-do]');if(!b||b.disabled||pendingAction)return;const [a,arg,slot]=b.dataset.do.split(':');
  if(a==='menu')menu();if(a==='map')map();if(a==='district')map(Number(arg));if(a in names)hub(a,arg);if(a==='close')hide(true);
  if(a==='level')preview(Number(arg));
  if(a==='continue'){
@@ -356,7 +361,15 @@ main.addEventListener('click',async e=>{
   armed=armed===arg?'':arg;statusText=armed?boosts[armed].details:'Бустер отменён.';if(aim)aim=predict(state,angle,armed||'normal');update();paint();
  }
  if(a==='swap'&&phase==='ready'&&state){swap(state);if(aim)aim=predict(state,angle,armed||'normal');update();paint();note(480);}
- if(a==='plot')modal(title('Грядка')+detail('plot',profile,btn),'plot');
+ if(a==='plot')plotModal(arg);
+ if(a==='expand'){
+  const x=expansions[arg];if(!x?.crop||!profile.best[x.level]||ownsExpansion(profile,arg))return;
+  const enough=profile.coins>=x.coins&&profile.seeds>=x.seeds;
+  modal(title(x.title)+'<p>Откроется отдельная грядка: '+allCrops[x.crop].title+'. Цена: '+x.coins+' монет и '+x.seeds+' семян.</p>'+
+   (enough?btn('expand-confirm:'+arg,'Открыть','green'):'<p>Не хватает: '+Math.max(0,x.coins-profile.coins)+' монет и '+Math.max(0,x.seeds-profile.seeds)+' семян.</p>')+
+   btn('close','Отмена'),'upgrade');
+ }
+ if(a==='expand-confirm'&&await commit({type:'expand',slot:arg}))hub('farm');
  if(a==='daily')dailyModal();
  if(a==='claim'&&await commit({type:'daily'},'bonus:'+Math.floor((Date.now()+36000000)/86400000))){menu();dailyModal();}
  if(a==='buy'){
@@ -375,20 +388,20 @@ main.addEventListener('click',async e=>{
  }
  if(a==='upgrade-confirm'&&await commit({type:'upgrade'}))hub('farm');
  if(a==='plant'){
-  const c=crops[arg];
+  const c=allCrops[arg];
   modal(title('Посадить: '+c.title+'?')+'<p>Семян: '+c.price+'. Созреет за '+c.minutes+' мин. Сбор: +'+c.reward+' монет.</p>'+
-   (profile.seeds>=c.price?btn('plant-confirm:'+arg,'Посадить','green'):'<p>Не хватает '+(c.price-profile.seeds)+' семян.</p>'+btn('map','К уровням','green'))+btn('close','Отмена'),'plant');
+   (profile.seeds>=c.price?btn('plant-confirm:'+arg+(slot?':'+slot:''),'Посадить','green'):'<p>Не хватает '+(c.price-profile.seeds)+' семян.</p>'+btn('map','К уровням','green'))+btn('close','Отмена'),'plant');
  }
- if(a==='plant-confirm'&&await commit({type:'plant',key:arg}))hub('harvest');
- if(a==='harvest-one'&&profile.plant){
-  const at=profile.plant;
-  if(await commit({type:'harvest',key:at.id},'harvest:'+at.id)){
+ if(a==='plant-confirm'&&await commit({type:'plant',key:arg,slot}))hub('harvest');
+ if(a==='harvest-one'&&plantAt(profile,arg)){
+  const at=plantAt(profile,arg);
+  if(await commit({type:'harvest',key:at.id,slot:arg},'harvest:'+at.id)){
    hub('harvest');modal(atlasLayer('harvest-crew','result-cast')+title('Урожай собран')+'<div class="crop-banked"><i class="coin" aria-hidden="true"></i><strong>+'+at.reward+'</strong> монет</div>'+btn('collection','В коллекцию','green')+btn('close','Готово'),'harvest','harvest-reward');
   }
  }
  if(a==='card'){
   const t=profile.collection[arg];
-  modal(title(crops[arg].title)+(t?picture(arg)+'<p>Открыто первым сбором · '+new Date(t).toLocaleDateString('ru-RU')+'</p>':'<p>Собери первый урожай.</p>'+btn('farm','На ферму','green'))+btn('close','Закрыть'),'card');
+  modal(title(allCrops[arg].title)+(t?picture(arg)+'<p>Открыто первым сбором · '+new Date(t).toLocaleDateString('ru-RU')+'</p>':'<p>Собери первый урожай.</p>'+btn('farm','На ферму','green'))+btn('close','Закрыть'),'card');
  }
 });
 setInterval(()=>{
@@ -397,17 +410,17 @@ setInterval(()=>{
  for(const el of view.querySelectorAll('[data-farm-ripe]')){
   if(+el.dataset.farmRipe>t)continue;
   el.removeAttribute('data-farm-ripe');
-  const action=el.querySelector('[data-do=plot]');
+  const action=el.querySelector('[data-do^=plot]');
   if(el.classList.contains('farm-pin')){
    action.classList.replace('wood','green');action.querySelector('span').textContent='Готово';
   }else{
-   el.querySelector('p').textContent='Готово · '+crops[profile.plant.type].title;
+   el.querySelector('p').textContent='Готово · '+allCrops[plantAt(profile,el.dataset.slot).type].title;
    action.textContent='Открыть готовую грядку';
   }
  }
  for(const el of document.querySelectorAll('[data-clock]')){
   if(+el.dataset.clock>t)el.textContent=timeLeft(+el.dataset.clock);
-  else if(opened==='plot')modal(title('Грядка')+detail('plot',profile,btn),'plot');
+  else if(opened==='plot')plotModal(plotSlot);
   else if(scene==='harvest'&&dialog.hidden)hub('harvest');
  }
 },1000);

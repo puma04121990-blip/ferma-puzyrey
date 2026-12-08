@@ -1,4 +1,4 @@
-import {chapterEnds,chapterLabels,crops,unlocked} from '../model/profile.mjs';
+import {chapterEnds,chapterLabels,crops,allCrops,expansions,ownsExpansion,unlocked} from '../model/profile.mjs';
 const pins=[[34,86],[23,79],[41,72],[69,69],[82,63],[61,58],[38,54],[33,48],[58,42],[74,37]];
 const cornPins=[[38,86],[23,79],[10,72],[22,65],[46,61],[78,57],[68,50],[30,45],[55,36],[79,28]];
 export const districtOf=num=>Math.floor((num-1)/10);
@@ -20,6 +20,9 @@ export function mapView(p,released,selected){
 export function collectionView(p,released){
  const unlocked=(k)=>Object.hasOwn(p.collection,k);
  const common=Object.entries(crops).map(([id,c])=>({id,label:c.title,earned:unlocked(id)}));
+ for(const [slot,e] of Object.entries(expansions))if(e.crop&&ownsExpansion(p,slot)&&released.some(l=>l.id===e.level)){
+  common.push({id:e.crop,label:allCrops[e.crop].title,earned:unlocked(e.crop)});
+ }
  const rare=releasedChapters(released).map(ch=>({...ch,earned:unlocked('chapter:'+ch.id)}));
  const all=[...common,...rare];return {common,rare,total:all.length,earned:all.filter(x=>x.earned).length};
 }
