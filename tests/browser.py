@@ -84,7 +84,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   p.clock.set_fixed_time(t+timedelta(minutes=30,seconds=1));p.reload();click(p,'map');click(p,'harvest')
   expect(p.locator('.hub-body')).to_contain_text('Урожай готов');cap(p,'11-harvest');click(p,'harvest-one')
   expect(p.get_by_role('dialog')).to_contain_text('+140');click(p,'collection')
-  expect(p.locator('.hub-body')).to_contain_text('Открыто 1/3');cap(p,'12-collection')
+  expect(p.locator('.hub-body')).to_contain_text('Открыто 1/4');cap(p,'12-collection')
   expect(p.get_by_label('Монеты: 270')).to_be_visible()
   click(p,'menu');click(p,'daily');cap(p,'13-daily');click(p,'claim')
   expect(p.get_by_role('dialog')).to_contain_text('уже получено');click(p,'close');expect(p.get_by_label('Монеты: 320')).to_be_visible()
@@ -235,6 +235,31 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   click(p,'farm');expect(p.get_by_label('Монеты: 2300')).to_be_visible()
   expect(p.get_by_label('Семена: 46')).to_be_visible()
   c.close();print('Released L11–L20 verified with ordinary touch shots, separate chapter awards, no nonexistent L21.')
+  # The orchard is only injected into this context; its release art is a separate gate.
+  c=b.new_context(viewport={'width':390,'height':768},has_touch=True);p=c.new_page();p.set_default_timeout(3700)
+  p.on('pageerror',lambda e:errs.append(str(e)))
+  p.route('**/src/content/first.mjs',lambda route:route.fulfill(content_type='application/javascript',body=
+   (ROOT/'src/content/first.mjs').read_text()+
+   '\nimport {orchardLevels} from "./orchard.mjs";levels.push(...orchardLevels);'))
+  p.goto(url)
+  p.evaluate("""async () => {
+    const {change,fresh,KEY}=await import('/src/model/profile.mjs');
+    let p=fresh();for(let i=1;i<=20;i++)p=change(p,'orchard:'+i,{type:'win',level:'L'+String(i).padStart(2,'0'),stars:2});
+    p.lesson='done';localStorage.setItem(KEY,JSON.stringify(p));
+   }""")
+  p.reload();click(p,'map');click(p,'level:20')
+  for i in range(21,31):
+   click(p,'go')
+   if i==21:expect(p.locator('#goal')).to_contain_text('Собрать сливы')
+   for a,exchange,_ in ROUTES['L'+str(i)]:
+    if exchange:click(p,'swap')
+    shot(p,a)
+   if i<30:click(p,'advance')
+  expect(p.get_by_role('dialog')).to_contain_text('Фруктовый сад')
+  click(p,'farm');expect(p.get_by_label('Монеты: 3450')).to_be_visible()
+  expect(p.get_by_label('Семена: 69')).to_be_visible()
+  c.close();print('Staged Orchard L21–L30: touch routes, mixed fruit goal, and third chapter chest.')
+
 
   c,p=setup(390,768,False)
   p.evaluate("""async () => {
