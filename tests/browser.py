@@ -127,5 +127,38 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   expect(loc(p,'retry-save')).to_be_visible()
   expect(loc(p,'first')).to_have_count(0)
   c.close();print('Help: all six cards; browser Back pauses; denied write preserves uncommitted victory.')
+  # Test-only expansion fixture: the production content module always ships L01–L05.
+  c=b.new_context(viewport={'width':390,'height':768},has_touch=True);p=c.new_page();p.set_default_timeout(3700)
+  p.on('pageerror',lambda e:errs.append(str(e)))
+  p.route('**/src/content/first.mjs',lambda route:route.fulfill(content_type='application/javascript',body=
+   (ROOT/'src/content/first.mjs').read_text()+
+   '\nfor(let i=6;i<=11;i++)levels.push({...levels[0],id:"L"+String(i).padStart(2,"0"),num:i});'))
+  p.goto(url)
+  p.evaluate("""async () => {
+    const {change,fresh,KEY}=await import('/src/model/profile.mjs');
+    let p=fresh();for(let i=1;i<=9;i++)p=change(p,'fixture:'+i,{type:'win',level:'L0'+i,stars:2});
+    p.lesson='done';p.collection.tomato=1000;p.collection.pumpkin=1001;
+    localStorage.setItem(KEY,JSON.stringify(p));
+   }""")
+  p.reload();click(p,'map');click(p,'level:9');click(p,'go')
+  for a,exchange,_ in ROUTES['L01']:
+   if exchange:click(p,'swap')
+   shot(p,a)
+  expect(p.get_by_role('dialog')).to_contain_text('Глава пройдена!')
+  expect(p.get_by_label('Первая победа: +100 монет, +2 семян')).to_be_visible()
+  expect(p.get_by_label('Сундук главы: +150 монет, +3 семян')).to_be_visible()
+  cap(p,'fixture-chapter-victory')
+  p.reload();click(p,'map');expect(loc(p,'level:10')).to_be_visible()
+  assert 'locked' not in loc(p,'level:10').get_attribute('class')
+  click(p,'collection');click(p,'collection:rare')
+  expect(p.locator('.hub-body')).to_contain_text('Открыто 3/3')
+  expect(p.locator('.hub-body')).to_contain_text('Найдено')
+  expect(p.get_by_label('Монеты: 1150')).to_be_visible();expect(p.get_by_label('Семена: 23')).to_be_visible()
+  click(p,'map');click(p,'district:0');click(p,'level:9');click(p,'go')
+  for a,exchange,_ in ROUTES['L01']:
+   if exchange:click(p,'swap')
+   shot(p,a)
+  expect(p.get_by_role('dialog')).to_contain_text('Повтор не даёт')
+  c.close();print('Expansion fixture only: L10 win → separate awards → reload → L11 gate → earned rare card → no repeat payout.')
   assert not errs,errs
   b.close()

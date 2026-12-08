@@ -1,3 +1,4 @@
+import {mapView,terminalCaption} from './content/release.mjs';
 import {atlasLayer,rewardPair,goalSeal,upgradeIllustration,helpDiagram} from './view/presentation.mjs';
 import {asset} from './view/asset.mjs';
 import {aimAt,maxAngle} from './engine/aim.mjs';
@@ -65,7 +66,7 @@ function show(html,key){
  scene=key;main.dataset.scene=key;view.innerHTML='<section class="scene '+key+'">'+html+'</section>';
 }
 const names={farm:'Моя ферма',harvest:'Урожай',collection:'Коллекция',shop:'Магазин'};
-const positions=[[34,86],[23,79],[41,72],[69,69],[82,63]];
+let currentMapDistrict;
 function menu(){
  show(wallet()+logo+hero+'<div class="menu-actions">'+btn('map',icon('play')+' Играть','green play')+
  (profile.lesson?btn(complete(profile,levels)&&!profile.resume?'map':'continue',complete(profile,levels)&&!profile.resume?'К карте':icon('repeat')+' Продолжить'):'')+
@@ -74,11 +75,14 @@ function menu(){
  if(initial.warning&&main.dataset.storageNotice!=='shown'){main.dataset.storageNotice='shown';
   const n=document.createElement('p');n.className='storage-note';n.setAttribute('role','status');n.textContent=initial.warning;view.append(n);}
 }
-function map(){
- loadScene('world');const cur=unlocked(profile,levels);
+function map(district){
+ loadScene('world');const info=mapView(profile,levels,district);
+ currentMapDistrict=info.district;
+ const pager=info.districts.length>1?'<div class="map-pages" aria-label="Районы">'+info.districts.map(n=>
+  '<button class="wood" aria-pressed="'+(n===info.district)+'" data-do="district:'+n+'" aria-label="Район '+(n+1)+'">'+(n+1)+'</button>').join('')+'</div>':'';
  show('<header class="header">'+round('menu','left','Назад')+'<h1 class="wood">Карта мира</h1><span></span></header>'+
- '<p class="paper map-zone">Деревенский старт · 1–5</p>'+
- levels.map((l,i)=>'<button class="green map-node '+(i>cur?'locked':'')+(profile.best[l.id]?' won':'')+'" style="left:'+positions[i][0]+'%;top:'+positions[i][1]+'%" data-do="level:'+i+'" aria-label="Уровень '+l.num+': '+l.title+(i>cur?' · закрыто':'')+'">'+l.num+(i>cur?'<span>Замок</span>':profile.best[l.id]?'<span>'+('★'.repeat(profile.best[l.id]))+'</span>':'')+'</button>').join('')+tabs('map'),'map');
+ '<p class="paper map-zone">'+info.caption+'</p>'+pager+
+ info.items.map(({level:l,index:i,pin,locked,stars})=>'<button class="green map-node '+(locked?'locked':'')+(stars?' won':'')+'" style="left:'+pin[0]+'%;top:'+pin[1]+'%" data-do="level:'+i+'" aria-label="Уровень '+l.num+': '+l.title+(locked?' · закрыто':'')+'">'+l.num+(locked?'<span>Замок</span>':stars?'<span>'+('★'.repeat(stars))+'</span>':'')+'</button>').join('')+tabs('map'),'map');
 }
 let hubSub='';
 function farmPin(){
@@ -87,7 +91,7 @@ function farmPin(){
 }
 function hub(k,sub=''){
  if(k==='farm')loadScene('farmyard');hubSub=sub;
- show('<header class="header">'+round('menu','left','Назад')+'<h1 class="wood">'+names[k]+'</h1><span></span></header>'+wallet()+(k==='farm'?farmPin():'')+'<section class="hub-body">'+bodies(k,profile,btn,Date.now(),sub)+'</section>'+tabs(k),k);
+ show('<header class="header">'+round('menu','left','Назад')+'<h1 class="wood">'+names[k]+'</h1><span></span></header>'+wallet()+(k==='farm'?farmPin():'')+'<section class="hub-body">'+bodies(k,profile,btn,Date.now(),sub,levels)+'</section>'+tabs(k),k);
 }
 function modal(mark,kind,variant=kind){
  if(dialog.hidden)focusFrom=document.activeElement;
@@ -101,6 +105,7 @@ function preview(index=prepared,keep=false){
  if(scene==='menu')map();
  if(!keep)preArm='';prepared=index;
  const l=levels[index];
+ if(!l)return;
  if(index>unlocked(profile,levels)){
   modal(title('Уровень '+l.num+' закрыт')+'<p>Пройди уровень '+index+'.</p>'+btn('close','К карте','green'),'locked');return;
  }
@@ -241,7 +246,7 @@ async function result(){
    (!ok?'<p>Награда ещё не записана.</p>':bonus?rewardPair(100,2,'Первая победа'):'<p class="reward-replay">Повтор не даёт новых монет и семян</p>')+
    goalSeal(state.level.goals.map(g=>textGoal(g,state)).join(' · '))+
    (ok&&rating(state)>oldBest&&oldBest?'<p>Новый рекорд!</p>':'')+
-   (last?'<p>Первые пять уровней пройдены.</p>':'');
+   (last?'<p>'+terminalCaption(state.level.num,levels)+'</p>':'');
  const actions=!ok?'<p role="alert">Не удалось сохранить.</p>'+btn('retry-save','Повторить запись','green')+'<p>Останься на экране, чтобы не потерять результат.</p>':
   '<div class="result-actions">'+(!lesson?btn('restart',icon('repeat')+' Повторить','blue'):'')+
   btn(lesson?'first':last?'map':'advance',nextLabel,'green')+'</div>'+(!lesson&&!last?btn('map','К карте','wood map-return'):'');
@@ -271,12 +276,12 @@ window.addEventListener('popstate',e=>{
  }
  if(!['menu','map','farm','harvest','collection','shop'].includes(e.state?.babyl))return;
  fromPop=true;
- if(e.state.babyl==='menu')menu();else if(e.state.babyl==='map')map();else hub(e.state.babyl);
+ if(e.state.babyl==='menu')menu();else if(e.state.babyl==='map')map(currentMapDistrict);else hub(e.state.babyl);
  fromPop=false;
 });
 main.addEventListener('click',async e=>{
  const b=e.target.closest('button[data-do]');if(!b||b.disabled||pendingAction)return;const [a,arg]=b.dataset.do.split(':');
- if(a==='menu')menu();if(a==='map')map();if(a in names)hub(a,arg);if(a==='close')hide(true);
+ if(a==='menu')menu();if(a==='map')map();if(a==='district')map(Number(arg));if(a in names)hub(a,arg);if(a==='close')hide(true);
  if(a==='level')preview(Number(arg));
  if(a==='continue'){
   const recent=profile.resume, l=recent&&levels.find(x=>x.id===recent.level);

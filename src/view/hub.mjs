@@ -1,3 +1,4 @@
+import {collectionView} from '../content/release.mjs';
 import {atlasLayer,cropStage} from './presentation.mjs';
 import {boosts,decor,crops,daily,dayKey} from '../model/profile.mjs';
 import {readFruit} from './board.mjs';
@@ -11,7 +12,7 @@ export const gift=(list)=>list[0]==='coins'?list[1]+' монет':list[0]==='see
 export function boosterButton(k,n,selected,title){
  return '<button class="power'+(selected?' selected':'')+'" data-do="arm:'+k+'" aria-pressed="'+selected+'" aria-label="'+title+', зарядов: '+n+'">'+img(k)+'<span>'+n+'</span></button>';
 }
-export function bodies(key,p,btn,t=Date.now(),sub=''){
+export function bodies(key,p,btn,t=Date.now(),sub='',released=[]){
  const planted=p.plant,plantName=planted?crops[planted.type].title:'',ready=planted&&planted.readyAt<=t;
  if(key==='farm'){
   const equipped=p.equipped?'<p class="farm-flower">'+(p.equipped==='daisies'?'✿ Ромашки':'◆ Фонарь')+' во дворе</p>':'';
@@ -24,12 +25,14 @@ export function bodies(key,p,btn,t=Date.now(),sub=''){
    btn(ready?'harvest-one':'plot',ready?'Собрать':'Открыть грядку','green'));
  }
  if(key==='collection'){
-  const mode=sub||'common', collected=Object.keys(crops).filter(k=>Object.hasOwn(p.collection,k)).length;
-  return '<div class="empty paper"><strong>Открыто '+collected+'/2</strong><div class="catalog-mini">'+
-  btn('collection:common','Обычные')+btn('collection:rare','Редкие')+btn('collection:season','Праздничные')+'</div></div>'+
-  (mode!=='common'?'<div class="empty paper">'+(mode==='rare'?'<strong>🔒 Деревенский старт</strong><p>Карточка главы откроется после уровня 10 в расширенной кампании.</p>':'Пока нет доступных наборов.')+'</div>':
-   Object.entries(crops).map(([k,c])=>'<div class="info-card paper">'+(p.collection[k]?img(k):'<span class="silhouette" aria-hidden="true">'+img(k)+'</span>')+
-   '<div><h2>'+c.title+'</h2><p>'+(p.collection[k]?'Найдено':'Закрыто · собери первый урожай')+'</p></div>'+btn('card:'+k,'Подробнее')+'</div>').join(''));
+  const mode=sub||'common', cv=collectionView(p,released), found='Найдено';
+  const shelf=mode==='rare'?(cv.rare.length?cv.rare.map(k=>'<div class="info-card paper"><span aria-hidden="true">'+(k.earned?'★':'🔒')+'</span><div><h2>'+k.label+'</h2><p>'+(k.earned?found:'Закрыто · пройди уровень '+k.end)+'</p></div></div>').join(''):
+    '<div class="empty paper">Карточки глав появятся, когда будут доступны их финалы.</div>'):
+   mode==='season'?'<div class="empty paper">Пока нет доступных наборов.</div>':
+   cv.common.map(k=>'<div class="info-card paper">'+(k.earned?img(k.id):'<span class="silhouette" aria-hidden="true">'+img(k.id)+'</span>')+
+    '<div><h2>'+k.label+'</h2><p>'+(k.earned?found:'Закрыто · собери первый урожай')+'</p></div>'+btn('card:'+k.id,'Подробнее')+'</div>').join('');
+  return '<div class="empty paper"><strong>Открыто '+cv.earned+'/'+cv.total+'</strong><div class="catalog-mini">'+
+  btn('collection:common','Обычные')+btn('collection:rare','Редкие')+btn('collection:season','Праздничные')+'</div></div>'+shelf;
  }
  if(key==='shop'){
   const mode=sub||'boost';
