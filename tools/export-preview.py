@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'dist'/'Babyl-Farms-5.html'
 TYPES={'webp':'image/webp','svg':'image/svg+xml'}
 assets={}
-for asset in (ROOT/'assets').iterdir():
+for asset in sorted((ROOT/'assets').iterdir()):
     if asset.suffix[1:] in TYPES:
         assets[asset.name]=f"data:{TYPES[asset.suffix[1:]]};base64,"+base64.b64encode(asset.read_bytes()).decode()
 def static(text):
