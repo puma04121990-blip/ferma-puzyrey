@@ -31,7 +31,11 @@ export const levels=[
  campaign(5,'Два дела на ферме',15,['tomato','corn'],[
   fruit(0,'tomato'),fruit(1,'tomato'),fruit(2,'tomato'),fruit(4,'corn'),fruit(5,'corn'),fruit(6,'pumpkin'),fruit(7,'pumpkin'),
   fruit(8,'tomato'),fruit(9,'tomato'),fruit(10,'tomato'),fruit(12,'corn'),fruit(14,'pumpkin'),
-  fruit(20,'plum')
+  fruit(11,'zucchini'),fruit(13,'plum'),
+  fruit(16,'zucchini'),fruit(17,'zucchini'),fruit(18,'plum'),fruit(19,'plum'),
+  fruit(20,'plum'),fruit(21,'corn'),fruit(22,'pumpkin'),fruit(23,'pumpkin'),
+  fruit(24,'zucchini'),fruit(25,'zucchini'),fruit(26,'plum'),fruit(27,'plum'),
+  fruit(28,'corn'),fruit(29,'corn'),fruit(30,'pumpkin')
  ],[{id:'chick-2',anchors:[20]}],[goal('collect',6,'tomato'),goal('rescue',1)])
 ];
 export const goalTitle={clear:'Очистить поле',breakCrate:'Разбить ящики',breakIce:'Снять лёд',rescue:'Спасти цыплят',collect:'Собрать томаты'};

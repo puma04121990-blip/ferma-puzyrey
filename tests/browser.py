@@ -25,6 +25,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
  def cap(p,name):
   if OUT:
    folder=Path(OUT);folder.mkdir(parents=True,exist_ok=True)
+   p.evaluate('Promise.all(Array.from(document.images, i => i.decode().catch(() => null)))')
    p.screenshot(path=str(folder/(name+'.png')),animations='disabled')
  with sync_playwright() as pw:
   b=pw.chromium.launch(executable_path=os.getenv('BABYL_CHROMIUM'),args=['--no-sandbox','--disable-dev-shm-usage'])
@@ -45,6 +46,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   shot(p);expect(p.get_by_role('dialog')).to_contain_text('Отличный выстрел');click(p,'first')
   for i in range(1,6):
    assert p.locator('.game-head .goal').is_visible()
+   if i==5:cap(p,'05-level-5')
    if i in (2,3,4):
     click(p,'goal');cap(p,'05-level-'+str(i))
     mode={2:'rainbow',3:'bomb',4:'fire'}[i]
@@ -54,6 +56,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
     if exchange:click(p,'swap')
     shot(p,a)
    expect(p.get_by_role('dialog')).to_contain_text('Уровень пройден')
+   if i==1:expect(p.get_by_label('Первая победа: +100 монет, +2 семян')).to_be_visible()
    if i==5:expect(p.get_by_role('dialog')).to_contain_text('Первые пять');cap(p,'06-victory');click(p,'map')
    else:click(p,'advance');click(p,'go')
   click(p,'farm');expect(p.get_by_label('Монеты: 500')).to_be_visible();expect(p.get_by_label('Семена: 10')).to_be_visible()
@@ -63,9 +66,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   click(p,'shop');cap(p,'09-shop');click(p,'buy:bomb');cap(p,'10-buy');click(p,'buy-confirm:bomb')
   expect(p.get_by_label('Монеты: 130')).to_be_visible();expect(p.get_by_label('Семена: 7')).to_be_visible()
   click(p,'farm');click(p,'plot');click(p,'plant:pumpkin');click(p,'plant-confirm:pumpkin')
-  expect(p.locator('.hub-body')).to_contain_text('Растёт');expect(p.get_by_label('Семена: 5')).to_be_visible()
+  expect(p.locator('.hub-body')).to_contain_text('Урожай растёт');expect(p.get_by_label('Семена: 5')).to_be_visible()
   p.clock.set_fixed_time(t+timedelta(minutes=30,seconds=1));p.reload();click(p,'map');click(p,'harvest')
-  expect(p.locator('.hub-body')).to_contain_text('Готово');cap(p,'11-harvest');click(p,'harvest-one')
+  expect(p.locator('.hub-body')).to_contain_text('Урожай готов');cap(p,'11-harvest');click(p,'harvest-one')
   expect(p.get_by_role('dialog')).to_contain_text('+140');click(p,'collection')
   expect(p.locator('.hub-body')).to_contain_text('Открыто 1/2');cap(p,'12-collection')
   expect(p.get_by_label('Монеты: 270')).to_be_visible()

@@ -1,3 +1,4 @@
+import {atlasLayer,cropStage} from './presentation.mjs';
 import {boosts,decor,crops,daily,dayKey} from '../model/profile.mjs';
 import {readFruit} from './board.mjs';
 const names={farm:'Ферма',map:'Уровни',harvest:'Урожай',collection:'Коллекция',shop:'Магазин'};
@@ -18,12 +19,12 @@ export function bodies(key,p,btn,t=Date.now(),sub=''){
    btn('plot',ready?'Открыть готовую грядку':'К грядке','green')+equipped+'</div>';
  }
  if(key==='harvest'){
-  return !planted?'<div class="empty paper">Пока ничего не посажено '+btn('farm','На ферму','green')+'</div>':
-  '<div class="info-card paper">'+img(planted.type)+'<div><h2>'+plantName+'</h2><p>'+stateLabel(p,t)+' <span data-clock="'+planted.readyAt+'">'+(ready?'':timeLeft(planted.readyAt,t))+'</span></p><p>При сборе: '+planted.reward+' монет</p></div>'+
-  btn(ready?'harvest-one':'plot',ready?'Собрать':'Открыть грядку','green')+'</div>';
+  return !planted?'<section class="crop-stage wood">'+atlasLayer('harvest-crew','crop-crew')+'<div class="harvest-pedestal"><h2 class="crop-title">Пока ничего не посажено</h2><p>Загляни на грядку, чтобы вырастить урожай.</p>'+btn('farm','На ферму','green')+'</div></section>':
+  cropStage({title:plantName,reward:planted.reward},ready,'<span data-clock="'+planted.readyAt+'">'+(ready?'':timeLeft(planted.readyAt,t))+'</span>',
+   btn(ready?'harvest-one':'plot',ready?'Собрать':'Открыть грядку','green'));
  }
  if(key==='collection'){
-  const mode=sub||'common', collected=Object.keys(p.collection).length;
+  const mode=sub||'common', collected=Object.keys(crops).filter(k=>Object.hasOwn(p.collection,k)).length;
   return '<div class="empty paper"><strong>Открыто '+collected+'/2</strong><div class="catalog-mini">'+
   btn('collection:common','Обычные')+btn('collection:rare','Редкие')+btn('collection:season','Праздничные')+'</div></div>'+
   (mode!=='common'?'<div class="empty paper">'+(mode==='rare'?'<strong>🔒 Деревенский старт</strong><p>Карточка главы откроется после уровня 10 в расширенной кампании.</p>':'Пока нет доступных наборов.')+'</div>':
@@ -32,14 +33,16 @@ export function bodies(key,p,btn,t=Date.now(),sub=''){
  }
  if(key==='shop'){
   const mode=sub||'boost';
-  return '<div class="empty paper"><div class="catalog-mini">'+btn('shop:boost','Бустеры')+btn('shop:decor','Декор')+'</div></div>'+
-   Object.entries(mode==='boost'?boosts:decor).map(([k,x])=>{
+  return '<header class="market-banner">'+atlasLayer('shop-crew','market-cast')+'<div class="market-tabs" aria-label="Витрина">'+
+   ['boost','decor'].map((m,i)=>'<button class="'+(m===mode?'purple':'wood')+'" aria-pressed="'+(m===mode)+'" data-do="shop:'+m+'">'+['Бустеры','Декор'][i]+'</button>').join('')+'</div></header>'+
+   '<div class="market-list">'+Object.entries(mode==='boost'?boosts:decor).map(([k,x])=>{
     const owned=mode==='decor'&&p.owned.includes(k),placed=p.equipped===k;
-    return '<div class="info-card paper">'+(mode==='boost'?img(k):'<span aria-hidden="true" class="farm-flower">◆</span>')+
-     '<div><h2>'+x.title+'</h2><p>'+(mode==='boost'?x.details+' Запас: '+p.boosts[k]:'Украшение для двора. Не влияет на бой.')+'</p>'+
-     (!owned?'<p>Цена: '+x.price+' монет'+(p.coins<x.price?' · не хватает '+(x.price-p.coins):'')+'</p>':'')+'</div>'+
-     btn(owned?'equip:'+k:'buy:'+k,owned?(placed?'Снять':'Установить'):p.coins<x.price?'Узнать, как накопить':'Купить','green')+'</div>';
-   }).join('');
+    return '<article class="market-item paper">'+(mode==='boost'?img(k):'<span aria-hidden="true" class="farm-flower">◆</span>')+
+     '<div class="market-description"><h2>'+x.title+'</h2><p>'+(mode==='boost'?x.details:'Украшение для двора. Не влияет на бой.')+'</p>'+
+     (mode==='boost'?'<span class="market-stock">Запас: '+p.boosts[k]+'</span>':'')+'</div>'+
+     '<div class="market-price">'+(!owned?'<b><i class="coin" aria-hidden="true"></i>'+x.price+'</b>':'')+
+     btn(owned?'equip:'+k:'buy:'+k,owned?(placed?'Снять':'Установить'):p.coins<x.price?'Не хватает '+(x.price-p.coins):'Купить',!owned&&p.coins<x.price?'wood':'green')+'</div></article>';
+   }).join('')+'</div>';
  }
  return '';
 }
