@@ -1,0 +1,91 @@
+export const KEY='babyl-atlas-2026-v2';
+export const boosts={rainbow:{title:'Радуга',price:150,details:'Берёт цвет крупнейшей достижимой соседней группы.'},bomb:{title:'Бомба',price:120,details:'Клетка удара и её соседи.'},fire:{title:'Огонь',price:180,details:'До трёх клеток на линии выстрела.'}};
+export const decor={daisies:{title:'Ромашки',price:200},lantern:{title:'Фонарь',price:300}};
+export const crops={tomato:{title:'Томат',price:1,minutes:10,reward:60},pumpkin:{title:'Тыква',price:2,minutes:30,reward:140}};
+export const daily=[['coins',50],['seeds',1],['coins',75],['rainbow',1],['coins',100],['seeds',2],['coins',150]];
+export const dayKey=t=>Math.floor((t+36000000)/86400000);
+export const fresh=()=>({version:2,rev:0,coins:0,seeds:0,best:{},chapters:{},lesson:null,sound:true,music:true,reduce:false,boosts:{rainbow:0,bomb:0,fire:0},owned:[],equipped:null,tier:1,plant:null,collection:{},day:null,dayIndex:0,events:[],resume:null});
+export const unlocked=(p,levels)=>{const u=levels.findIndex(l=>!p.best[l.id]);return u<0?levels.length-1:u};
+export const complete=(p,levels)=>levels.every(l=>p.best[l.id]);
+const invariant=(x,msg)=>{if(!x)throw new Error(msg);};
+const levelPattern=/^L(0[1-9]|[1-4][0-9]|50)$/;
+export const chapterEnds={10:'village',20:'corn',30:'orchard',40:'old-farm',50:'snow'};
+export const chapterLabels={village:'Деревенский старт',corn:'Кукурузные поля',orchard:'Фруктовый сад','old-farm':'Заброшенная ферма',snow:'Морозная долина'};
+const natural=x=>Number.isSafeInteger(x)&&x>=0;
+export function validate(p){
+ invariant(p&&p.version===2&&natural(p.rev)&&natural(p.coins)&&natural(p.seeds),'Повреждено сохранение.');
+ invariant(p.best&&Object.entries(p.best).every(([k,n])=>levelPattern.test(k)&&[1,2,3].includes(n)),'Повреждён прогресс.');
+ invariant(Object.keys(boosts).every(k=>natural(p.boosts?.[k]))&&[1,2].includes(p.tier),'Повреждён инвентарь.');
+ invariant(natural(p.dayIndex)&&p.dayIndex<daily.length&&(p.day===null||Number.isSafeInteger(p.day)),'Повреждён календарь.');
+ invariant(Array.isArray(p.events)&&Array.isArray(p.owned)&&p.owned.every(k=>k in decor)&&(!p.equipped||p.owned.includes(p.equipped))&&p.collection,'Повреждены предметы.');
+ invariant(!p.plant||(Object.hasOwn(crops,p.plant.type)&&typeof p.plant.id==='string'&&natural(p.plant.readyAt)&&natural(p.plant.reward)),'Повреждена посадка.');
+ return p;
+}
+export function change(prev,id,cmd,now=Date.now()){
+ invariant(typeof id==='string'&&id.length>0&&id.length<120,'Неверная операция.');
+ if(prev.events.includes(id))return prev;
+ const p=structuredClone(prev);
+ const charge=(key,n)=>{invariant(p[key]>=n,`Не хватает ${n-p[key]} ${key==='coins'?'монет':'семян'}.`);p[key]-=n;};
+ switch(cmd.type){
+ case 'lesson': invariant(['done','skip'].includes(cmd.value),'Неверный урок.');p.lesson=cmd.value;break;
+ case 'setting': invariant(['music','sound','reduce'].includes(cmd.key),'Нет такой настройки.');p[cmd.key]=Boolean(cmd.value);break;
+ case 'win': {
+  invariant(levelPattern.test(cmd.level)&&[1,2,3].includes(cmd.stars),'Неверный результат.');
+  const num=Number(cmd.level.slice(1));invariant(num===1||p.best['L'+String(num-1).padStart(2,'0')],'Сначала пройди предыдущий уровень.');
+  if(!p.best[cmd.level]){
+   p.coins+=100;p.seeds+=2;
+   const ch=chapterEnds[num];p.chapters??={};if(ch&&!p.chapters[ch]){p.chapters[ch]=true;p.coins+=150;p.seeds+=3;p.collection['chapter:'+ch]=now;}
+  }
+  p.best[cmd.level]=Math.max(p.best[cmd.level]??0,cmd.stars);p.resume=null;break;
+ }
+ case 'buy': {
+  const b=Object.hasOwn(boosts,cmd.key)&&boosts[cmd.key], d=Object.hasOwn(decor,cmd.key)&&decor[cmd.key];
+  invariant(b||d,'Нет такого товара.');invariant(!d||!p.owned.includes(cmd.key),'Этот декор уже куплен.');
+  charge('coins',(b||d).price);if(b)p.boosts[cmd.key]++;else p.owned.push(cmd.key);break;
+ }
+ case 'equip': invariant(cmd.key===null||p.owned.includes(cmd.key),'Сначала купи декор.');p.equipped=cmd.key;break;
+ case 'use': invariant(Object.hasOwn(boosts,cmd.key)&&p.boosts[cmd.key]>0,'Нет зарядов.');p.boosts[cmd.key]--;p.resume=cmd.snapshot;break;
+ case 'round': p.resume=cmd.snapshot??null;break;
+ case 'upgrade':
+  invariant(p.best.L03,'Сначала пройди уровень 3.');invariant(p.tier===1&&!p.plant,'Собери урожай перед улучшением.');
+  charge('coins',250);charge('seeds',3);p.tier=2;break;
+ case 'plant': {
+  const c=Object.hasOwn(crops,cmd.key)&&crops[cmd.key];invariant(c&&(p.tier===2||cmd.key==='tomato'),'Культура закрыта.');
+  invariant(!p.plant,'Грядка уже занята.');charge('seeds',c.price);
+  p.plant={id,type:cmd.key,readyAt:now+c.minutes*60000,reward:c.reward};break;
+ }
+ case 'harvest':
+  invariant(p.plant?.id===cmd.key&&p.plant.readyAt<=now,'Урожай ещё не готов или уже собран.');
+  p.coins+=p.plant.reward;p.collection[p.plant.type]??=now;p.plant=null;break;
+ case 'daily': {
+  const today=dayKey(now);
+  invariant(p.day===null||today>p.day,'Бонус уже получен.');const [key,n]=daily[p.dayIndex];
+  if(Object.hasOwn(boosts,key))p.boosts[key]+=n;else p[key]+=n;
+  p.day=today;p.dayIndex=(p.dayIndex+1)%daily.length;break;
+ }
+ default: throw new Error('Неизвестная операция.');
+ }
+ p.rev++;p.events=[...p.events.slice(-127),id];return validate(p);
+}
+const read=(storage,k)=>{const v=storage.getItem(k);return v===null?null:JSON.parse(v);};
+export function open(storage){
+ try{const p=read(storage,KEY);if(p)return {value:validate(p),warning:''};}
+ catch{try{const p=read(storage,KEY+'.backup');if(p)return {value:validate(p),warning:'Основная запись повреждена. Открыта резервная копия.'};}catch{}return {value:fresh(),warning:'Сохранение недоступно. Запись отключена, чтобы не потерять данные.',readOnly:true};}
+ const p=fresh();
+ try{
+  const v=read(storage,'babyl-atlas-2026-v1');
+  if(['done','skip'].includes(v?.lesson))p.lesson=v.lesson;
+  if([1,2,3].includes(v?.best)){p.best.L01=v.best;p.coins=100;p.seeds=2;}
+  if(v){p.sound=v.sound!==false;p.music=v.music!==false;p.reduce=v.reduce===true;}
+ }catch{}
+ return {value:p,warning:''};
+}
+export function store(storage,id,cmd,expected,now=Date.now()){
+ const {value,readOnly}=open(storage);invariant(!readOnly,'Не удалось сохранить.');
+ if(value.events.includes(id))return value;
+ invariant(value.rev===expected,'Сохранение изменилось в другом окне. Обнови страницу.');
+ const p=change(value,id,cmd,now);
+ try{storage.setItem(KEY+'.backup',JSON.stringify(value));storage.setItem(KEY,JSON.stringify(p));}
+ catch{throw new Error('Не удалось сохранить. Данные не списаны.');}
+ return p;
+}

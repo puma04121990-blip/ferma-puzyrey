@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Engine contract
-        run: node --test tests/round.test.mjs
+        run: node --test tests/*.test.mjs
       - name: Install browser bindings
         run: python -m pip install playwright==1.51.0
       - name: Select browser
@@ -29,7 +29,11 @@ jobs:
           fi
       - name: Verify the player journey
         run: BABYL_CAPTURES=dist/captures python tests/browser.py
+      - name: Portable offline preview
+        run: |
+          python tools/export-preview.py
+          python tests/offline.py dist/Ferma-Puzyrey-5.html
       - uses: actions/upload-artifact@v4
         with:
-          name: babyl-new-first-frames
-          path: dist/captures
+          name: babyl-new-five-levels
+          path: dist/

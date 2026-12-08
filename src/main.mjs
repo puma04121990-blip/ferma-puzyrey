@@ -1,17 +1,33 @@
+import {asset} from './view/asset.mjs';
 import {aimAt,maxAngle} from './engine/aim.mjs';
-import {launch} from './engine/grid.mjs';
-import {create,predict,resolve,swap,rating} from './engine/round.mjs';
-import {tutorial,first,titles} from './content/first.mjs';
+import {launch,byID} from './engine/grid.mjs';
+import {create,predict,resolve,swap,rating,progress} from './engine/round.mjs';
+import {tutorial,levels,titles,goalTitle,goalInfo} from './content/first.mjs';
+import {open,store,boosts,decor,crops,unlocked,complete,chapterEnds,chapterLabels} from './model/profile.mjs';
+import {tabs,boosterButton,bodies,detail,timeLeft} from './view/hub.mjs';
 import {createBoard,readFruit,flying,img} from './view/board.mjs';
 const main=document.querySelector('#farm'),view=document.querySelector('#view'),dialog=document.querySelector('#dialog'),background=document.querySelector('.backdrop');
 const selector=s=>document.querySelector(s), prefix='babyl-atlas-2026-v1';
-const skin={};function loadScene(k){if(skin[k])return;const i=new Image();i.src='assets/'+k+'.webp';skin[k]=i.decode().then(()=>background.classList.add(k),()=>delete skin[k]);}
+const skin={};function loadScene(k){if(skin[k])return;const i=new Image();i.src=asset(({world:'map',farmyard:'farm'}[k]||k)+'.webp');skin[k]=i.decode().then(()=>background.classList.add(k),()=>delete skin[k]);}
 loadScene('menu');
-const saved=()=>{try{return JSON.parse(localStorage.getItem(prefix))??{}}catch{return {}}};
-const checked=saved();
-const profile={lesson:['done','skip'].includes(checked.lesson)?checked.lesson:null,best:[1,2,3].includes(checked.best)?checked.best:0,
- music:typeof checked.music==='boolean'?checked.music:true,sound:typeof checked.sound==='boolean'?checked.sound:true,reduce:checked.reduce===true};
-const persist=()=>{try{localStorage.setItem(prefix,JSON.stringify(profile));return true;}catch{return false;}};
+const initial=open(localStorage);let profile=initial.value;
+const unique=()=>globalThis.crypto?.randomUUID?.()??Date.now()+'-'+Math.random().toString(36).slice(2);
+let pendingAction=false,retryAction=null,prepared=0,preArm='',armed='',runId='';
+function reportError(reason){
+ const prev=dialog.querySelector('[role=alert]');
+ if(!dialog.hidden){if(prev)prev.textContent=reason;else dialog.querySelector('.sheet').insertAdjacentHTML('beforeend','<p role="alert"></p>');dialog.querySelector('[role=alert]').textContent=reason;}
+ else if(state){statusText=reason;update();}
+ else modal(title('Не удалось сохранить')+'<p role="alert"></p>'+btn('close','Закрыть'),'error'),dialog.querySelector('[role=alert]').textContent=reason;
+}
+async function commit(cmd,id=unique()){
+ if(pendingAction)return false;pendingAction=true;
+ try{
+  const action=()=>store(localStorage,id,cmd,profile.rev);
+  profile=navigator.locks?await navigator.locks.request('babyl-atlas-profile',action):action();
+  retryAction=null;return true;
+ }catch(e){if(cmd.type!=='use'&&cmd.type!=='round')retryAction={cmd,id};reportError(e.message);return false;}
+ finally{pendingAction=false;}
+}
 let scene='menu',state=null,phase='',oldPhase='',board=null,canvas=null,angle=0,aim=null,pointer=null,flight=null,flare=[],frame=0,last=0,observer,focusFrom,opened=null,showLesson=false,statusText='',audio;
 const shapes={
  play:'M7 4v16l13-8z',left:'M12 5l-7 7 7 7m-6-7h14',home:'m3 11 9-7 9 7M6 10v10h12V10m-8 10v-6h4v6',
@@ -22,30 +38,49 @@ const shapes={
 const icon=n=>'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="'+shapes[n]+'" fill="'+(n==='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const btn=(a,t,c='wood')=>'<button class="'+c+'" data-do="'+a+'">'+t+'</button>';
 const round=(a,n,t)=>'<button class="wood round" aria-label="'+t+'" data-do="'+a+'">'+icon(n)+'</button>';
-const logo='<img class="logo" src="assets/logo.webp" alt="Ферма Пузырей">';
-const hero='<img class="hero" src="assets/cow-basket.webp" alt="">';
-const wallet=()=>'<div class="wallet"><span class="resource" aria-label="Монеты: '+(profile.best?100:0)+'"><i class="coin"></i>'+(profile.best?100:0)+'</span><span class="resource" aria-label="Семена: '+(profile.best?2:0)+'"><i class="seed"></i>'+(profile.best?2:0)+'</span></div>';
+const logo='<img class="logo" src="'+asset('logo.webp')+'" alt="Ферма Пузырей">';
+const hero='<img class="hero" src="'+asset('cow-basket.webp')+'" alt="">';
+const wallet=()=>'<div class="wallet"><span class="resource" aria-label="Монеты: '+profile.coins+'"><i class="coin"></i>'+profile.coins+'</span><span class="resource" aria-label="Семена: '+profile.seeds+'"><i class="seed"></i>'+profile.seeds+'</span></div>';
 const stars=n=>'<div class="stars" aria-label="'+n+' из 3 звёзд">'+[0,1,2].map(i=>'<svg aria-hidden="true" viewBox="0 0 48 48"><path d="M24 3q2 0 3 3l5 10 11 2q4 1 1 5l-8 8 1 11q0 4-4 2l-9-5-9 5q-4 2-4-2l1-11-8-8q-3-4 1-5l11-2 5-10q1-3 3-3z" fill="'+(i<n?'#ffc943':'#dbc6a0')+'" stroke="'+(i<n?'#ae651c':'#a98151')+'" stroke-width="2.3"/><path d="m23 9-4 11-10 2" fill="none" stroke="#fff1bc" stroke-width="2" stroke-linecap="round"/></svg>').join('')+'</div>';
 const reduced=()=>profile.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches;
 function note(freq,dur=.1,level=.07){
  if(!profile.sound||!audio||audio.state!=='running')return;
  const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;g.gain.setValueAtTime(level,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(audio.destination);o.start();o.stop(t+dur);o.onended=()=>{o.disconnect();g.disconnect()};
 }
-function unlockAudio(){if(!audio&&window.AudioContext)audio=new AudioContext();audio?.resume().catch(()=>{});}
+let tune;let noteNo=0;
+function music(){clearInterval(tune);if(!profile.music||!audio||document.hidden)return;tune=setInterval(()=>{
+ if(audio.state!=='running'||document.hidden)return;const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();o.frequency.value=[261.6,329.6,392,329.6,293.7,349.2,440,349.2][noteNo++%8];g.gain.setValueAtTime(.016,t);g.gain.exponentialRampToValueAtTime(.0001,t+.52);o.connect(g);g.connect(audio.destination);o.start();o.stop(t+.54);o.onended=()=>{o.disconnect();g.disconnect()};
+ },720);}
+function unlockAudio(){if(!audio&&window.AudioContext)audio=new AudioContext();audio?.resume().catch(()=>{});music();}
 main.addEventListener('pointerdown',unlockAudio,{once:true});main.addEventListener('keydown',unlockAudio,{once:true});
 function show(html,key){
  cancelAnimationFrame(frame);frame=0;observer?.disconnect();state=null;board=null;canvas=null;pointer=null;flight=null;last=0;flare=[];hide();
  scene=key;main.dataset.scene=key;view.innerHTML='<section class="scene '+key+'">'+html+'</section>';
 }
+const names={farm:'Моя ферма',harvest:'Урожай',collection:'Коллекция',shop:'Магазин'};
+const positions=[[34,86],[23,79],[41,72],[69,69],[82,63]];
 function menu(){
  show(wallet()+logo+hero+'<div class="menu-actions">'+btn('map',icon('play')+' Играть','green play')+
- (profile.lesson?btn('preview',icon('repeat')+' Продолжить'):'')+btn('help',icon('book')+' Как играть','blue')+
- btn('settings',icon('gear')+' Настройки')+'</div>','menu');
+ (profile.lesson?btn(complete(profile,levels)&&!profile.resume?'map':'continue',complete(profile,levels)&&!profile.resume?'К карте':icon('repeat')+' Продолжить'):'')+
+ btn('daily','Ежедневный бонус','purple')+btn('help',icon('book')+' Как играть','blue')+
+ '</div><div class="menu-gear">'+round('settings','gear','Настройки')+'</div>','menu');
+ if(initial.warning&&main.dataset.storageNotice!=='shown'){main.dataset.storageNotice='shown';
+  const n=document.createElement('p');n.className='storage-note';n.setAttribute('role','status');n.textContent=initial.warning;view.append(n);}
 }
 function map(){
+ loadScene('world');const cur=unlocked(profile,levels);
  show('<header class="header">'+round('menu','left','Назад')+'<h1 class="wood">Карта мира</h1><span></span></header>'+
- '<button class="green map-node" data-do="preview" aria-label="Уровень 1: Первый урожай">1</button>'+
- '<div class="paper map-caption"><strong>Деревенский старт</strong>'+ (profile.best?'Рекорд: '+profile.best+' из 3 звёзд':'Начни здесь: фермер ждёт у амбара.')+'</div>','map');
+ '<p class="paper map-zone">Деревенский старт · 1–5</p>'+
+ levels.map((l,i)=>'<button class="green map-node '+(i>cur?'locked':'')+(profile.best[l.id]?' won':'')+'" style="left:'+positions[i][0]+'%;top:'+positions[i][1]+'%" data-do="level:'+i+'" aria-label="Уровень '+l.num+': '+l.title+(i>cur?' · закрыто':'')+'">'+l.num+(i>cur?'<span>Замок</span>':profile.best[l.id]?'<span>'+('★'.repeat(profile.best[l.id]))+'</span>':'')+'</button>').join('')+tabs('map'),'map');
+}
+let hubSub='';
+function farmPin(){
+ const plant=profile.plant, ready=plant&&plant.readyAt<=Date.now();
+ return '<div class="farm-pin">'+btn('plot',plant?picture(plant.type)+(ready?'Готово':'Растёт'):'Пустая грядка',ready?'green':'wood')+'</div>';
+}
+function hub(k,sub=''){
+ if(k==='farm')loadScene('farmyard');hubSub=sub;
+ show('<header class="header">'+round('menu','left','Назад')+'<h1 class="wood">'+names[k]+'</h1><span></span></header>'+wallet()+(k==='farm'?farmPin():'')+'<section class="hub-body">'+bodies(k,profile,btn,Date.now(),sub)+'</section>'+tabs(k),k);
 }
 function modal(mark,kind){
  if(dialog.hidden)focusFrom=document.activeElement;
@@ -54,33 +89,54 @@ function modal(mark,kind){
 }
 function hide(restore=false){view.inert=false;dialog.hidden=true;dialog.innerHTML='';opened=null;if(restore&&focusFrom?.isConnected)focusFrom.focus({preventScroll:true});}
 const title=t=>'<h2 id="modal-heading" class="wood">'+t+'</h2>';
-function preview(){
+const textGoal=(g,s)=>goalTitle[g.key]+(g.key==='clear'?'':s?' '+Math.min(g.count,progress(s,g))+'/'+g.count:' ×'+g.count);
+function preview(index=prepared,keep=false){
  if(scene==='menu')map();
- modal(title('Уровень 1 · Первый урожай')+'<p>Очисти поле от томатов и тыкв за 6 выстрелов.</p><p class="small">'+
-  (profile.best?'Рекорд: '+profile.best+' из 3 звёзд':'За первую победу: 100 монет и 2 семени.')+'</p>'+
+ if(!keep)preArm='';prepared=index;
+ const l=levels[index];
+ if(index>unlocked(profile,levels)){
+  modal(title('Уровень '+l.num+' закрыт')+'<p>Пройди уровень '+index+'.</p>'+btn('close','К карте','green'),'locked');return;
+ }
+ const pict='<div class="mini-board">'+l.tiles.map(t=>{const p=byID.get(t.id);return '<img src="'+readFruit(t.kind==='crate'?'crate':t.type)+'" alt="" style="left:'+(p.x/3.2)+'%;top:'+(p.r*23)+'%">';}).join('')+'</div>';
+ const choices='<div class="pickrow">'+Object.entries(boosts).map(([k,b])=>'<button class="paper" data-do="pick:'+k+'" aria-pressed="'+(k===preArm)+'">'+picture(k)+b.title+' ×'+(profile.boosts[k]+(l.practice?.[k]??0))+'</button>').join('')+'</div>';
+ modal(title('Уровень '+l.num+' · '+l.title)+pict+'<p>'+l.goals.map(g=>textGoal(g)).join(' · ')+' · '+l.shoots+' выстрелов</p>'+choices+'<p class="small">'+
+  (profile.best[l.id]?'Рекорд: '+profile.best[l.id]+' из 3 звёзд':'Первая победа: 100 монет и 2 семени.')+'</p>'+
   btn('go','Играть','green')+btn('close','К карте'),'preview');
 }
 function tutorialChoice(){
  modal(title('Собери три одинаковых')+'<p>Наведи томат на пару. Отпусти палец, когда увидишь кольцо посадки.</p>'+btn('learn','Попробовать','green')+btn('skip','Пропустить'),'tutorial-choice');
 }
-function help(){
- modal(title('Как играть')+'<p>Соедини три одинаковых плода. После совпадения части без опоры падают. Обмен не тратит выстрел.</p><p class="small">Клавиатура: стрелки, пробел и Esc.</p>'+btn('practice','Повторить урок','green')+btn('close','Закрыть'),'help');
+let helpPage=0;
+const lessons=[
+ ['Наведи',['tomato','pumpkin'],'Зажми палец на поле, наведи и отпусти. Пунктир совпадает с настоящим полётом. Излом появляется только у стены.'],
+ ['Собери 3',['tomato','tomato','tomato'],'Три соседних одинаковых плода исчезнут. Смена текущего и следующего плода бесплатна.'],
+ ['Сбей опору',['corn','plum'],'Плоды без связи с потолком падают. Исходные упавшие плоды засчитываются, если совпадают с целью.'],
+ ['Ящик и лёд',['crate','zucchini'],'Совпадение рядом ломает ящик. Лёд сначала трескается, затем освобождает плод. Соседние попадания не списываются как два удара за один ход.'],
+ ['Спаси цыплёнка',['chick','tomato'],'Не стреляй в цыплёнка. Убери все закреплённые опоры: он спустится в безопасное место.'],
+ ['Бустеры',['rainbow','bomb','fire'],'Радуга подстраивается под группу. Бомба убирает соседей. Огонь пробивает до трёх плодов. Выбор бесплатный, заряд тратит только допустимый выстрел.']
+];
+function help(i=0){
+ helpPage=Math.max(0,Math.min(lessons.length-1,i));const [h,images,t]=lessons[helpPage];
+ modal(title('Как играть')+'<p class="small">'+(helpPage+1)+' из '+lessons.length+'</p>'+
+ '<h3>'+h+'</h3><div class="help-icons">'+images.map(picture).join('')+'</div><p>'+t+'</p>'+
+ '<div class="help-nav">'+(helpPage?btn('help-prev','Назад','blue'):'')+
+ (helpPage<lessons.length-1?btn('help-next','Дальше','green'):'')+'</div>'+
+ btn('practice','Повторить урок','green')+btn('close','Закрыть'),'help');
 }
-function settings(){
- modal(title('Настройки')+'<button class="paper" data-do="toggle-sound" aria-pressed="'+profile.sound+'">Звуки: '+(profile.sound?'вкл.':'выкл.')+'</button>'+
- '<button class="paper" data-do="toggle-motion" aria-pressed="'+profile.reduce+'">Меньше движения: '+(profile.reduce?'да':'нет')+'</button>'+btn('close','Готово','green'),'settings');
-}
-function picture(type){return type?'<img src="'+readFruit(type)+'" alt="'+titles[type]+'">':'';}
-function start(level){
+function toggleButtons(){return [['music','Музыка'],['sound','Звуки'],['reduce','Меньше движения']].map(([key,title])=>'<button class="paper" data-do="toggle:'+key+'" aria-pressed="'+profile[key]+'">'+title+': '+(profile[key]?'да':'нет')+'</button>').join('');}
+function settings(){modal(title('Настройки')+toggleButtons()+btn('close','Готово','green'),'settings');}
+function picture(type){return type?'<img src="'+readFruit(type)+'" alt="'+(titles[type]??'')+'">':'';}
+function start(level,keep=false,restore=null){
  loadScene('battle');
  show('<header class="game-head">'+round('exit','home','На карту')+logo+'<div class="paper goal"><b>'+
-  (level===tutorial?'Обучение':'Уровень 1')+'</b><span id="goal">Очистить поле</span></div>'+round('pause','pause','Пауза')+'</header>'+
+  (level===tutorial?'Обучение':'Уровень '+level.num)+'</b><button id="goal" data-do="goal">Цель</button></div>'+round('pause','pause','Пауза')+'</header>'+
  '<div class="field"><canvas tabindex="0" aria-label="Игровое поле: наведи, затем отпусти. Клавиатура: стрелки и пробел."></canvas>'+
- '<div class="paper cue" '+(level===tutorial?'':'hidden')+'>Собери 3 одинаковых томата</div></div>'+
+ '<div class="paper cue" '+(level===tutorial?'':'hidden')+'>Собери 3 одинаковых томата</div><div class="bubble-note status" aria-live="polite"></div></div>'+
  '<footer class="game-foot"><div class="wood moves">Выстрелы<strong id="moves"></strong></div>'+
- '<button class="paper swap" data-do="swap">'+icon('swap')+' Сменить</button><div class="paper status" aria-live="polite"></div></footer>','game');
- state=create(level);phase='ready';angle=0;aim=level===tutorial?predict(state,0):null;showLesson=level===tutorial;
- statusText=level===tutorial?'Наведи на пару':'Собери группы';canvas=selector('canvas');board=createBoard(canvas);board.fit();
+ '<button class="paper swap" data-do="swap">'+icon('swap')+' Сменить</button><div class="powerbar"></div></footer>','game');
+ state=create(level);phase='ready';angle=0;aim=level===tutorial?predict(state,0):null;showLesson=level===tutorial;runId=restore?.runId||unique();armed=keep?preArm:'';
+ statusText=level===tutorial?'Наведи на пару':goalInfo[level.goals[0].key];
+ if(restore){state={...state,...restore.round,level,field:new Map(restore.round.field)};if(restore.plan){if(restore.paid)state.practice[restore.plan.mode]++;resolve(state,restore.plan);}if(state.outcome){phase=state.outcome;queueMicrotask(result);}}canvas=selector('canvas');board=createBoard(canvas);board.fit();
  inputs();observer=new ResizeObserver(()=>{if(!board)return;board.fit();if(pointer!==null)release();paint();});observer.observe(canvas);
  for(const i of Object.values(img)){if(!i.complete)i.addEventListener('load',paint,{once:true});}
  update();paint();
@@ -89,12 +145,16 @@ function update(){
  if(!state)return;
  selector('#moves').textContent=state.level===tutorial?'∞':state.shots-(flight?1:0);
  selector('.cue').hidden=!showLesson;
- selector('#goal').textContent=state.outcome==='won'?'Цель выполнена':'Очистить поле';
+ selector('#goal').textContent=state.outcome==='won'?'Цель выполнена':state.level.goals.map(g=>textGoal(g,state)).join(' · ');
  selector('.status').textContent=statusText;
+ const powers=selector('.powerbar');
+ powers.innerHTML=Object.entries(boosts).map(([k,b])=>boosterButton(k,count(k),armed===k,b.title)).join('');
+ for(const p of powers.children)if(phase!=='ready')p.disabled=true;
  const b=selector('.swap');b.disabled=phase!=='ready';b.innerHTML=icon('swap')+' Сменить '+picture(state.queue[1]);b.setAttribute('aria-label','Сменить фрукт; следующий: '+(titles[state.queue[1]]??'—'));
 }
-function paint(){if(board&&state)board.draw(state,angle,['ready','aiming'].includes(phase)?aim:null,flight,flare);}
-function lockAim(a){angle=a;aim=predict(state,a);paint();}
+const count=k=>(state?.practice[k]??0)+profile.boosts[k];
+function paint(){if(board&&state)board.draw(state,angle,['ready','aiming'].includes(phase)?aim:null,flight,flare,armed);}
+function lockAim(a){angle=a;aim=predict(state,a,armed||'normal');paint();}
 function release(){const id=pointer;pointer=null;if(canvas&&id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);if(phase==='aiming')phase='ready';aim=null;paint();}
 function inputs(){
  canvas.addEventListener('pointerdown',e=>{if(phase!=='ready'||e.button!==0||pointer!==null)return;const xy=board.coords(e);if(xy[1]>launch.y+5)return;e.preventDefault();pointer=e.pointerId;canvas.setPointerCapture(pointer);phase='aiming';lockAim(aimAt(...xy));});
@@ -104,9 +164,24 @@ function inputs(){
  canvas.addEventListener('keydown',e=>{if(phase!=='ready'||!['ArrowLeft','ArrowRight','ArrowUp',' ','Enter'].includes(e.key))return;e.preventDefault();if(e.key===' '||e.key==='Enter'){if(!e.repeat)fire();}else lockAim(e.key==='ArrowUp'?0:Math.min(maxAngle,Math.max(-maxAngle,angle+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?.025:.075))));});
 }
 window.addEventListener('orientationchange',()=>{if(pointer!==null)release();});
-function fire(){
- if(!state||!['ready','aiming'].includes(phase))return;
- const plan=predict(state,angle);flight=flying(plan,reduced());phase='flying';aim=null;showLesson=false;statusText='В полёте';update();paint();note(230);last=0;frame=requestAnimationFrame(tick);
+function snapshot(plan=null,paid=false){
+ const {level,field,...fields}=state;
+ return {runId,level:level.id,round:{...fields,field:[...field]},plan,paid};
+}
+async function fire(){
+ if(!state||!['ready','aiming'].includes(phase)||pendingAction)return;
+ if(!state.queue[0]&&!armed){state.outcome='lost';state.reason='Не осталось плодов для цели';result();return;}
+ const plan=predict(state,angle,armed||'normal');
+ if(!plan.valid||(armed&&!count(armed))){phase='ready';statusText='Наведи бустер на подходящий плод. Ход не потрачен.';update();return;}
+ if(armed&&!state.practice[armed]){
+  const named=armed, local=state;phase='pending';update();
+  if(!await commit({type:'use',key:named,snapshot:snapshot(plan,true)},'use:'+runId+':'+plan.revision)){
+   phase='ready';update();return;
+  }
+  if(local!==state)return;
+  state.practice[named]++;
+ }
+ flight=flying(plan,reduced());phase='flying';aim=null;showLesson=false;statusText='В полёте';update();paint();note(230);last=0;if(document.hidden)pause();else frame=requestAnimationFrame(tick);
 }
 function tick(t){
  frame=0;if(!state||phase==='paused')return;
@@ -114,9 +189,13 @@ function tick(t){
  if(flight){
   flight.elapsed+=d;
   if(flight.elapsed>=flight.duration){
-   const log=resolve(state,flight.plan);flight=null;phase='resolving';
+   const log=resolve(state,flight.plan);flight=null;phase='resolving';armed='';
    if(log){const n=reduced()?55:360;
     flare=[...log.matched.map(q=>({...q,duration:reduced()?55:230,elapsed:0})),...log.fallen.map(q=>({...q,fall:true,duration:n,elapsed:0}))];
+    for(const id of log.saved){
+     const bird=state.level.chicks.find(b=>b.id===id), anchor=byID.get(bird.anchors[0]);
+     flare.push({pos:{x:anchor.x,y:anchor.y+28},type:'chick',fall:true,duration:n,elapsed:0});
+    }
     if(flare.length)note(700,.18);
    }
    statusText=state.outcome==='won'?'Цель выполнена':'Следующий ход';update();
@@ -126,52 +205,119 @@ function tick(t){
  if(flight||flare.length)frame=requestAnimationFrame(tick);
  else if(phase==='resolving'){
   if(state.level===tutorial&&!state.outcome&&state.turn){const oldLesson=state.level;start(oldLesson);return;}
-  if(state.outcome)result();else{phase='ready';update();paint();}
+  if(state.outcome)result();else{phase='ready';update();paint();if(state.level!==tutorial)commit({type:'round',snapshot:snapshot()},'round:'+runId+':'+state.revision);}
  }
 }
-function result(){
+async function result(){
  phase=state.outcome;
- const lesson=state.level===tutorial,won=phase==='won',bonus=!profile.best;
- if(!won){modal(title('Попробуй ещё!')+'<p>'+state.reason+'</p>'+btn('restart','Повторить','green')+btn('map','К карте'),'result');return;}
- if(lesson)profile.lesson='done';else profile.best=Math.max(profile.best,rating(state));
- const ok=persist();
- modal((lesson?'':'<img class="crest" src="assets/cheer.webp" alt="">')+title(lesson?'Отличный выстрел!':'Уровень пройден!')+(lesson?'<p>Три томата собраны.</p>':stars(rating(state))+'<p>'+(bonus?'+100 монет · +2 семени':'Повтор не даёт новых монет и семян')+'</p>')+
-  (!ok?'<p role="alert">Не удалось сохранить.</p>'+btn('retry-save','Повторить запись','blue'):'')+
-  btn(lesson?'first':'map',lesson?'В первый уровень':'К карте','green')+
-  (!lesson?btn('restart',icon('repeat')+' Повторить'):''),
-  'result');
+ const lesson=state.level===tutorial,won=phase==='won',bonus=!profile.best[state.level.id],oldBest=profile.best[state.level.id]??0;
+ if(!won){if(!lesson)await commit({type:'round'},'lost:'+runId);modal('<img class="crest" src="'+asset('support.webp')+'" alt="">'+title('Попробуй ещё!')+'<p>'+state.reason+'</p><p>'+state.level.goals.map(g=>textGoal(g,state)).join(' · ')+'</p>'+btn('restart','Повторить','green')+btn('map','К карте'),'result');return;}
+ const c=lesson?{type:'lesson',value:'done'}:{type:'win',level:state.level.id,stars:rating(state)};
+ const id='win:'+runId;
+ const wasFirst=!oldBest,chapter=chapterEnds[state.level.num], ok=await commit(c,id);const last=state.level.num===levels.length;
+ if(ok&&wasFirst&&chapter){
+  modal('<img class="crest" src="'+asset('cheer.webp')+'" alt="">'+title('Глава пройдена!')+
+   stars(rating(state))+'<p>'+chapterLabels[chapter]+': сундук открыт.</p><p>+250 монет · +5 семян · карточка главы</p>'+
+   (state.level.num===50?'<p>Все главы пройдены.</p>':'')+btn('map','К карте','green')+btn('farm','На ферму'),'chapter');
+  return;
+ }
+ const nextLabel=lesson?'В первый уровень':last?'К карте':'Дальше';
+ const winContent = (lesson?'':'<img class="crest" src="'+asset('cheer.webp')+'" alt="">')+title(lesson?'Отличный выстрел!':'Уровень пройден!')+
+   (lesson?'<p>Три томата собраны.</p>':stars(rating(state))+'<p>'+state.level.goals.map(g=>textGoal(g,state)).join(' · ')+'</p><p>'+
+     (!ok?'Награда ещё не записана.':bonus?'+100 монет · +2 семени':'Повтор не даёт новых монет и семян')+'</p>'+
+     (ok&&rating(state)>oldBest&&oldBest?'<p>Новый рекорд!</p>':'')+
+     (last?'<p>Первые пять уровней пройдены.</p>':''));
+ modal(winContent+(!ok?'<p role="alert">Не удалось сохранить.</p>'+btn('retry-save','Повторить запись','green')+'<p>Останься на экране, чтобы не потерять результат.</p>':
+  btn(lesson?'first':last?'map':'advance',nextLabel,'green')+(!lesson?btn('restart',icon('repeat')+' Повторить')+(!last?btn('map','К карте'):'') : '')),'result');
  note(784,.24);
 }
 function pause(){
- if(!state||['won','lost','paused'].includes(phase))return;
+ if(!state||['won','lost','paused','pending'].includes(phase))return;
  if(phase==='aiming')release();oldPhase=phase;phase='paused';cancelAnimationFrame(frame);frame=0;last=0;
- modal(title('Пауза')+btn('resume','Продолжить','green')+btn('restart-check','Начать заново','blue')+btn('exit','К карте'),'paused');
+ modal(title('Пауза')+btn('resume','Продолжить','green')+btn('restart-check','Начать заново','blue')+btn('exit','К карте')+toggleButtons(),'paused');
 }
 function resume(){hide(true);phase=oldPhase||'ready';update();paint();if(flight||flare.length){last=0;frame=requestAnimationFrame(tick);}}
 function confirm(end){
  if(phase!=='paused'){pause();}
  modal(title(end?'Выйти на карту?':'Начать заново?')+'<p>Текущая попытка закончится.</p>'+btn('resume','Остаться','green')+
- btn(end?'map':'restart',end?'Выйти':'Начать заново'),'confirm');
+ btn(end?'discard':'restart',end?'Выйти':'Начать заново'),'confirm');
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){audio?.suspend().catch(()=>{});if(state)pause();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInterval(tune);audio?.suspend().catch(()=>{});if(state)pause();}else if(audio){audio.resume().catch(()=>{});music();}});
 document.addEventListener('keydown',e=>{
  if(e.key==='Tab'&&!dialog.hidden){const a=[...dialog.querySelectorAll('button:not(:disabled)')];if(e.shiftKey&&document.activeElement===a[0]){e.preventDefault();a.at(-1)?.focus();}else if(!e.shiftKey&&document.activeElement===a.at(-1)){e.preventDefault();a[0]?.focus();}}
- if(e.key!=='Escape')return;if(opened==='paused'||opened==='confirm')resume();else if(opened&&opened!=='result')hide(true);else if(!opened&&scene==='game')pause();else if(!opened&&scene==='map')menu();
+ if(e.key!=='Escape')return;if(opened==='paused'||opened==='confirm')resume();else if(opened&&opened!=='result')hide(true);else if(!opened&&scene==='game')pause();else if(!opened&&scene!=='menu')menu();
 });
-main.addEventListener('click',e=>{
- const b=e.target.closest('button[data-do]');if(!b||b.disabled)return;const a=b.dataset.do;
- if(a==='menu')menu();if(a==='map')map();if(a==='preview')preview();if(a==='close')hide(true);
- if(a==='go'){if(!profile.lesson)tutorialChoice();else start(first);}
- if(a==='learn'||a==='practice')start(tutorial);
- if(a==='skip'){profile.lesson='skip';persist();start(first);}
- if(a==='first')start(first);if(a==='help')help();if(a==='settings')settings();
- if(a==='toggle-sound'||a==='toggle-motion'){
-  const name=a==='toggle-sound'?'sound':'reduce';profile[name]=!profile[name];b.setAttribute('aria-pressed',String(profile[name]));
-  b.textContent=name==='sound'?'Звуки: '+(profile.sound?'вкл.':'выкл.'):'Меньше движения: '+(profile.reduce?'да':'нет');
-  if(!persist())b.closest('.sheet').insertAdjacentHTML('beforeend','<p role="alert">Не удалось сохранить.</p>');
+main.addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-do]');if(!b||b.disabled||pendingAction)return;const [a,arg]=b.dataset.do.split(':');
+ if(a==='menu')menu();if(a==='map')map();if(a in names)hub(a,arg);if(a==='close')hide(true);
+ if(a==='level')preview(Number(arg));
+ if(a==='continue'){
+  const recent=profile.resume, l=recent&&levels.find(x=>x.id===recent.level);
+  if(l)start(l,false,recent);else preview(unlocked(profile,levels));
  }
- if(a==='pause')pause();if(a==='resume')resume();if(a==='exit')confirm(true);if(a==='restart-check')confirm(false);if(a==='restart'&&state)start(state.level);
- if(a==='retry-save'&&persist()){b.insertAdjacentHTML('beforebegin','<p role="status">Прогресс сохранён.</p>');b.previousElementSibling.previousElementSibling?.remove();b.remove();}
- if(a==='swap'&&phase==='ready'&&state){swap(state);if(aim)aim=predict(state,angle);update();paint();note(480);}
+ if(a==='pick'){
+  if(!profile.boosts[arg]&&!levels[prepared].practice?.[arg]){
+   const info=document.createElement('p');info.className='small';info.textContent=boosts[arg].details+' Заряд можно взять в магазине.';b.closest('.sheet').append(info);return;
+  }
+  preArm=preArm===arg?'':arg;preview(prepared,true);
+ }
+ if(a==='go'){if(!profile.lesson&&prepared===0)tutorialChoice();else start(levels[prepared],true);}
+ if(a==='learn'||a==='practice')start(tutorial);
+ if(a==='skip'&&await commit({type:'lesson',value:'skip'}))start(levels[0]);
+ if(a==='first')start(levels[0],true);
+ if(a==='advance'&&state){const target=state.level.num;map();preview(target);}
+ if(a==='help')help();if(a==='help-next')help(helpPage+1);if(a==='help-prev')help(helpPage-1);if(a==='settings')settings();
+ if(a==='goal'&&state){const notes=state.level.goals.map(g=>goalInfo[g.key]);statusText=notes.join(' ');update();}
+ if(a==='toggle'&&await commit({type:'setting',key:arg,value:!profile[arg]})){b.setAttribute('aria-pressed',String(profile[arg]));b.textContent=b.textContent.replace(/: .+$/,': '+(profile[arg]?'да':'нет'));if(arg==='music')music();}
+ if(a==='pause')pause();if(a==='resume')resume();if(a==='exit')confirm(true);if(a==='restart-check')confirm(false);
+ if(a==='discard'&&await commit({type:'round'},'discard:'+runId))map();
+ if(a==='restart'&&state){if(state.level!==tutorial&&!(await commit({type:'round'},'discard:'+runId)))return;start(state.level);}
+ if(a==='retry-save'&&retryAction){if(opened==='result')await result();else{const {cmd,id}=retryAction;if(await commit(cmd,id))hub(scene,hubSub);}}
+ if(a==='arm'&&state&&phase==='ready'){
+  if(!count(arg)){statusText=boosts[arg].details+' Нет зарядов.';update();return;}
+  armed=armed===arg?'':arg;statusText=armed?boosts[armed].details:'Бустер отменён.';if(aim)aim=predict(state,angle,armed||'normal');update();paint();
+ }
+ if(a==='swap'&&phase==='ready'&&state){swap(state);if(aim)aim=predict(state,angle,armed||'normal');update();paint();note(480);}
+ if(a==='plot'||a==='daily')modal(title(a==='plot'?'Грядка':'Ежедневный бонус')+detail(a,profile,btn),a);
+ if(a==='claim'&&await commit({type:'daily'},'bonus:'+Math.floor((Date.now()+36000000)/86400000))){menu();modal(title('Ежедневный бонус')+detail('daily',profile,btn),'daily');}
+ if(a==='buy'){
+  const item=boosts[arg]||decor[arg];if(!item)return;
+  const enough=profile.coins>=item.price;
+  modal(title('Купить: '+item.title+'?')+'<p>Цена: '+item.price+' монет. Сейчас: '+profile.coins+'. '+(enough?'Останется: '+(profile.coins-item.price)+'.':'Не хватает '+(item.price-profile.coins)+' монет.')+'</p>'+
+    (enough?btn('buy-confirm:'+arg,'Купить','green'):btn('map','К уровням','green'))+btn('close','Отмена'),'buy');
+ }
+ if(a==='buy-confirm'&&await commit({type:'buy',key:arg}))hub('shop',hubSub);
+ if(a==='equip'&&await commit({type:'equip',key:profile.equipped===arg?null:arg}))hub('shop','decor');
+ if(a==='upgrade'){
+  const ok=profile.best.L03&&profile.coins>=250&&profile.seeds>=3;
+  modal(title('Грядка · уровень 2')+'<p>Откроется тыква. Цена: 250 монет и 3 семени.</p>'+
+    (!profile.best.L03?'<p>Сначала пройди уровень 3.</p>':ok?'<p>Останется: '+(profile.coins-250)+' монет, '+(profile.seeds-3)+' сем.</p>':'<p>Не хватает: '+Math.max(0,250-profile.coins)+' монет и '+Math.max(0,3-profile.seeds)+' сем.</p>')+
+    (ok?btn('upgrade-confirm','Улучшить','green'):btn('map','К уровням','green'))+btn('close','Отмена'),'upgrade');
+ }
+ if(a==='upgrade-confirm'&&await commit({type:'upgrade'}))hub('farm');
+ if(a==='plant'){
+  const c=crops[arg];
+  modal(title('Посадить: '+c.title+'?')+'<p>Семян: '+c.price+'. Созреет за '+c.minutes+' мин. Сбор: +'+c.reward+' монет.</p>'+
+   (profile.seeds>=c.price?btn('plant-confirm:'+arg,'Посадить','green'):'<p>Не хватает '+(c.price-profile.seeds)+' семян.</p>'+btn('map','К уровням','green'))+btn('close','Отмена'),'plant');
+ }
+ if(a==='plant-confirm'&&await commit({type:'plant',key:arg}))hub('harvest');
+ if(a==='harvest-one'&&profile.plant){
+  const at=profile.plant;
+  if(await commit({type:'harvest',key:at.id},'harvest:'+at.id)){
+   hub('harvest');modal(title('Урожай собран')+'<p>+'+at.reward+' монет.</p>'+btn('collection','В коллекцию','green')+btn('close','Готово'),'harvest');
+  }
+ }
+ if(a==='card'){
+  const t=profile.collection[arg];
+  modal(title(crops[arg].title)+(t?picture(arg)+'<p>Открыто первым сбором · '+new Date(t).toLocaleDateString('ru-RU')+'</p>':'<p>Собери первый урожай.</p>'+btn('farm','На ферму','green'))+btn('close','Закрыть'),'card');
+ }
 });
-menu();(window.requestIdleCallback||window.setTimeout)(()=>loadScene('battle'));
+setInterval(()=>{
+ if(document.hidden)return;
+ for(const el of document.querySelectorAll('[data-clock]')){
+  if(+el.dataset.clock>Date.now())el.textContent=timeLeft(+el.dataset.clock);
+  else if(opened==='plot')modal(title('Грядка')+detail('plot',profile,btn),'plot');
+  else if(scene==='harvest'&&dialog.hidden)hub('harvest');
+ }
+},1000);
+menu();(window.requestIdleCallback||window.setTimeout)(()=>{loadScene('battle');loadScene('world');});

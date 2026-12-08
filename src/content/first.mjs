@@ -10,3 +10,29 @@ export const first={
  tiles:[fruit(1,'tomato'),fruit(2,'tomato'),fruit(3,'tomato'),fruit(5,'pumpkin'),fruit(6,'pumpkin'),fruit(7,'pumpkin')],
  chicks:[],goals:[{key:'clear',count:1}]
 };
+
+const crate=id=>({id,kind:'crate'});
+const goal=(key,count,type)=>({key,count,type});
+const campaign=(num,title,shoots,queue,tiles,chicks,goals,practice={})=>({id:'L0'+num,title,shoots,queue,tiles,chicks,goals,practice,seed:995+num*108,num});
+export const levels=[
+ {...first,num:1},
+ campaign(2,'Деревянная преграда',9,['tomato','pumpkin'],[
+  fruit(0,'tomato'),fruit(1,'tomato'),crate(2),crate(5),fruit(6,'pumpkin'),fruit(7,'pumpkin'),
+  fruit(8,'tomato'),fruit(14,'pumpkin')
+ ],[],[goal('breakCrate',2)],{rainbow:1}),
+ campaign(3,'Иней на грядках',11,['corn','plum'],[
+  fruit(0,'tomato'),fruit(1,'tomato'),fruit(2,'tomato',2),fruit(5,'pumpkin',2),fruit(6,'pumpkin'),fruit(7,'pumpkin'),
+  fruit(9,'corn'),fruit(10,'corn'),fruit(12,'plum'),fruit(13,'plum')
+ ],[],[goal('breakIce',2)],{bomb:1}),
+ campaign(4,'Спаси цыплёнка',12,['tomato','zucchini'],[
+  fruit(1,'tomato'),fruit(2,'tomato'),fruit(5,'zucchini'),fruit(6,'zucchini'),
+  fruit(9,'tomato'),fruit(13,'zucchini'),fruit(17,'corn'),fruit(21,'plum')
+ ],[{id:'chick-1',anchors:[17,21]}],[goal('rescue',1)],{fire:1}),
+ campaign(5,'Два дела на ферме',15,['tomato','corn'],[
+  fruit(0,'tomato'),fruit(1,'tomato'),fruit(2,'tomato'),fruit(4,'corn'),fruit(5,'corn'),fruit(6,'pumpkin'),fruit(7,'pumpkin'),
+  fruit(8,'tomato'),fruit(9,'tomato'),fruit(10,'tomato'),fruit(12,'corn'),fruit(14,'pumpkin'),
+  fruit(20,'plum')
+ ],[{id:'chick-2',anchors:[20]}],[goal('collect',6,'tomato'),goal('rescue',1)])
+];
+export const goalTitle={clear:'Очистить поле',breakCrate:'Разбить ящики',breakIce:'Снять лёд',rescue:'Спасти цыплят',collect:'Собрать томаты'};
+export const goalInfo={clear:'Собери группы из трёх и обрушь плоды без опоры.',breakCrate:'Собери группу рядом с ящиком. Он расколется после одного попадания по соседству.',breakIce:'Два соседних совпадения: сначала появятся трещины, потом лёд уйдёт, а плод останется.',rescue:'Убери опорные плоды. В цыплёнка стрелять не нужно.',collect:'Считаются только томаты, которые были на поле с начала. Сбитые без опоры тоже засчитываются.'};

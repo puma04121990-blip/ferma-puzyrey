@@ -67,3 +67,16 @@ test('Fire tracks no more than three unique targets',()=>{
  const p=predict(s,0,'fire');assert.equal(p.direct.length,3);assert.equal(new Set(p.direct).size,3);
  resolve(s,p);assert.equal(s.practice.fire,0);assert.equal(s.shots,6);
 });
+
+import {readFileSync} from 'node:fs';
+import {levels} from '../src/content/first.mjs';
+const routes=JSON.parse(readFileSync(new URL('./routes.json',import.meta.url)));
+for(const l of levels)test(l.id+' wins with ordinary shots; preview equals landing',()=>{
+ const s=create(l);for(const [a,exchange,cell] of routes[l.id]){if(exchange)swap(s);const p=predict(s,a);assert.equal(p.cell,cell);assert(!s.field.has(cell));assert(resolve(s,p));}
+ assert.equal(s.outcome,'won');assert.deepEqual(s.practice,{rainbow:0,bomb:0,fire:0,...l.practice});
+});
+test('L05 has another starting landing and wins without boost',()=>{
+ assert.notEqual(routes.L05_alt[0][2],routes.L05[0][2]);const s=create(levels.at(-1));
+ for(const [a,exchange,cell] of routes.L05_alt){if(exchange)swap(s);let p=predict(s,a);assert.equal(p.cell,cell);resolve(s,p);}
+ assert.equal(s.outcome,'won');assert.equal(progress(s,{key:'rescue'}),1);
+});

@@ -1,28 +1,31 @@
-"""Browser smoke test for the first new-version playable iteration."""
+"""Browser acceptance for the new five-level slice and its local economy."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from threading import Thread
 from pathlib import Path
-import math,os
+from datetime import datetime,timezone,timedelta
+import json,math,os
 from playwright.sync_api import sync_playwright,expect
 ROOT=Path(__file__).resolve().parents[1]
+ROUTES=json.loads((ROOT/'tests/routes.json').read_text())
 OUT=os.getenv('BABYL_CAPTURES')
 class W(SimpleHTTPRequestHandler):
  def log_message(self,*_): pass
 with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as server:
  Thread(target=server.serve_forever,daemon=True).start()
  url=f'http://127.0.0.1:{server.server_port}/'
- def click(page,key):
-  page.locator('[data-do="'+key+'"]').last.click()
- def shot(page,a=0):
-  rect=page.locator('canvas').bounding_box(); w=rect['width'];h=rect['height']
-  k=min(w/320,h/432);x=rect['x']+(w-k*320)/2;y=rect['y']+(h-k*432)/2
-  page.touchscreen.tap(round(x+k*(160+100*math.tan(a))),round(y+k*295))
-  page.wait_for_function("document.querySelector('.swap:not([disabled])') || document.querySelector('#dialog:not([hidden])')")
- def cap(page,name):
+ def loc(p,key):return p.locator('[data-do="'+key+'"]').last
+ def click(p,key):loc(p,key).click()
+ def shot(p,a=0):
+  c=p.locator('canvas'); r=c.bounding_box(); w=r['width'];h=r['height']
+  k=min(w/320,h/432);x=r['x']+(w-k*320)/2;y=r['y']+(h-k*432)/2
+  f=min(112,140/max(.01,abs(math.tan(a))))
+  p.touchscreen.tap(round(x+k*(160+f*math.tan(a))),round(y+k*(395-f)))
+  p.wait_for_function("document.querySelector('.swap:not([disabled])') || document.querySelector('#dialog:not([hidden])')")
+ def cap(p,name):
   if OUT:
    folder=Path(OUT);folder.mkdir(parents=True,exist_ok=True)
-   page.screenshot(path=str(folder/(name+'.png')),animations='disabled')
+   p.screenshot(path=str(folder/(name+'.png')),animations='disabled')
  with sync_playwright() as pw:
   b=pw.chromium.launch(executable_path=os.getenv('BABYL_CHROMIUM'),args=['--no-sandbox','--disable-dev-shm-usage'])
   errs=[]
@@ -32,28 +35,79 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
    p.on('response',lambda r:errs.append(f'{r.status} {r.url}') if r.status>=400 else None)
    p.goto(url);return c,p
   c,p=setup(390,768,True)
+  t=datetime(2026,1,1,0,tzinfo=timezone.utc);p.clock.set_fixed_time(t)
   p.evaluate("Promise.all(Array.from(document.images,i=>i.decode().catch(()=>{})))")
   p.locator('.backdrop.menu').wait_for();cap(p,'01-menu')
-  click(p,'map');click(p,'preview');click(p,'go');click(p,'learn')
-  p.locator('.backdrop.battle').wait_for();cap(p,'02-tutorial')
+  click(p,'map');p.locator('.backdrop.world').wait_for();cap(p,'02-map')
+  click(p,'level:4');expect(p.get_by_role('dialog')).to_contain_text('закрыт');click(p,'close')
+  click(p,'level:0');cap(p,'03-preview');click(p,'go');click(p,'learn')
+  p.locator('.backdrop.battle').wait_for();cap(p,'04-tutorial')
   shot(p);expect(p.get_by_role('dialog')).to_contain_text('Отличный выстрел');click(p,'first')
-  p.locator('canvas').focus();p.keyboard.press('ArrowLeft');cap(p,'03-level1')
-  shot(p,-.2);expect(p.locator('#moves')).to_have_text('5')
-  shot(p,.22);expect(p.get_by_role('dialog')).to_contain_text('Уровень пройден')
-  cap(p,'04-victory');click(p,'map');p.reload()
-  expect(p.get_by_label('Монеты: 100')).to_be_visible();expect(p.get_by_label('Семена: 2')).to_be_visible()
-  click(p,'map');click(p,'preview');click(p,'go');shot(p,-.2);shot(p,.22)
+  for i in range(1,6):
+   assert p.locator('.game-head .goal').is_visible()
+   if i in (2,3,4):
+    click(p,'goal');cap(p,'05-level-'+str(i))
+    mode={2:'rainbow',3:'bomb',4:'fire'}[i]
+    click(p,'arm:'+mode);expect(loc(p,'arm:'+mode)).to_have_attribute('aria-pressed','true')
+    click(p,'arm:'+mode);expect(loc(p,'arm:'+mode)).to_have_attribute('aria-pressed','false')
+   for a,exchange,_ in ROUTES['L0'+str(i)]:
+    if exchange:click(p,'swap')
+    shot(p,a)
+   expect(p.get_by_role('dialog')).to_contain_text('Уровень пройден')
+   if i==5:expect(p.get_by_role('dialog')).to_contain_text('Первые пять');cap(p,'06-victory');click(p,'map')
+   else:click(p,'advance');click(p,'go')
+  click(p,'farm');expect(p.get_by_label('Монеты: 500')).to_be_visible();expect(p.get_by_label('Семена: 10')).to_be_visible()
+  p.locator('.backdrop.farmyard').wait_for();cap(p,'07-farm')
+  click(p,'plot');click(p,'upgrade');cap(p,'08-upgrade');click(p,'upgrade-confirm')
+  expect(p.get_by_label('Монеты: 250')).to_be_visible()
+  click(p,'shop');cap(p,'09-shop');click(p,'buy:bomb');cap(p,'10-buy');click(p,'buy-confirm:bomb')
+  expect(p.get_by_label('Монеты: 130')).to_be_visible();expect(p.get_by_label('Семена: 7')).to_be_visible()
+  click(p,'farm');click(p,'plot');click(p,'plant:pumpkin');click(p,'plant-confirm:pumpkin')
+  expect(p.locator('.hub-body')).to_contain_text('Растёт');expect(p.get_by_label('Семена: 5')).to_be_visible()
+  p.clock.set_fixed_time(t+timedelta(minutes=30,seconds=1));p.reload();click(p,'map');click(p,'harvest')
+  expect(p.locator('.hub-body')).to_contain_text('Готово');cap(p,'11-harvest');click(p,'harvest-one')
+  expect(p.get_by_role('dialog')).to_contain_text('+140');click(p,'collection')
+  expect(p.locator('.hub-body')).to_contain_text('Открыто 1/2');cap(p,'12-collection')
+  expect(p.get_by_label('Монеты: 270')).to_be_visible()
+  click(p,'menu');click(p,'daily');cap(p,'13-daily');click(p,'claim')
+  expect(p.get_by_role('dialog')).to_contain_text('уже получено');click(p,'close');expect(p.get_by_label('Монеты: 320')).to_be_visible()
+  click(p,'map');click(p,'level:0');click(p,'go')
+  for a,exchange,_ in ROUTES['L01']:
+   if exchange:click(p,'swap')
+   shot(p,a)
   expect(p.get_by_role('dialog')).to_contain_text('Повтор не даёт')
-  c.close();print('Touch: menu → map → preview → lesson → level 1 → victory → reload; replay does not reward twice.')
+  click(p,'map')
+  for level,mode,angle in [(1,'rainbow',-.22),(2,'bomb',0),(3,'fire',-.08)]:
+   click(p,'level:'+str(level));click(p,'go')
+   before=int(loc(p,'arm:'+mode).locator('span').inner_text())
+   click(p,'arm:'+mode);shot(p,angle)
+   expect(loc(p,'arm:'+mode).locator('span')).to_have_text(str(before-1))
+   cap(p,'effect-'+mode)
+   if p.get_by_role('dialog').is_visible():
+    click(p,'map')
+   else:
+    click(p,'exit');click(p,'discard')
+  click(p,'level:0');click(p,'go')
+  for _ in range(6):
+   shot(p,-1.25)
+   if p.get_by_role('dialog').is_visible():break
+  expect(p.get_by_role('dialog')).to_contain_text('Попробуй ещё!')
+  cap(p,'14-defeat');click(p,'restart')
+  expect(p.locator('#moves')).to_have_text('6')
+  click(p,'arm:bomb');shot(p,-.2)
+  expect(loc(p,'arm:bomb').locator('span')).to_have_text('0')
+  p.reload();click(p,'continue')
+  expect(loc(p,'arm:bomb').locator('span')).to_have_text('0');expect(p.locator('#moves')).to_have_text('5')
+  c.close();print('Touch: 1–5 without boosts, victory/defeat and retry; 3 applied boosts, durable charge, upgrade, purchase, plant, timed harvest, collection and daily.')
   for w,h in [(320,472),(390,844),(640,360),(1280,720)]:
    c,p=setup(w,h,False)
-   click(p,'help');click(p,'practice');p.locator('canvas').focus();p.keyboard.press(' ')
+   click(p,'help');cap(p,f'help-{w}x{h}');click(p,'practice');p.locator('canvas').focus();p.keyboard.press(' ')
    click(p,'pause');expect(p.get_by_role('dialog')).to_contain_text('Пауза')
-   p.wait_for_timeout(600);expect(p.get_by_role('dialog')).to_contain_text('Пауза')
+   p.wait_for_timeout(600);expect(p.get_by_role('dialog')).to_contain_text('Пауза');cap(p,f'pause-{w}x{h}')
    p.keyboard.press('Escape');expect(p.get_by_role('dialog')).to_contain_text('Отличный выстрел')
    click(p,'first')
-   for k in ['exit','pause','swap']:
-    box=p.locator('[data-do="'+k+'"]').bounding_box()
+   for k in ['exit','pause','swap','arm:bomb']:
+    box=loc(p,k).bounding_box()
     assert box and box['x']>=-1 and box['y']>=-1 and box['x']+box['width']<=w+1 and box['y']+box['height']<=h+1,k
    c.close();print(f'{w}x{h}: keyboard and mid-flight pause, controls inside viewport.')
   assert not errs,errs

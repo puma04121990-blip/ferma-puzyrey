@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fresh,change,store,open,dayKey,KEY} from '../src/model/profile.mjs';
+function memory(){const d=new Map();return {getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,v)};}
+function wins(n=5){let p=fresh();for(let i=1;i<=n;i++)p=change(p,'win:'+i,{type:'win',level:'L0'+i,stars:2});return p;}
+test('five first wins, better replay, repeat duplicate, and designed economy',()=>{
+ let p=wins();assert.deepEqual([p.coins,p.seeds],[500,10]);
+ p=change(p,'buy:bomb',{type:'buy',key:'bomb'});
+ assert.equal(change(p,'buy:bomb',{type:'buy',key:'bomb'}),p);
+ p=change(p,'upgrade:1',{type:'upgrade'});assert.deepEqual([p.coins,p.seeds,p.tier,p.boosts.bomb],[130,7,2,1]);
+ p=change(p,'replay:1',{type:'win',level:'L01',stars:3});assert.equal(p.coins,130);assert.equal(p.best.L01,3);
+});
+test('locked levels, upgrade and shortfall do not mutate balances',()=>{
+ const p=fresh();assert.throws(()=>change(p,'x',{type:'win',level:'L02',stars:1}),/Сначала/);
+ assert.throws(()=>change(p,'x',{type:'upgrade'}),/уровень 3/);
+ assert.throws(()=>change(p,'x',{type:'buy',key:'constructor'}),/Нет такого/);
+ assert.throws(()=>change(p,'x',{type:'buy',key:'bomb'}),/120 монет/);assert.equal(p.coins,0);
+});
+test('plant absolute time, one harvest and unique collection',()=>{
+ let p=change(wins(1),'sow',{type:'plant',key:'tomato'},1000);
+ assert.equal(p.seeds,1);const ready=p.plant.readyAt;assert.equal(ready,601000);
+ assert.throws(()=>change(p,'harvest:sow',{type:'harvest',key:'sow'},ready-1),/не готов/);
+ p=change(p,'harvest:sow',{type:'harvest',key:'sow'},ready);assert.equal(p.coins,160);assert.equal(p.plant,null);assert.equal(p.collection.tomato,ready);
+ assert.equal(change(p,'harvest:sow',{type:'harvest',key:'sow'},ready),p);
+});
+test('daily UTC+10 boundary, no reset on missed days, no claim after backward clock',()=>{
+ const before=Date.UTC(2026,0,1,13,59,59);
+ assert.equal(dayKey(before)+1,dayKey(before+1000));
+ let p=change(fresh(),'d1',{type:'daily'},before);
+ assert.equal(p.coins,50);assert.throws(()=>change(p,'dup',{type:'daily'},before));
+ p=change(p,'d4',{type:'daily'},before+5*86400000);assert.equal(p.seeds,1);assert.equal(p.dayIndex,2);
+ assert.throws(()=>change(p,'back',{type:'daily'},before+86400000));
+});
+test('purchased item spends once and saves an accepted plan',()=>{
+ let p=change(wins(2),'b',{type:'buy',key:'bomb'});const snap={level:'L02',turn:1};
+ p=change(p,'use:stage:1',{type:'use',key:'bomb',snapshot:snap});assert.equal(p.boosts.bomb,0);assert.deepEqual(p.resume,snap);
+ assert.equal(change(p,'use:stage:1',{type:'use',key:'bomb',snapshot:snap}),p);
+});
+test('stored revisions, recovery and write rejection',()=>{
+ const m=memory();const p=store(m,'1',{type:'win',level:'L01',stars:2},0);
+ assert.throws(()=>store(m,'2',{type:'buy',key:'bomb'},0),/другом окне/);
+ const n=store(m,'3',{type:'lesson',value:'done'},p.rev);
+ assert.equal(n.rev,2);m.setItem(KEY,'{');const back=open(m);assert.equal(back.value.rev,1);assert.match(back.warning,/резервная/);
+ const denied={getItem:()=>null,setItem:()=>{throw Error('denied');}};
+ assert.throws(()=>store(denied,'1',{type:'win',level:'L01',stars:2},0),/Данные не списаны/);
+});
+test('a simulated 50-level progression: five chapter claims, no bonus replay',()=>{
+ let p=fresh();for(let i=1;i<=50;i++)p=change(p,'campaign:'+i,{type:'win',level:'L'+String(i).padStart(2,'0'),stars:2});
+ assert.equal(p.coins,5750);assert.equal(p.seeds,115);assert.equal(Object.keys(p.chapters).length,5);
+ assert.equal(Object.keys(p.collection).length,5);
+ p=change(p,'replay:50',{type:'win',level:'L50',stars:3});
+ assert.equal(p.coins,5750);assert.equal(p.best.L50,3);
+ assert.throws(()=>change(p,'invalid:51',{type:'win',level:'L51',stars:3}));
+});
