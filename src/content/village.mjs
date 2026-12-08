@@ -1,16 +1,5 @@
-const fruitTypes={T:'tomato',P:'pumpkin',C:'corn',Z:'zucchini',S:'plum'};
-function village(num,title,shoots,queue,rows,goals,anchors=[]){
- const tiles=rows.flatMap((row,r)=>Array.from(row,(ch,c)=>{
-  const id=r*8+c;if(ch==='.')return null;
-  if(ch==='X')return {id,kind:'crate'};
-  const type=fruitTypes[ch.toUpperCase()];
-  if(!type)throw new Error('Invalid authored cell '+ch);
-  return {id,type,ice:ch===ch.toLowerCase()?2:0,kind:'fruit',origin:'fruit.'+id};
- }).filter(Boolean));
- return {id:'L'+String(num).padStart(2,'0'),num,title,shoots,queue:[...queue].map(ch=>fruitTypes[ch]),
-  tiles,chicks:anchors.map((cells,i)=>({id:'village-'+num+'-chick-'+i,anchors:cells})),goals,seed:995+num*108};
-}
-const g=(key,count,type)=>({key,count,type});
+import {authoredLevel,g} from './author.mjs';
+const village=(num,title,shoots,queue,rows,goals,anchors)=>authoredLevel(num,title,shoots,queue,rows,goals,anchors,'village');
 export const villageFinale=[
  village(6,'За поворотом ручья',10,'ZP',[
   'PPS.CCZZ',
