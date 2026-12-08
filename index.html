@@ -215,21 +215,24 @@
         <span id="level-chapter-name" class="level-chapter-name" hidden>Теплица</span>
         <strong class="level-chip" id="level-label">Уровень 1</strong>
       </div>
-      <div class="objective-panel">
-        <span class="objective-label">Цель:</span>
-        <span class="objective">Очистить поле</span>
-        <span class="score-label" title="Текущий счёт"><span class="score-caption">Счёт</span><b id="score">0</b></span>
-      </div>
+      <span class="score-label" title="Текущий счёт"><span>Счёт</span><b id="score">0</b></span>
       <div class="stars" aria-label="Награды не настроены">
         <img src="./assets/ui/icons/star-empty.png" alt="" />
         <img src="./assets/ui/icons/star-empty.png" alt="" />
         <img src="./assets/ui/icons/star-empty.png" alt="" />
       </div>
     </div>
+    <div class="objective-panel" id="level-objective">
+      <span class="objective-label">Задание</span>
+      <div class="objective-copy">
+        <strong id="objective-action">Убери все плоды</strong>
+        <span class="objective" id="objective-progress" hidden></span>
+      </div>
+    </div>
   </header>
   <div id="game-arena" class="arena-wrap">
     <div class="arena" id="arena">
-      <canvas id="field" aria-label="Игровое поле: наведи и отпусти. На клавиатуре: стрелки влево и вправо — прицел, Enter — выстрел, Escape — пауза." tabindex="0"></canvas>
+      <canvas id="field" aria-label="Игровое поле: наведи и отпусти. На клавиатуре: стрелки влево и вправо — прицел, Enter — выстрел, Escape — пауза." aria-describedby="objective-action objective-progress" tabindex="0"></canvas>
       <div id="tutorial-banner" class="tutorial-banner" hidden>Собери 3 одинаковых фрукта</div>
       <span id="pressure-status" class="pressure-status" aria-live="polite" hidden></span>
       <span class="field-hint" id="field-hint">Наведи на плоды и отпусти</span>

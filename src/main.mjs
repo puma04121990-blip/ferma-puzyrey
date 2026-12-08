@@ -23,7 +23,9 @@ const fireCount = document.getElementById('fire-count');
 const bombButton = document.getElementById('bomb');
 const bombCount = document.getElementById('bomb-count');
 const objective = document.querySelector('.objective');
-const objectivePanel = document.querySelector('.objective-panel');
+const objectivePanel = document.getElementById('level-objective');
+const objectiveAction = document.getElementById('objective-action');
+let objectiveEmphasis;
 const precisionButton = document.getElementById('precision');
 const precisionCount = document.getElementById('precision-count');
 const precisionHint = document.getElementById('precision-hint');
@@ -57,6 +59,16 @@ let rainbowArmed = false;
 let fireArmed = false;
 const harvestNames = { apple: 'Яблоки', pear: 'Груши', grape: 'Виноград', orange: 'Апельсины', watermelon: 'Арбузы', chick: 'Цыплята' };
 const reduceEffects = window.matchMedia('(prefers-reduced-motion: reduce)');
+const harvestWords = {
+  apple:['яблоко','яблока','яблок'], pear:['грушу','груши','груш'],
+  grape:['гроздь винограда','грозди винограда','гроздей винограда'],
+  orange:['апельсин','апельсина','апельсинов'], watermelon:['арбуз','арбуза','арбузов'],
+};
+function harvestAmount({fruit,count}) {
+  const ones = count % 10, tens = count % 100;
+  const form = tens >= 11 && tens <= 14 ? 2 : ones === 1 ? 0 : ones >= 2 && ones <= 4 ? 1 : 2;
+  return count + ' ' + harvestWords[fruit][form];
+}
 const fruitColors = { 'glass-shard': '#cbfaff', apple: '#ff592c', pear: '#d3ef43', grape: '#ec90ff', orange: '#ffbf32', watermelon: '#81d845' };
 let active = false;
 
@@ -77,11 +89,20 @@ export function startRound(config, onResult, followingLabel) {
   active = true;
   uiSnapshot = '';
   updateUI();
+  if (!reduceEffects.matches && typeof objectivePanel.animate === 'function') {
+    // Draw the eye to the goal without covering or disabling the field.
+    objectiveEmphasis = objectivePanel.animate([
+      {boxShadow:'inset 0 0 0 1px #fff6cf, 0 0 0 4px #ffed86, 0 0 18px #ffef9f'},
+      {boxShadow:'inset 0 0 0 1px #fff6cf, 0 2px 4px #522d1f6b'},
+    ], {duration:1850,easing:'ease-out'});
+  }
+
   render();
   requestFrame();
 }
 
 export function stopRound() {
+  objectiveEmphasis?.cancel();
   farmSound.silence();
   active = false;
   if (frameId !== null) cancelAnimationFrame(frameId);
@@ -357,9 +378,13 @@ function updateUI() {
   scoreLabel.textContent = String(game.score);
   const goalRows = game.goalTracker?.summary() ?? [];
   const harvest = goalRows.map(({fruit,have,count}) => harvestNames[fruit] + ' ' + Math.min(have,count) + '/' + count).join(' · ');
-  objectivePanel.dataset.multi = String(goalRows.length > 1);
-  objective.textContent = harvest || 'Очистить поле';
-  objectivePanel.dataset.harvest = String(!!harvest);
+  const rescue = goalRows.some(({fruit}) => fruit === 'chick');
+  objectiveAction.textContent = tutorial ? 'Собери 3 одинаковых плода' : rescue ? 'Спаси цыплят'
+    : goalRows.length ? (goalRows.length > 1 ? 'Собери оба вида плодов' : 'Собери ' + harvestAmount(goalRows[0]))
+    : 'Убери все плоды';
+  objective.textContent = harvest;
+  objective.hidden = !harvest;
+  objectivePanel.dataset.progress = String(!!harvest);
   nextFruit.src = `./assets/fruits/${game.next}.png`;
   const readyToShoot = ['ready','aiming'].includes(game.phase);
   swapButton.disabled = !readyToShoot || bombArmed || rainbowArmed || fireArmed;
@@ -442,7 +467,7 @@ function updateUI() {
   hint.dataset.support = intro?.support?.join(' ') ?? '';
   hint.textContent = intro?.text ?? (standingGlass.some(hit => !hit.cracked) ? 'Стекло разбито. Теперь плод можно собрать.'
     : standingGlass.some(hit => hit.cracked) ? 'Стекло треснуло. Собери рядом ещё одно совпадение.'
-    : tutorial ? 'Наведи яблоко на пару и отпусти' : (currentLevel?.hint || 'Наведи на плоды и отпусти'));
+    : tutorial ? 'Наведи яблоко на пару и отпусти' : (currentLevel?.hint || (rescue ? 'Убери плоды, на которых держатся цыплята' : 'Наведи на плоды и отпусти')));
   hint.hidden = (!intro && game.phase !== 'ready') || game.shots < 1;
 }
 function toGamePoint(event) {

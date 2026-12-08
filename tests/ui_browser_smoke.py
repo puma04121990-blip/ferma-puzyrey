@@ -91,6 +91,7 @@ async def test_campaign(browser):
     assert (await page.locator("#modal-description").inner_text()).startswith("Уровень 1 ·")
     await page.locator("#modal-next").click()
     assert await page.locator("#level-label").inner_text() == "Уровень 2"
+    assert await page.locator("#objective-action").inner_text() == "Убери все плоды"
     for i, (x, y, swap) in enumerate(((.25, 3, True), (.25, 3, False), (6.25, 5, True))):
         if swap:
             await page.locator("#swap").click()
@@ -168,6 +169,7 @@ async def test_second_chapter(browser):
             assert await page.locator("#rainbow-count").inner_text() == "1"
             await page.locator("#rainbow").tap()
         if level in (16, 18):
+            assert await page.locator("#objective-action").inner_text() == "Спаси цыплят"
             assert "Цыплята" in await page.locator(".objective").inner_text()
         if level == 16:
             await page.wait_for_function("""async () => {
@@ -539,6 +541,7 @@ async def test_festival(browser):
             assert "chapter-festival.webp" in await page.locator("#game-screen").evaluate("el => getComputedStyle(el).backgroundImage")
             await page.screenshot(path=str(ARTIFACTS / "festival-first-game.png"))
         if level == 49:
+            assert await page.locator("#objective-action").inner_text() == "Собери оба вида плодов"
             assert await page.locator(".objective").inner_text() == "Яблоки 0/3 · Виноград 0/4"
         for index,(x,y,swap) in enumerate(route):
             if await page.locator("#modal").get_attribute("data-phase") == "won":
@@ -1206,6 +1209,44 @@ async def test_profile_transfer(browser):
         await context.close()
 
 
+async def test_level_objectives(browser):
+    for width, height in [(320,472), (640,360)]:
+        context = await browser.new_context(viewport={"width":width,"height":height},
+            is_mobile=True,has_touch=True,reduced_motion="reduce")
+        page = await context.new_page()
+        # Seed progression; interaction stays on the real map and field.
+        await page.add_init_script("""localStorage.setItem('babyl-farms:campaign:v1',
+          JSON.stringify({tutorial:true,stars:{'orchard-1':3,'orchard-2':3}}))""")
+        await page.goto(URL)
+        await page.locator("#menu-play").tap()
+        await page.locator("#map-level").tap()
+        panel = page.locator("#level-objective")
+        assert "Задание" in await panel.inner_text()
+        assert await page.locator("#objective-action").inner_text() == "Убери все плоды"
+        await page.locator("#home").tap()
+        await page.locator("#map-level-3").tap()
+        assert await page.locator("#objective-action").inner_text() == "Собери 6 гроздей винограда"
+        assert await page.locator("#objective-progress").inner_text() == "Виноград 0/6"
+        assert await panel.evaluate("""el => {
+          const field = document.getElementById('field').getBoundingClientRect();
+          const bar = el.getBoundingClientRect();
+          const action = document.getElementById('objective-action');
+          const rect = action.getBoundingClientRect();
+          const score = document.getElementById('score');
+          return rect.left >= bar.left && rect.right <= bar.right &&
+            bar.bottom <= field.top && !el.contains(score) &&
+            parseFloat(getComputedStyle(action).fontSize) >= 14 &&
+            field.bottom <= innerHeight;
+        }""")
+        field = await page.locator("#field").bounding_box()
+        shots = int(await page.locator("#shots").inner_text())
+        await page.touchscreen.tap(field["x"]+field["width"]*.4,field["y"]+2)
+        await page.wait_for_function("(n)=>Number(document.querySelector('#shots').textContent) === n",arg=shots-1)
+        assert await panel.is_visible()
+        await context.close()
+    print("PASS goal panel: clear and collect copy visible before the first shot on short portrait and landscape")
+
+
 async def test_backdrops_decode_before_paint(browser):
     context = await browser.new_context(viewport={"width":360,"height":640},is_mobile=True,has_touch=True)
     page = await context.new_page()
@@ -1449,6 +1490,7 @@ async def main():
             await test_cosmetics(browser)
             await test_canvas_does_not_repaint_while_idle(browser)
             await test_cold_menu_waits_for_controls(browser)
+            await test_level_objectives(browser)
             await test_backdrops_decode_before_paint(browser)
             await test_backdrop_prefetch(browser)
             await test_progress_save_warning(browser)
