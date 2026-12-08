@@ -80,3 +80,32 @@ test('L05 has another starting landing and wins without boost',()=>{
  for(const [a,exchange,cell] of routes.L05_alt){if(exchange)swap(s);let p=predict(s,a);assert.equal(p.cell,cell);resolve(s,p);}
  assert.equal(s.outcome,'won');assert.equal(progress(s,{key:'rescue'}),1);
 });
+
+test('L04 authored right-wall route requires both supports and retains the Fire charge',()=>{
+ const s=create(levels[3]);
+ for(const [i,[a,exchange,cell]] of routes.L04_wall.entries()){
+  assert.equal(exchange,false);
+  const p=predict(s,a);assert.equal(p.cell,cell);
+  if(i===1){
+   assert.equal(p.path.length,3);
+   assert.equal(p.path[1].x,300);
+   assert(p.path[2].x<p.path[1].x);
+  }
+  const action=resolve(s,p);
+  assert(action.fallen.some(t=>t.id===(i===0?17:21)));
+  assert.equal(progress(s,{key:'rescue'}),i);
+ }
+ assert.equal(s.outcome,'won');assert.equal(s.shots,10);assert.equal(rating(s),3);assert.equal(s.practice.fire,1);
+});
+test('L05 wider alternate still wins with ordinary shots after input rounding',()=>{
+ for(const size of [320,390,640]){
+  const s=create(levels[4]),k=size/640;
+  for(const [angle,exchange,cell] of routes.L05_wide){
+   if(exchange)swap(s);
+   const target={x:Math.round((160+112*Math.tan(angle))*k)/k,y:Math.round((395-112)*k)/k};
+   const p=predict(s,Math.atan2(target.x-160,395-target.y));
+   assert.equal(p.cell,cell);assert(resolve(s,p));
+  }
+  assert.equal(s.outcome,'won');
+ }
+});

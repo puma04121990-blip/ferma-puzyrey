@@ -16,12 +16,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
  url=f'http://127.0.0.1:{server.server_port}/'
  def loc(p,key):return p.locator('[data-do="'+key+'"]').last
  def click(p,key):loc(p,key).click()
- def shot(p,a=0):
+ def touchpoint(p,a):
   c=p.locator('canvas'); r=c.bounding_box(); w=r['width'];h=r['height']
   k=min(w/320,h/432);x=r['x']+(w-k*320)/2;y=r['y']+(h-k*432)/2
   f=min(112,140/max(.01,abs(math.tan(a))))
-  p.touchscreen.tap(round(x+k*(160+f*math.tan(a))),round(y+k*(395-f)))
+  return round(x+k*(160+f*math.tan(a))),round(y+k*(395-f))
+ def wait_shot(p):
   p.wait_for_function("document.querySelector('.swap:not([disabled])') || document.querySelector('#dialog:not([hidden])')")
+ def shot(p,a=0):
+  p.touchscreen.tap(*touchpoint(p,a));wait_shot(p)
  def cap(p,name):
   if OUT:
    folder=Path(OUT);folder.mkdir(parents=True,exist_ok=True)
@@ -309,5 +312,33 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   click(p,'first')
   expect(p.locator('.game-head .goal')).to_contain_text('Уровень 1')
   c.close();print('Back during a delayed victory write cannot leave the finished board before its result.')
+  c,p=setup(320,472,True)
+  p.evaluate("""async () => {
+    const {store}=await import('/src/model/profile.mjs');
+    let rev=0;
+    for(let i=1;i<=3;i++)rev=store(localStorage,'wall-fixture:'+i,{type:'win',level:'L0'+i,stars:2},rev).rev;
+  }""")
+  p.reload();click(p,'map');click(p,'level:3');click(p,'go')
+  first,second=ROUTES['L04_wall']
+  shot(p,first[0])
+  expect(p.locator('#goal')).to_contain_text('0/1')
+  expect(p.locator('#moves')).to_have_text('11')
+  expect(loc(p,'arm:fire').locator('span')).to_have_text('1')
+  x,y=touchpoint(p,second[0]);cdp=c.new_cdp_session(p)
+  cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
+  cap(p,'bank-01-held-right-wall-aim')
+  cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+  wait_shot(p)
+  expect(p.get_by_role('dialog')).to_contain_text('Уровень пройден')
+  expect(p.get_by_label('3 из 3 звёзд')).to_be_visible()
+  expect(p.locator('#moves')).to_have_text('10')
+  expect(loc(p,'arm:fire').locator('span')).to_have_text('1')
+  cap(p,'bank-02-chick-rescued')
+  click(p,'advance');click(p,'go')
+  for angle,exchange,_ in ROUTES['L05_wide']:
+   if exchange:click(p,'swap')
+   shot(p,angle)
+  expect(p.get_by_role('dialog')).to_contain_text('Первые пять')
+  c.close();print('320x472 touch: L04 right-wall rebound rescues only after both supports; wider L05 route wins.')
   assert not errs,errs
   b.close()
