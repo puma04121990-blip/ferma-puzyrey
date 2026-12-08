@@ -55,10 +55,12 @@ async def flow(browser, width, height):
     artifacts.mkdir(exist_ok=True)
     await page.screenshot(path=str(artifacts / f"vk-first-farm-{width}x{height}.png"))
     if height < 600:
-        body = frame.locator(".farm-body")
-        assert await body.evaluate("el => el.scrollHeight > el.clientHeight")
-        await body.evaluate("el => el.scrollTop = el.scrollHeight")
-        assert await body.evaluate("el => el.scrollTop > 0")
+        body = frame.locator("#farm-screen .farm-body")
+        await expect(body).to_be_visible()
+        if await body.evaluate("el => el.scrollHeight > el.clientHeight"):
+            await body.evaluate("el => el.scrollTop = el.scrollHeight")
+            assert await body.evaluate("el => el.scrollTop > 0")
+        # A compact redesign may fit outright; accessibility matters, not forced overflow.
         await expect(farm_button).to_be_in_viewport(ratio=1)
         await frame.locator("#farm-backup").tap()
         await expect(frame.locator("#backup-title")).to_be_visible()

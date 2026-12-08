@@ -1,31 +1,20 @@
-# Ферма Пузырей — новый HTML5 Bubble Shooter
+# Ферма Пузырей / Babyl Farms
 
-Перезапуск с нуля, 6 декабря 2026 года. Исходники и архитектура создаются независимо от предыдущей версии игры. Рабочая ветка — `main`.
+HTML5 Bubble Shooter: 60 авторских уровней в шести главах, фруктовая пушка, задачи на очистку, сбор и спасение, сад с улучшениями и косметическая витрина. Играть и пройти кампанию можно без покупок. Рабочая ветка — `main`.
 
-## Текущее содержимое
+## С чего начать
 
-- 8 оригинальных утверждённых концепт-артов: [docs/concepts](docs/concepts/).
-- 38 отдельных игровых PNG в `assets/`, импортированных и проверенных через GitHub Actions.
-- Первый **черновой играбельный экран** `index.html` с рендером плодов, пушкой, прицелом, обменом, паузой, счётчиками и базовой логикой Bubble Shooter.
-- Чистое ядро `src/engine.mjs`, тесты `tests/engine.test.mjs`, workflow `game-tests.yml`.
-- Браузерный smoke workflow: пять viewport, загрузка ресурсов, мышь, сенсорный drag/cancel и снимки экрана.
+1. **[Единое ТЗ полной игры](docs/BUBBLE_SHOOTER_DESIGN.md)** — правила, экраны и состояния, прогресс, экономика и критерии приёмки.
+2. [Текущий статус и актуальный тестовый адрес](docs/STATUS.md) · [план работ по блокам](docs/DEVELOPMENT_PLAN.md) · [допуск к выпуску](docs/RELEASE_ACCEPTANCE.md).
+3. [Утверждённые концепты UI2](docs/concepts/INDEX.md) · [мастер-промпт](docs/MASTER_PROMPT.md) · [техническая инструкция](docs/GAMEPLAY_TECH.md) · [руководство по реализации](docs/IMPLEMENTATION_GUIDE.md).
 
-## Локальная проверка
+Кандидат выложен только в тестовый ВК. Публикация в Production, физический Android и модерация не следуют из успешных браузерных тестов.
 
-Нужны Node.js 20+ (для тестов) и любой локальный HTTP-сервер для ES-модулей. Без установки npm-зависимостей:
+## Запуск и проверка
 
 ```bash
-npm test
 npm run check
 python3 -m http.server 8000
 ```
 
-Открыть `http://localhost:8000/`. Управление: мышь — зажать/навести/отпустить; сенсорный экран — так же. Кнопка смены плода и пауза работают. Бустеры и экономика пока не подключены. Игровые параметры демонстрационные.
-
-**GitHub Pages/Production/SDK/реклама не изменялись.** `index.html` на `main` сам по себе не означает публикацию в Production. Финальная визуальная приёмка по [оригиналу gameplay-b](docs/concepts/gameplay-b.png) ещё впереди.
-
-Документация: [AGENTS.md](AGENTS.md), [статус](docs/STATUS.md), [план](docs/DEVELOPMENT_PLAN.md), [геометрия](docs/GAMEPLAY_TECH.md), [компоновка](docs/GAMEPLAY_LAYOUT_SPEC.md).
-
-CI:
-- [Game prototype CI — run 47662299008](https://github.com/puma04121990-blip/ferma-puzyrey/actions/runs/47662299008) — success.
-- [UI browser smoke — run 47662299027](https://github.com/puma04121990-blip/ferma-puzyrey/actions/runs/47662299027) — success.
+Открыть `http://localhost:8000/`. Управление: наведи и отпусти мышью или касанием. Клавиатура: стрелки — прицеливание, Shift — точнее, Enter — выстрел, Escape — пауза. Прицел показывает положение плода бесплатно; отдельные бустеры — Радуга, Бомба и Огонь. Проверки CI: [GitHub Actions](https://github.com/puma04121990-blip/ferma-puzyrey/actions).
