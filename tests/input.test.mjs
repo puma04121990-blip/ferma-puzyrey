@@ -30,7 +30,8 @@ async function setup(t, id) {
   const globals = {
     document: doc,
     window: { ...target(), matchMedia: () => ({ matches: true }) },
-    requestAnimationFrame: (callback) => { frame = callback; },
+    requestAnimationFrame: (callback) => { frame = callback; return 1; },
+    cancelAnimationFrame: () => { frame = undefined; },
     Image: class {},
   };
   for (const [key, value] of Object.entries(globals)) {
@@ -39,7 +40,8 @@ async function setup(t, id) {
     t.after(() => previous ? Object.defineProperty(globalThis, key, previous) : delete globalThis[key]);
   }
   // Import the real UI for each independent event sequence.
-  await import(`../src/main.mjs?${id}`);
+  const {startRound} = await import(`../src/main.mjs?${id}`);
+  startRound();
   const render = () => frame(time += 16);
   const pointer = (type, pointerId) => element('field').emit(type, {
     pointerId, pointerType: 'touch', clientX: 180, clientY: 120, preventDefault() {},

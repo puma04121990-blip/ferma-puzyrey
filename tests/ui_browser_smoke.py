@@ -1336,6 +1336,41 @@ async def test_cold_menu_waits_for_controls(browser):
         await context.close()
 
 
+async def test_canvas_does_not_repaint_while_idle(browser):
+    context = await browser.new_context(viewport={"width":390,"height":640},reduced_motion="reduce")
+    page = await context.new_page()
+    await page.add_init_script("""(() => {
+      window.fieldPaints=0;
+      const clear=CanvasRenderingContext2D.prototype.clearRect;
+      CanvasRenderingContext2D.prototype.clearRect=function(...args) {
+        if(this.canvas.id==='field') window.fieldPaints++;
+        return clear.apply(this,args);
+      };
+    })()""")
+    await play_first_level(page)
+    await page.wait_for_load_state("networkidle")
+    initial = await page.evaluate("fieldPaints")
+    assert initial > 0
+    await page.wait_for_timeout(160)
+    assert await page.evaluate("fieldPaints") == initial
+    field = await page.locator("#field").bounding_box()
+    assert field
+    await page.mouse.move(field["x"]+field["width"]*.08,field["y"]+1)
+    await page.wait_for_function("(n)=>fieldPaints>n",arg=initial)
+    after_aim = await page.evaluate("fieldPaints")
+    await page.wait_for_timeout(160)
+    assert await page.evaluate("fieldPaints") == after_aim
+    await page.mouse.click(field["x"]+field["width"]*.08,field["y"]+1)
+    await page.wait_for_function("document.querySelector('#shots').textContent==='11'")
+    await page.wait_for_function("(n)=>fieldPaints>n+3",arg=after_aim)
+    await page.locator("#home").click()
+    departed = await page.evaluate("fieldPaints")
+    await page.wait_for_timeout(160)
+    assert await page.evaluate("fieldPaints") == departed
+    await context.close()
+    print("PASS idle and off-screen canvas sleep, aim and flight still paint")
+
+
 async def main():
     ARTIFACTS.mkdir(exist_ok=True)
     server = ThreadingHTTPServer(
@@ -1370,6 +1405,7 @@ async def main():
             await test_music_lifecycle(browser)
             await test_mobile_lifecycle(browser)
             await test_cosmetics(browser)
+            await test_canvas_does_not_repaint_while_idle(browser)
             await test_cold_menu_waits_for_controls(browser)
             await test_backdrops_decode_before_paint(browser)
             await test_progress_save_warning(browser)

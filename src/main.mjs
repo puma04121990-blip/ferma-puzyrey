@@ -58,7 +58,7 @@ let fireArmed = false;
 const harvestNames = { apple: 'Яблоки', pear: 'Груши', grape: 'Виноград', orange: 'Апельсины', watermelon: 'Арбузы', chick: 'Цыплята' };
 const reduceEffects = window.matchMedia('(prefers-reduced-motion: reduce)');
 const fruitColors = { 'glass-shard': '#cbfaff', apple: '#ff592c', pear: '#d3ef43', grape: '#ec90ff', orange: '#ffbf32', watermelon: '#81d845' };
-let active = true;
+let active = false;
 
 export function startRound(config, onResult, followingLabel) {
   stopRound();
@@ -78,11 +78,15 @@ export function startRound(config, onResult, followingLabel) {
   uiSnapshot = '';
   updateUI();
   render();
+  requestFrame();
 }
 
 export function stopRound() {
   farmSound.silence();
   active = false;
+  if (frameId !== null) cancelAnimationFrame(frameId);
+  frameId = null;
+  lastTime = 0;
   cancelTouch();
 }
 
@@ -99,6 +103,8 @@ let pointerId = null;
 let keyboardAngle = 0;
 let lastTime = 0;
 let uiSnapshot = '';
+let frameId = null;
+let painted = null;
 
 function paintSprite(name, x, y, size, height = size) {
   const glass = glassAt(name);
@@ -171,8 +177,18 @@ function drawMechanicFocus(pos, support = false) {
   ctx.stroke();
   ctx.restore();
 }
-function render() {
+function paintState() {
+  return [game,game.board,game.phase,game.aimPath,game.current,game.pressureState.rows,
+    precisionArmed,bombArmed,rainbowArmed,fireArmed,effects.length];
+}
+function paintIfChanged() {
+  const state = paintState();
+  const moving = game.phase === 'flying' || (effects.length && game.phase !== 'paused');
+  if (moving || !painted || state.some((value,i) => value !== painted[i])) render(state);
+}
+function render(state = paintState()) {
   if (!active) return;
+  painted = state;
   resizeCanvas();
   if (!canvas.width || !canvas.height) return;
   const sx = canvas.width / COLS, sy = canvas.height / FIELD_HEIGHT;
@@ -567,7 +583,11 @@ function reflow() {
 }
 window.addEventListener('resize', reflow);
 window.visualViewport?.addEventListener('resize', reflow);
+function requestFrame() {
+  if (active && frameId === null) frameId = requestAnimationFrame(frame);
+}
 function frame(timestamp) {
+  frameId = null;
   const dt = lastTime ? (timestamp - lastTime) / 1000 : 0;
   lastTime = timestamp;
   if (active) {
@@ -584,9 +604,10 @@ function frame(timestamp) {
       else if (resolved?.dropped.length) farmSound.play('drop');
       else if (resolved?.popped.length) farmSound.play('pop');
     }
-    if (reduceEffects.matches) effects = [];
-    else if (game.phase !== 'paused') {
-      effects = effects.filter((effect) => (effect.age += Math.min(.1, dt)) < (effect.falling ? .59 : .34));
+    if (reduceEffects.matches) {
+      if (effects.length) effects = [];
+    } else if (game.phase !== 'paused') {
+      if (effects.length) effects = effects.filter((effect) => (effect.age += Math.min(.1, dt)) < (effect.falling ? .59 : .34));
       if (previousBoard !== game.board) {
         const { popped, dropped, damaged = [] } = game.lastResolution;
         for (const {cell} of damaged) {
@@ -600,8 +621,7 @@ function frame(timestamp) {
       }
     }
     updateUI();
-    render();
+    paintIfChanged();
   }
-  requestAnimationFrame(frame);
+  requestFrame();
 }
-requestAnimationFrame(frame);
