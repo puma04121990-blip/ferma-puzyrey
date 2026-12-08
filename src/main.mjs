@@ -125,11 +125,20 @@ function preview(index=prepared,keep=false){
  if(index>unlocked(profile,levels)){
   modal(title('Уровень '+l.num+' закрыт')+'<p>Пройди уровень '+index+'.</p>'+btn('close','К карте','green'),'locked');return;
  }
- const pict='<div class="mini-board">'+l.tiles.map(t=>{const p=byID.get(t.id);return '<img src="'+readFruit(t.kind==='crate'?'crate':t.type)+'" alt="" style="left:'+(p.x/3.2)+'%;top:'+(p.r*23)+'%">';}).join('')+'</div>';
- const choices='<div class="pickrow">'+Object.entries(boosts).map(([k,b])=>'<button class="paper" data-do="pick:'+k+'" aria-pressed="'+(k===preArm)+'">'+picture(k)+b.title+' ×'+(profile.boosts[k]+(l.practice?.[k]??0))+'</button>').join('')+'</div>';
- modal(title('Уровень '+l.num+' · '+l.title)+pict+'<p>'+l.goals.map(g=>textGoal(g)).join(' · ')+' · '+l.shoots+' выстрелов</p>'+choices+'<p class="small">Выбор заряда бесплатный. Расход только после выстрела.</p><p class="small">'+
-  (profile.best[l.id]?'Рекорд: '+profile.best[l.id]+' из 3 звёзд':'Первая победа: 100 монет и 2 семени.')+'</p>'+
-  btn('go','Играть','green')+btn('close','К карте'),'preview');
+ const tiles=l.tiles.map(t=>{const p=byID.get(t.id);return '<span class="mini-piece'+(t.ice?' frosted':'')+'" style="left:'+(p.x/3.2)+'%;--row:'+p.r+'">'+picture(t.kind==='crate'?'crate':t.type)+'</span>';});
+ const chicks=(l.chicks??[]).map(b=>{const anchors=b.anchors.map(id=>byID.get(id));
+  const x=anchors.reduce((sum,p)=>sum+p.x,0)/anchors.length,r=Math.max(...anchors.map(p=>p.r));
+  return '<span class="mini-piece mini-chick" style="left:'+(x/3.2)+'%;--row:'+(r+.86)+'">'+picture('chick')+'</span>';});
+ const pict='<div class="mini-board" aria-hidden="true">'+tiles.join('')+chicks.join('')+'</div>';
+ const targets='<div class="preview-goals"><h3>Цели уровня</h3>'+l.goals.map(g=>{
+  const n=({breakCrate:'crate',breakIce:'zucchini',rescue:'chick'})[g.key]??g.type??'pumpkin';
+  return '<div class="preview-target">'+(g.key==='breakIce'?'<span class="ice-marker" aria-hidden="true">❄</span>':picture(n))+'<span>'+goalTitle[g.key]+(g.key==='clear'?'':' <b>0/'+g.count+'</b>')+'</span></div>';
+ }).join('')+'<p><b>'+l.shoots+'</b> выстрелов</p></div>';
+ const choices='<div class="preview-loadout"><h3>Бустеры</h3><div class="pickrow">'+Object.entries(boosts).map(([k,b])=>'<button class="paper" data-do="pick:'+k+'" aria-pressed="'+(k===preArm)+'">'+picture(k)+b.title+' <b>×'+(profile.boosts[k]+(l.practice?.[k]??0))+'</b></button>').join('')+'</div></div>';
+ const prize=profile.best[l.id]?'<p class="preview-record">Рекорд: '+profile.best[l.id]+' из 3 звёзд</p>':rewardPair(100,2,'Первая победа');
+ modal(title('Уровень '+l.num+' · '+l.title)+'<div class="preview-top">'+pict+targets+'</div>'+choices+prize+
+  '<p class="small">Заряд тратится только после выстрела.</p><div class="preview-actions">'+btn('close','К карте','blue')+
+  btn('go','Играть','green')+'</div>','preview');
 }
 function tutorialChoice(){
  modal(title('Собери три одинаковых')+'<p>Наведи томат на пару. Отпусти палец, когда увидишь кольцо посадки.</p>'+btn('learn','Попробовать','green')+btn('skip','Пропустить'),'tutorial-choice');
