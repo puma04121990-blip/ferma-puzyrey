@@ -22,7 +22,7 @@ body { background: radial-gradient(ellipse at center, #b37d43 0%, #633d25 75%, #
 button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline-offset: 3px; }
 .game-shell { width: min(100%, 520px); margin: 0 auto; min-height: 100dvh; height: 100dvh; padding: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left)); display: flex; flex-direction: column; justify-content: center; container-type: inline-size; isolation: isolate; overflow: hidden; background: var(--orchard-art, var(--orchard-art-preview, none)) center / cover no-repeat, linear-gradient(180deg,#9ccdeb 0%,#dcebd0 70%,#8cba63 100%); box-shadow: 0 0 0 6px #864919,0 0 36px #342419; }
-.top-hud { flex: 0 0 auto; z-index: 2; padding: 1px 3px 0; color: #fff1c8; text-shadow: 1px 2px 2px #4d270e; }
+.top-hud { flex: 0 0 auto; z-index: 5; padding: 1px 3px 0; color: #fff1c8; text-shadow: 1px 2px 2px #4d270e; }
 .hud-primary { display: grid; grid-template-columns: 44px auto minmax(0,1fr) auto 44px; align-items: center; gap: 2px; min-height: 52px; }
 .icon-button { border: 0; background: transparent; padding: 0; flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; display: grid; place-items: center; }
 .icon-button img { width: 36px; height: 36px; object-fit: contain; border-radius: 50%; }

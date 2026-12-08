@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   deploy-dev:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '2cd47c5a4e9221de48df87265762166130ca870e')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '449b20d42c8a7460d8e78802c48739ad0f63a1a9')
     runs-on: ubuntu-latest
     timeout-minutes: 7
     steps:
