@@ -1,5 +1,5 @@
 import {asset} from './asset.mjs';
-import {byID, width, height, launch} from '../engine/grid.mjs';
+import {byID, width, height, launch, radius} from '../engine/grid.mjs';
 export const readFruit=k=>asset(k+(['rainbow','bomb','fire','chick','crate'].includes(k)?'.svg':'.webp'));
 export const img={};
 for(const name of ['tomato','pumpkin','corn','zucchini','plum','cannon-base','rainbow','bomb','fire','chick','crate']){const i=new Image();i.src=readFruit(name);img[name]=i;}
@@ -12,6 +12,14 @@ export function createBoard(canvas){
  };
  function dot(x,y,rx,ry,c){g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fillStyle=c;g.fill();}
  function stroke(x,y,r,c,width){g.beginPath();g.arc(x,y,r,0,7);g.strokeStyle=c;g.lineWidth=width;g.stroke();}
+ function wallCue(p,alpha=1){
+  const rail=p.x<width/2?0:width;
+  g.save();g.globalAlpha=alpha;g.lineCap='round';
+  g.beginPath();g.moveTo(rail,p.y-22);g.lineTo(rail,p.y+22);
+  g.strokeStyle='#8c5a27aa';g.lineWidth=7;g.stroke();
+  g.strokeStyle='#fff2ae';g.lineWidth=3;g.stroke();
+  dot(p.x,p.y,5,5,'#fff6b8');g.restore();
+ }
  function cannon(type,angle,step){
   const recoil=step?Math.max(0,6-step/17):0;
   px('cannon-base',launch.x,launch.y+17,99,59);
@@ -49,6 +57,7 @@ export function createBoard(canvas){
    px('chick',x,y+9,39);
   }
   if(plan){
+   for(const p of wallContacts(plan))wallCue(p,.8);
    for(let j=1;j<plan.path.length;j++){
     const a=plan.path[j-1],b=plan.path[j],n=Math.hypot(b.x-a.x,b.y-a.y);
     for(let d=9;d<n;d+=12){const x=a.x+(b.x-a.x)*d/n,y=a.y+(b.y-a.y)*d/n;dot(x,y,3.8,3.8,'#d5952a');dot(x,y,2.7,2.7,'#fffedc');}
@@ -57,10 +66,27 @@ export function createBoard(canvas){
    for(const id of plan.direct){const b=byID.get(id);stroke(b.x,b.y,18,plan.mode==='fire'?'#ff8c35':'#ffce50',4);}
   }
   cannon(flight?null:armed||state.queue[0],angle,flight?.elapsed);
-  if(flight){const p=point(flight.parts,flight.total*Math.min(1,flight.elapsed/flight.duration));px(flight.plan.mode==='normal'?flight.plan.type:flight.plan.mode,p.x,p.y,39);}
+  if(flight){
+   const ratio=Math.min(1,flight.elapsed/flight.duration),p=point(flight.parts,flight.total*ratio);
+   if(flight.plan.mode==='fire')dot(p.x,p.y,15,12,'#ffc03564');
+   px(flight.plan.mode==='normal'?flight.plan.type:flight.plan.mode,p.x,p.y,39);
+   for(const b of flight.bounces){
+    const t=flight.elapsed-b.at;
+    if(t>=0&&t<85)wallCue(b.pos,1-t/85);
+   }
+  }
   for(const f of flare){
    const b=f.pos??byID.get(f.id);g.globalAlpha=Math.max(0,1-f.elapsed/f.duration);
-   if(f.fall)px(f.type,b.x,b.y+80*(f.elapsed/f.duration)**2,38);
+   if(f.rescue){const t=f.elapsed/f.duration;px('chick',b.x+(b.x<160?28:-28)*t,b.y+76*t*t,38);}
+   else if(f.fall)px(f.type,b.x,b.y+80*(f.elapsed/f.duration)**2,38);
+   else if(f.chip){
+    const t=f.elapsed/f.duration, color=f.type==='crate'?'#ad6329':'#dcf7ff';
+    g.fillStyle=color;
+    for(let i=0;i<5;i++){
+     const a=i*2.4,r=7+22*t;
+     g.fillRect(b.x+Math.cos(a)*r,b.y+Math.sin(a)*r+9*t*t,4,4);
+    }
+   }
    else{const r=12+f.elapsed/f.duration*17;stroke(b.x,b.y,r,'#fff8ab',2);for(let n=0;n<6;n++)dot(b.x+Math.cos(n)*r,b.y+Math.sin(n)*r,2.3,2.3,'#ffec8a');}
    g.globalAlpha=1;
   }
@@ -71,8 +97,13 @@ function point(seg,d){
  for(const [a,b,n] of seg){if(n>0&&d<=n)return {x:a.x+(b.x-a.x)*d/n,y:a.y+(b.y-a.y)*d/n};d-=n;}
  return seg.at(-1)?.[1]??launch;
 }
+const wallContacts=plan=>plan.path.slice(1,-1).filter(p=>Math.abs(p.x-radius)<1e-5||Math.abs(p.x-(width-radius))<1e-5);
 export function flying(plan,reduced){
  const parts=plan.path.slice(1).map((b,i)=>{const a=plan.path[i];return [a,b,Math.hypot(b.x-a.x,b.y-a.y)]});
  const total=parts.reduce((s,p)=>s+p[2],0);
- return {plan,parts,total,elapsed:0,duration:reduced?30:Math.max(240,Math.min(680,total*1.35))};
+ const duration=reduced?30:Math.max(240,Math.min(680,total*1.35));
+ const contacts=new Set(wallContacts(plan)),bounces=[];let passed=0;
+ for(const [,end,len] of parts){passed+=len;if(contacts.has(end))bounces.push({pos:end,at:duration*passed/(total||1)});}
+ return {plan,parts,total,bounces,elapsed:0,duration};
+
 }

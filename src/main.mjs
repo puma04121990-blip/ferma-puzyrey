@@ -5,7 +5,7 @@ import {aimAt,maxAngle} from './engine/aim.mjs';
 import {launch,byID} from './engine/grid.mjs';
 import {create,predict,resolve,swap,rating,progress} from './engine/round.mjs';
 import {tutorial,levels,titles,goalCaption,goalInfo} from './content/first.mjs';
-import {open,store,boosts,decor,allCrops,expansions,ownsExpansion,plantAt,unlocked,complete,chapterEnds,chapterLabels} from './model/profile.mjs';
+import {open,store,boosts,decor,allCrops,expansions,ownsExpansion,plantAt,dayKey,unlocked,complete,chapterEnds,chapterLabels} from './model/profile.mjs';
 import {tabs,boosterButton,bodies,detail,timeLeft} from './view/hub.mjs';
 import {createBoard,readFruit,flying,img} from './view/board.mjs';
 const main=document.querySelector('#farm'),view=document.querySelector('#view'),dialog=document.querySelector('#dialog'),background=document.querySelector('.backdrop');
@@ -55,7 +55,7 @@ const btn=(a,t,c='wood')=>'<button class="'+c+'" data-do="'+a+'">'+t+'</button>'
 const round=(a,n,t)=>'<button class="wood round" aria-label="'+t+'" data-do="'+a+'">'+icon(n)+'</button>';
 const logo='<img class="logo" src="'+asset('logo.webp')+'" alt="Ферма Пузырей">';
 const hero='<img class="hero" src="'+asset('cow-basket.webp')+'" alt="">';
-const wallet=()=>'<div class="wallet"><span class="resource" aria-label="Монеты: '+profile.coins+'"><i class="coin"></i>'+profile.coins+'</span><span class="resource" aria-label="Семена: '+profile.seeds+'"><i class="seed"></i>'+profile.seeds+'</span></div>';
+const wallet=()=>'<div class="wallet"><button class="resource" data-do="wallet:coins" aria-label="Монеты: '+profile.coins+'"><i class="coin"></i>'+profile.coins+'</button><button class="resource" data-do="wallet:seeds" aria-label="Семена: '+profile.seeds+'"><i class="seed"></i>'+profile.seeds+'</button></div>';
 const stars=n=>'<div class="stars" aria-label="'+n+' из 3 звёзд">'+[0,1,2].map(i=>'<svg aria-hidden="true" viewBox="0 0 48 48"><path d="M24 3q2 0 3 3l5 10 11 2q4 1 1 5l-8 8 1 11q0 4-4 2l-9-5-9 5q-4 2-4-2l1-11-8-8q-3-4 1-5l11-2 5-10q1-3 3-3z" fill="'+(i<n?'#ffc943':'#dbc6a0')+'" stroke="'+(i<n?'#ae651c':'#a98151')+'" stroke-width="2.3"/><path d="m23 9-4 11-10 2" fill="none" stroke="#fff1bc" stroke-width="2" stroke-linecap="round"/></svg>').join('')+'</div>';
 const reduced=()=>profile.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches;
 main.dataset.reduce=String(profile.reduce);
@@ -86,7 +86,7 @@ let currentMapDistrict;
 function menu(){
  show(wallet()+logo+hero+'<div class="menu-actions">'+btn('map',icon('play')+' Играть','green play')+
  (profile.lesson?btn(complete(profile,levels)&&!profile.resume?'map':'continue',complete(profile,levels)&&!profile.resume?'К карте':icon('repeat')+' Продолжить'):'')+
- btn('daily','Ежедневный бонус','purple')+btn('help',icon('book')+' Как играть','blue')+
+ btn('daily','Ежедневный бонус',profile.day===null||profile.day<dayKey(Date.now())?'purple daily-available':'purple')+btn('help',icon('book')+' Как играть','blue')+
  '</div><div class="menu-gear">'+round('settings','gear','Настройки')+'</div>','menu');
  if(initial.warning&&main.dataset.storageNotice!=='shown'){main.dataset.storageNotice='shown';
   const n=document.createElement('p');n.className='storage-note';n.setAttribute('role','status');n.textContent=initial.warning;view.append(n);}
@@ -126,6 +126,7 @@ function modal(mark,kind,variant=kind){
 }
 function hide(restore=false){view.inert=false;dialog.hidden=true;dialog.innerHTML='';opened=null;if(restore&&focusFrom?.isConnected)focusFrom.focus({preventScroll:true});}
 const title=t=>'<h2 id="modal-heading" class="wood">'+t+'</h2>';
+const goalPiece=g=>({breakCrate:'crate',breakIce:'zucchini',rescue:'chick'})[g.key]??g.type??'pumpkin';
 const textGoal=(g,s)=>goalCaption(g)+(g.key==='clear'?'':s?' '+Math.min(g.count,progress(s,g))+'/'+g.count:' ×'+g.count);
 function preview(index=prepared,keep=false){
  if(scene==='menu')map();
@@ -141,7 +142,7 @@ function preview(index=prepared,keep=false){
   return '<span class="mini-piece mini-chick" style="left:'+(x/3.2)+'%;--row:'+(r+.86)+'">'+picture('chick')+'</span>';});
  const pict='<div class="mini-board" aria-hidden="true">'+tiles.join('')+chicks.join('')+'</div>';
  const targets='<div class="preview-goals"><h3>Цели уровня</h3>'+l.goals.map(g=>{
-  const n=({breakCrate:'crate',breakIce:'zucchini',rescue:'chick'})[g.key]??g.type??'pumpkin';
+  const n=goalPiece(g);
   return '<div class="preview-target">'+(g.key==='breakIce'?'<span class="ice-marker" aria-hidden="true">❄</span>':picture(n))+'<span>'+goalCaption(g)+(g.key==='clear'?'':' <b>0/'+g.count+'</b>')+'</span></div>';
  }).join('')+'<p><b>'+l.shoots+'</b> выстрелов</p></div>';
  const choices='<div class="preview-loadout"><h3>Бустеры</h3><div class="pickrow">'+Object.entries(boosts).map(([k,b])=>'<button class="paper" data-do="pick:'+k+'" aria-pressed="'+(k===preArm)+'">'+picture(k)+b.title+' <b>×'+(profile.boosts[k]+(l.practice?.[k]??0))+'</b></button>').join('')+'</div></div>';
@@ -205,7 +206,12 @@ function update(){
  if(!state)return;
  selector('#moves').textContent=state.level===tutorial?'∞':state.shots-(flight?1:0);
  selector('.cue').hidden=!showLesson;
- selector('#goal').textContent=state.outcome==='won'?'Цель выполнена':state.level.goals.map(g=>textGoal(g,state)).join(' · ');
+ const goal=selector('#goal'), list=state.level.goals, label=state.outcome==='won'?'Цель выполнена':list.map(g=>textGoal(g,state)).join(' · ');
+ goal.parentElement.setAttribute('aria-label',(state.level.num?'Уровень '+state.level.num+'. ':'Обучение. ')+label);
+ if(list.length>2&&!state.outcome){
+  goal.innerHTML='<span class="quick-goals" aria-hidden="true">'+list.map(g=>'<span>'+(g.key==='breakIce'?'<span class="ice-marker">❄</span>':picture(goalPiece(g)))+
+   '<b>'+Math.min(g.count,progress(state,g))+'/'+g.count+'</b></span>').join('')+'</span>';
+ }else goal.textContent=label;
  selector('.status').textContent=statusText;
  const powers=selector('.powerbar');
  powers.innerHTML=Object.entries(boosts).map(([k,b])=>boosterButton(k,count(k),armed===k,b.title)).join('');
@@ -247,16 +253,18 @@ function tick(t){
  frame=0;if(!state||phase==='paused')return;
  const d=last?Math.min(34,t-last):16;last=t;
  if(flight){
+  const prevElapsed=flight.elapsed;
   flight.elapsed+=d;
+  for(const bounce of flight.bounces)if(prevElapsed<bounce.at&&bounce.at<=flight.elapsed)note(365,.11,.045);
   if(flight.elapsed>=flight.duration){
    const log=resolve(state,flight.plan);flight=null;phase='resolving';armed='';
    if(log){const n=reduced()?55:360;
-    flare=[...log.matched.map(q=>({...q,duration:reduced()?55:230,elapsed:0})),...log.fallen.map(q=>({...q,fall:true,duration:n,elapsed:0}))];
+    flare=[...log.matched.map(q=>({...q,duration:reduced()?55:230,elapsed:0})),...log.fallen.map(q=>({...q,fall:true,duration:n,elapsed:0})),...log.damaged.map(q=>({...q,chip:true,duration:reduced()?55:175,elapsed:0}))];
     for(const id of log.saved){
      const bird=state.level.chicks.find(b=>b.id===id), anchor=byID.get(bird.anchors[0]);
-     flare.push({pos:{x:anchor.x,y:anchor.y+28},type:'chick',fall:true,duration:n,elapsed:0});
+     flare.push({pos:{x:anchor.x,y:anchor.y+28},type:'chick',rescue:true,duration:n,elapsed:0});
     }
-    if(flare.length)note(700,.18);
+    if(log.saved.length)note(865,.23);else if(log.damaged.length)note(285,.15);else if(log.matched.length)note(700,.18);
    }
    statusText=state.outcome==='won'?'Цель выполнена':'Следующий ход';update();
   }
@@ -357,7 +365,11 @@ main.addEventListener('click',async e=>{
  if(a==='first')start(levels[0],true);
  if(a==='advance'&&state){const target=state.level.num;map();preview(target);}
  if(a==='help')help();if(a==='help-next')help(helpPage+1);if(a==='help-prev')help(helpPage-1);if(a==='settings')settings();
- if(a==='goal'&&state){const notes=state.level.goals.map(g=>goalInfo[g.key]);statusText=notes.join(' ');update();}
+ if(a==='goal'&&state){
+  if(state.level.goals.length>2&&phase==='ready'){
+   modal(title('Цели уровня')+state.level.goals.map(g=>'<p><b>'+textGoal(g,state)+'</b><br>'+goalInfo[g.key]+'</p>').join('')+btn('close','Закрыть','green'),'goals');
+  }else{const notes=state.level.goals.map(g=>goalInfo[g.key]);statusText=notes.join(' ');update();}
+ }
  if(a==='toggle'&&await commit({type:'setting',key:arg,value:!profile[arg]})){b.setAttribute('aria-pressed',String(profile[arg]));b.textContent=b.textContent.replace(/: .+$/,': '+(profile[arg]?'да':'нет'));if(arg==='music')music();if(arg==='reduce')main.dataset.reduce=String(profile.reduce);}
  if(a==='pause')pause();if(a==='resume')resume();if(a==='exit')confirm(true);if(a==='restart-check')confirm(false);
  if(a==='discard'&&(state?.level===tutorial||await commit({type:'round'},'discard:'+runId)))map();
@@ -378,6 +390,9 @@ main.addEventListener('click',async e=>{
  }
  if(a==='expand-confirm'&&await commit({type:'expand',slot:arg}))hub('farm');
  if(a==='daily')dailyModal();
+ if(a==='wallet')modal(title(arg==='coins'?'Как получить монеты':'Как получить семена')+
+  '<p>'+(arg==='coins'?'Монеты дают за первый проход, сундуки глав, урожай и ежедневный бонус.':'Семена дают за первый проход, сундуки глав и некоторые дни бонуса. Уровни доступны и без семян.')+
+  '</p>'+btn('map','К уровням','green')+btn('close','Закрыть'),'wallet');
  if(a==='claim'&&await commit({type:'daily'},'bonus:'+Math.floor((Date.now()+36000000)/86400000))){menu();dailyModal();}
  if(a==='buy'){
   const item=boosts[arg]||decor[arg];if(!item)return;

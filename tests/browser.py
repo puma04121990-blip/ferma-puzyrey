@@ -4,7 +4,7 @@ from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from threading import Thread
 from pathlib import Path
 from datetime import datetime,timezone,timedelta
-import json,math,os
+import json,math,os,re
 from playwright.sync_api import sync_playwright,expect
 ROOT=Path(__file__).resolve().parents[1]
 ROUTES=json.loads((ROOT/'tests/routes.json').read_text())
@@ -42,6 +42,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   t=datetime(2026,1,1,0,tzinfo=timezone.utc);p.clock.set_fixed_time(t)
   p.evaluate("Promise.all(Array.from(document.images,i=>i.decode().catch(()=>{})))")
   p.locator('.backdrop.menu').wait_for();cap(p,'01-menu')
+  expect(loc(p,'daily')).to_have_class(re.compile('daily-available'))
+  click(p,'wallet:seeds');expect(p.get_by_role('dialog')).to_contain_text('Как получить семена');click(p,'close')
   click(p,'map');p.locator('.backdrop.world').wait_for();cap(p,'02-map')
   click(p,'level:4');expect(p.get_by_role('dialog')).to_contain_text('закрыт');click(p,'close')
   click(p,'level:0');cap(p,'03-preview')
@@ -196,7 +198,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   p.reload();click(p,'map');click(p,'level:5')
   for i in range(6,11):
    click(p,'go')
-   if i==10:expect(p.locator('#goal')).to_contain_text('Собрать кукурузу')
+   if i==10:expect(loc(p,'goal')).to_have_attribute('aria-label',re.compile('Собрать кукурузу'))
    for a,exchange,_ in ROUTES['L'+str(i).zfill(2)]:
     if exchange:click(p,'swap')
     shot(p,a)
@@ -280,6 +282,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   p.reload();click(p,'map');p.locator('.backdrop.world-old').wait_for();cap(p,'old-farm-map');click(p,'level:30')
   for i in range(31,51):
    click(p,'go')
+   if i==50:
+    expect(p.locator('.quick-goals>span')).to_have_count(4)
+    click(p,'goal');expect(p.get_by_role('dialog')).to_contain_text('Спасти цыплят');click(p,'close')
+    cap(p,'campaign-last-goals')
    if i in (31,41):
     area='old' if i==31 else 'snow';p.locator('.backdrop.battle-'+area).wait_for();cap(p,area+'-battle')
    for a,exchange,_ in ROUTES['L'+str(i)]:

@@ -136,3 +136,9 @@ button.wood,button.green,button.blue,button.paper{min-height:44px;padding:4px 12
 .farm-decoration{position:absolute;width:clamp(23px,9%,45px);filter:drop-shadow(0 2px 2px #291b1380);pointer-events:none}
 .farm-decoration.front{left:16%;bottom:22%}.farm-decoration.back{right:17%;bottom:35%}
 .harvest-slot{width:100%}.harvest-slot .crop-stage{width:100%}
+
+.quick-goals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;align-items:center}
+.quick-goals>span{display:grid;justify-items:center;gap:0}.quick-goals img{height:clamp(15px,3.8dvh,26px);object-fit:contain}
+.quick-goals .ice-marker{line-height:.95;height:clamp(15px,3.8dvh,26px);width:auto}.quick-goals b{font-size:clamp(9px,1.8dvh,12px);margin:0}
+.wallet .resource{cursor:pointer;min-height:28px}.daily-available{position:relative}
+.daily-available::after{content:'';position:absolute;right:9px;top:7px;width:9px;height:9px;border-radius:50%;background:#ffe366;box-shadow:0 0 0 2px #795129}
