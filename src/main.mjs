@@ -1,6 +1,6 @@
 import { steerKeyboard, targetForKeyboard } from './keyboard-aim.mjs';
 import { mechanicCue } from './mechanic-cues.mjs';
-import { farmSound } from './sound-browser.mjs';
+import { activateGameAudio, farmSound } from './sound-browser.mjs';
 import { BubbleGame, ORIGIN, COLS, FIELD_HEIGHT, cellCenter, parseKey, pathPoint, MAX_ROWS, snapCell, bombCenter, bombCells, rainbowChoice, CHICK, glassAt } from './engine.mjs';
 import { ratingFor } from './levels.mjs';
 import { loadedFruitCenter, fruitInFlight, LOADED_SIZE, MUZZLE_OFFSET } from './presentation.mjs';
@@ -378,6 +378,7 @@ function updateUI() {
   modal.classList.toggle('hidden', !(paused || ended));
   resumeButton.hidden = !paused;
   document.getElementById('pause-sound').hidden = !paused;
+  document.getElementById('pause-music').hidden = !paused;
   const nextButton = document.getElementById('modal-next');
   nextButton.hidden = !(nextLabel && game.phase === 'won');
   if (nextLabel) nextButton.textContent = tutorial || currentLevel?.id === 'festival-60' ? nextLabel : 'Дальше: ' + nextLabel.toLowerCase();
@@ -537,6 +538,7 @@ pauseButton.addEventListener('click', () => {
 resumeButton.addEventListener('click', () => {
   if (!game.resume()) return;
   updateUI();
+  if (farmSound.musicOn) void activateGameAudio();
   canvas.focus?.();
 });
 restartButton.addEventListener('click', () => {

@@ -399,3 +399,7 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 
 .map-tutorial[data-skip="true"] { width:clamp(112px,36cqw,170px); font-size:clamp(11px,3.3cqw,15px); line-height:1.04; }
 #field:focus-visible { outline:2px solid #fff3ad; outline-offset:-3px; }
+
+.menu-music { position:absolute; top:max(6px,env(safe-area-inset-top)); left:max(7px,env(safe-area-inset-left)); z-index:1; }
+
+.country-menu[aria-busy="true"] .image-action:disabled { opacity:.62; }

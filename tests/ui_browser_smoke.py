@@ -837,6 +837,8 @@ async def inspect_viewport(browser, width, height):
     assert all(control["width"] >= 44 and control["height"] >= 44 for control in metrics["controls"]), metrics["controls"]
     assert await page.locator("#home").is_enabled(), "Back-to-map button is unavailable"
     assert await page.locator(".hud-counter").count() == 2
+    assert await page.locator(".hud-counter.lives").get_attribute("title") == "Попытки не ограничены"
+    assert await page.locator(".hud-counter.lives b").inner_text() == "∞"
     assert await page.locator(".objective-panel").is_visible()
     assert await page.locator(".stars img").count() == 3
     assert await page.locator(".boosters button:disabled").count() == 3
@@ -1267,6 +1269,73 @@ async def test_greenhouse_compact_hud(browser):
         await context.close()
 
 
+async def test_music_lifecycle(browser):
+    context = await browser.new_context(viewport={"width":360,"height":640},is_mobile=True,has_touch=True)
+    page = await context.new_page()
+    await page.add_init_script("""(() => {
+      window.musicStarts=0; window.musicStops=0;
+      const start=AudioBufferSourceNode.prototype.start, stop=AudioBufferSourceNode.prototype.stop;
+      AudioBufferSourceNode.prototype.start=function(...args) {
+        if(this.loop) window.musicStarts++;
+        return start.apply(this,args);
+      };
+      AudioBufferSourceNode.prototype.stop=function(...args) {
+        if(this.loop) window.musicStops++;
+        return stop.apply(this,args);
+      };
+    })()""")
+    await page.goto(URL)
+    assert await page.evaluate("musicStarts") == 0
+    await page.locator("#menu-sound").tap()
+    await page.locator("#menu-music").tap()
+    await page.wait_for_function("musicStarts === 1")
+    assert await page.locator("#menu-sound").get_attribute("aria-pressed") == "false"
+    await page.locator("#menu-play").tap()
+    await page.locator("#map-tutorial").tap()
+    await page.wait_for_function("musicStarts > musicStops")
+    await page.locator("#pause").tap()
+    await page.wait_for_function("musicStarts === musicStops")
+    assert await page.locator("#pause-music").get_attribute("aria-pressed") == "true"
+    await page.locator("#resume").tap()
+    await page.wait_for_function("musicStarts > musicStops")
+    await page.evaluate("window.dispatchEvent(new Event('blur'))")
+    await page.wait_for_function("musicStarts === musicStops")
+    await page.reload()
+    assert await page.locator("#menu-music").get_attribute("aria-pressed") == "true"
+    assert await page.locator("#menu-sound").get_attribute("aria-pressed") == "false"
+    assert await page.evaluate("musicStarts") == 0
+    await context.close()
+    print("PASS music opt-in, separate effects, pause, blur and reload")
+
+
+async def test_cold_menu_waits_for_controls(browser):
+    context = await browser.new_context(viewport={"width":360,"height":640},is_mobile=True,has_touch=True)
+    page = await context.new_page()
+    gate = asyncio.Event()
+    entered = asyncio.Event()
+
+    async def delayed_module(route):
+        entered.set()
+        await gate.wait()
+        await route.continue_()
+
+    try:
+        await page.route("**/src/navigation.mjs",delayed_module)
+        await page.goto(URL,wait_until="commit")
+        await asyncio.wait_for(entered.wait(),timeout=8)
+        await page.locator("#menu-play").wait_for(state="visible")
+        assert await page.locator("#menu-play").is_disabled()
+        assert await page.locator("#menu-farm").is_disabled()
+        gate.set()
+        await page.locator("#menu-play").tap()
+        assert await page.locator("#map-screen").is_visible()
+        assert await page.locator("#menu-screen").get_attribute("aria-busy") is None
+        print("PASS first tap after delayed menu module")
+    finally:
+        gate.set()
+        await context.close()
+
+
 async def main():
     ARTIFACTS.mkdir(exist_ok=True)
     server = ThreadingHTTPServer(
@@ -1298,8 +1367,10 @@ async def main():
             await test_mill(browser)
             await test_festival(browser)
             await test_sound(browser)
+            await test_music_lifecycle(browser)
             await test_mobile_lifecycle(browser)
             await test_cosmetics(browser)
+            await test_cold_menu_waits_for_controls(browser)
             await test_backdrops_decode_before_paint(browser)
             await test_progress_save_warning(browser)
             await test_profile_transfer(browser)

@@ -347,3 +347,8 @@ byId('finale-map').addEventListener('click', () => goMap());
 byId('finale-farm').addEventListener('click', goFarm);
 byId('menu-finale').hidden = !campaignComplete();
 stopRound();
+
+// The HTML can paint before module fetch/decode finishes on a cold reload.
+byId('menu-play').disabled = false;
+byId('menu-farm').disabled = false;
+screens.menu.removeAttribute('aria-busy');

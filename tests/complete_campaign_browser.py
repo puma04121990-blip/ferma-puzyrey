@@ -72,8 +72,10 @@ async def run():
                     raise RuntimeError(f"Clean campaign failed on level {number}") from e
                 if number in (8,18,28,38,48):
                     await page.reload()
+                    await saved(number)
                     await page.locator("#menu-play").tap()
-                    await page.locator(f"#map-level-{number+1}").tap()
+                    await page.locator("#map-screen").wait_for(state="visible",timeout=8000)
+                    await page.locator(f"#map-level-{number+1}").tap(timeout=8000)
                     print(f"PASS reload at level {number}; next is unlocked",flush=True)
                 else:
                     await page.locator("#modal-next").tap()

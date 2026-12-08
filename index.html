@@ -11,8 +11,9 @@
 </head>
 <body>
 <main>
-<section id="menu-screen" class="game-shell country-menu" aria-label="Главное меню">
-  <button type="button" class="sound-toggle menu-sound" id="menu-sound" aria-pressed="true">Звук включён</button>
+<section id="menu-screen" class="game-shell country-menu" aria-label="Главное меню" aria-busy="true">
+  <button type="button" class="sound-toggle menu-sound" id="menu-sound" aria-pressed="true">Эффекты: вкл.</button>
+  <button type="button" class="sound-toggle menu-music" id="menu-music" aria-pressed="false">Музыка: выкл.</button>
   <img class="menu-logo" src="./assets/ui/logo-farm.webp" alt="Ферма Пузырей" />
   <div class="menu-hero" aria-hidden="true">
     <img class="hero-base" src="./assets/cannon/cannon-base.png" alt="" />
@@ -31,9 +32,9 @@
     <img class="hero-orange" src="./assets/fruits/orange.png" alt="" />
     <img class="hero-watermelon" src="./assets/fruits/watermelon.png" alt="" />
   </div>
-  <button type="button" class="image-action menu-play" id="menu-play">▶ Играть</button>
+  <button type="button" class="image-action menu-play" id="menu-play" disabled>▶ Играть</button>
   <div class="menu-links">
-    <button type="button" class="image-action alt menu-farm" id="menu-farm">Моя ферма</button>
+    <button type="button" class="image-action alt menu-farm" id="menu-farm" disabled>Моя ферма</button>
     <button type="button" class="image-action alt menu-farm" id="menu-finale" hidden>Праздник</button>
   </div>
 </section>
@@ -195,8 +196,8 @@
       <button id="home" class="icon-button" type="button" title="К карте" aria-label="К карте">
         <img src="./assets/ui/icons/icon-home.png" alt="" />
       </button>
-      <div class="hud-counter lives" title="Жизни: правила пока не утверждены">
-        <img src="./assets/ui/icons/icon-heart.png" alt="Жизни" /> <b>—</b>
+      <div class="hud-counter lives" title="Попытки не ограничены">
+        <img src="./assets/ui/icons/icon-heart.png" alt="Попытки не ограничены" /> <b aria-hidden="true">∞</b>
       </div>
       <div class="level-status">
         <img class="brand-logo" src="./assets/ui/logo-farm.webp" alt="Ферма Пузырей" />
@@ -271,7 +272,8 @@
         <img src="./assets/fruits/watermelon.png" alt="" />
       </div>
       <div class="modal-actions">
-        <button type="button" id="pause-sound" class="sound-toggle" aria-pressed="true" hidden>Звук включён</button>
+        <button type="button" id="pause-sound" class="sound-toggle" aria-pressed="true" hidden>Эффекты: вкл.</button>
+        <button type="button" id="pause-music" class="sound-toggle" aria-pressed="false" hidden>Музыка: выкл.</button>
         <button type="button" id="resume" class="image-action">Продолжить</button>
         <button type="button" id="modal-next" class="image-action" hidden>Первый уровень</button>
         <button type="button" id="restart" class="image-action alt">Повторить</button>

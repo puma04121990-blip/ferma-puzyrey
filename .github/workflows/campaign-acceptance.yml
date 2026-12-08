@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'index.html'
+      - 'src/**'
       - 'tests/complete_campaign_browser.py'
       - 'tests/full-campaign-routes.json'
       - '.github/workflows/campaign-acceptance.yml'
