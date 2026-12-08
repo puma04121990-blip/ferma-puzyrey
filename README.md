@@ -6,7 +6,7 @@ HTML5 Bubble Shooter: 60 авторских уровней в шести гла�
 
 1. **[Единое ТЗ полной игры](docs/BUBBLE_SHOOTER_DESIGN.md)** — правила, экраны и состояния, прогресс, экономика и критерии приёмки.
 2. [Текущий статус и актуальный тестовый адрес](docs/STATUS.md) · [план работ по блокам](docs/DEVELOPMENT_PLAN.md) · [допуск к выпуску](docs/RELEASE_ACCEPTANCE.md).
-3. [Утверждённые концепты UI2](docs/concepts/INDEX.md) · [мастер-промпт](docs/MASTER_PROMPT.md) · [техническая инструкция](docs/GAMEPLAY_TECH.md) · [руководство по реализации](docs/IMPLEMENTATION_GUIDE.md).
+3. [Утверждённые концепты UI2](docs/concepts/INDEX.md) · [визуальная сверка живой игры](docs/VISUAL_AUDIT.md) · [мастер-промпт](docs/MASTER_PROMPT.md) · [техническая инструкция](docs/GAMEPLAY_TECH.md) · [руководство по реализации](docs/IMPLEMENTATION_GUIDE.md).
 
 Кандидат выложен только в тестовый ВК. Публикация в Production, физический Android и модерация не следуют из успешных браузерных тестов.
 
