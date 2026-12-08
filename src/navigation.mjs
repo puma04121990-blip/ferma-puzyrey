@@ -9,7 +9,7 @@ import { mountFarm } from './farm-screen.mjs';
 
 const byId = (id) => document.getElementById(id);
 const chapterScenes = Object.freeze({berry:'Ягодные ряды',greenhouse:'Теплица',pond:'Пруд',mill:'Мельница',festival:'Фестиваль'});
-void revealBackdrop('orchard');
+const orchardReady = revealBackdrop('orchard', 'high');
 const screens = {
   menu: byId('menu-screen'),
   map: byId('map-screen'),
@@ -184,6 +184,17 @@ function goShop() {
 let nextLevel = null;
 
 let shownChapter = 0;
+const mapBackdrop = index => index === 0 ? 'map' : CHAPTERS[index]?.id;
+function warmAdjacent(index, primary) {
+  void primary.then(() => {
+    if (screens.map.hidden || shownChapter !== index) return;
+    // Keep speculative traffic behind images the player is already looking at.
+    for (const neighbor of [index + 1, index - 1]) {
+      const kind = mapBackdrop(neighbor);
+      if (kind) void revealBackdrop(kind, 'low');
+    }
+  });
+}
 const trail = byId('map-trail');
 const pageControls = byId('map-pages');
 const prev = byId('map-prev');
@@ -237,7 +248,7 @@ function goMap(chapterIndex = null, focusPage = null) {
   shownChapter = chapterIndex ?? activeChapter;
   const chapter = CHAPTERS[shownChapter];
   screens.map.dataset.chapter = chapter.id;
-  void revealBackdrop(Object.hasOwn(chapterScenes,chapter.id) ? chapter.id : 'map');
+  warmAdjacent(shownChapter, revealBackdrop(mapBackdrop(shownChapter)));
   const nodes = makeNodes(chapter);
   const sheet = trail.parentElement;
   sheet.dataset.chapter = chapter.id;
@@ -286,10 +297,17 @@ function launch(config) {
   if (namedScene) {
     byId('level-chapter-name').textContent = chapterScenes[chapter];
     void revealBackdrop(chapter);
-  }
+  } else void revealBackdrop('orchard');
   show('game');
   nextLevel = config.id === TUTORIAL.id ? CAMPAIGN[0] : CAMPAIGN[CAMPAIGN.indexOf(config) + 1] ?? null;
-  byId('game-coins').textContent = String(profile.balance);
+  // Prefetch the following chapter near a campaign boundary, including the
+  // direct victory-to-next button that skips the map.
+  const levelIndex = CAMPAIGN.indexOf(config);
+  const ahead = levelIndex < 0 ? null : CAMPAIGN[Math.min(levelIndex + 2, CAMPAIGN.length - 1)];
+  const aheadChapter = ahead?.id.split('-')[0];
+  if (aheadChapter && aheadChapter !== chapter && Object.hasOwn(chapterScenes,aheadChapter)) {
+    void revealBackdrop(namedScene ? chapter : 'orchard').then(() => revealBackdrop(aheadChapter, 'low'));
+  }
   recentHarvest = null;
   byId('result-coins').hidden = true;
   byId('modal-farm').hidden = true;
@@ -352,3 +370,11 @@ stopRound();
 byId('menu-play').disabled = false;
 byId('menu-farm').disabled = false;
 screens.menu.removeAttribute('aria-busy');
+
+// Start with the menu image; only then warm the player's actual map, not all six.
+void orchardReady.then(() => {
+  if (screens.menu.hidden) return;
+  const active = CAMPAIGN.find(({ id }) => !profile.progress.stars[id]) ?? CAMPAIGN.at(-1);
+  const chapter = active.id.split('-')[0];
+  void revealBackdrop(chapter === 'orchard' ? 'map' : chapter, 'low');
+});

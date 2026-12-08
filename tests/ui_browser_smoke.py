@@ -3,11 +3,13 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 import asyncio
+import os
 
 from playwright.async_api import async_playwright
 
-ROOT = Path(__file__).resolve().parents[1]
-ARTIFACTS = ROOT / "artifacts"
+PROJECT = Path(__file__).resolve().parents[1]
+ROOT = Path(os.environ.get("BABYL_BUILD_DIR", PROJECT))
+ARTIFACTS = PROJECT / "artifacts"
 VIEWPORTS = [(320, 568), (360, 640), (390, 844), (1280, 720), (1920, 1080)]
 
 
@@ -1206,41 +1208,78 @@ async def test_backdrops_decode_before_paint(browser):
     page = await context.new_page()
     gate = asyncio.Event()
     requested = set()
+    chapters = ("orchard", "berry", "greenhouse", "pond", "mill", "festival")
 
     async def delay(route):
         requested.add(route.request.url.split("/")[-1])
         await gate.wait()
         await route.continue_()
 
+    async def background(surface):
+        return await surface.evaluate("el => getComputedStyle(el).backgroundImage")
+
+    async def assert_preview(surface):
+        art = await background(surface)
+        assert "data:image/webp;base64," in art
+        assert "/assets/backgrounds/" not in art and "../assets/backgrounds/" not in art
+        return art
+
     try:
-        await page.route("**/gameplay-orchard.*", delay)
-        await page.route("**/chapter-orchard.webp", delay)
+        # Keep every detailed scene in flight until after all the first paints.
+        await page.route("**/assets/backgrounds/*", delay)
         await page.goto(URL,wait_until="domcontentloaded")
         shell = page.locator("#menu-screen")
-        assert "url(" not in await shell.evaluate("el => getComputedStyle(el).backgroundImage")
+        orchard_preview = await assert_preview(shell)
         await page.locator("#menu-play").tap()
         surface = page.locator(".map-sheet")
-        assert "url(" not in await surface.evaluate("el => getComputedStyle(el).backgroundImage")
+        map_previews = [await assert_preview(surface)]
         await page.locator("#map-level").tap()
         assert await page.locator("#field").is_visible()
+        assert orchard_preview == await assert_preview(page.locator("#game-screen"))
+        await page.locator("#home").tap()
+        for chapter in chapters[1:]:
+            await page.locator("#map-next-page").tap()
+            assert await surface.get_attribute("data-chapter") == chapter
+            map_previews.append(await assert_preview(surface))
+        assert len(set(map_previews)) == len(chapters)
         assert not await page.locator("html").get_attribute("data-orchard-art")
         assert not await page.locator("html").get_attribute("data-map-art")
         gate.set()
+        keys = ("orchard", "map", *chapters[1:])
         await page.wait_for_function(
-            "document.documentElement.dataset.orchardArt === 'ready' && "
-            "document.documentElement.dataset.mapArt === 'ready'"
+            "kinds => kinds.every(key => document.documentElement.getAttribute('data-'+key+'-art') === 'ready')",
+            arg=keys,
         )
         assert any(p.startswith("gameplay-orchard.") for p in requested)
-        assert "chapter-orchard.webp" in requested
-        assert "gameplay-orchard." in await page.locator("#game-screen").evaluate(
-            "el => getComputedStyle(el).backgroundImage"
-        )
-        assert "chapter-orchard.webp" in await surface.evaluate(
-            "el => getComputedStyle(el).backgroundImage"
-        )
-        print("PASS menu, map and tutorial before art; both backgrounds appear after decode")
+        assert all("chapter-"+chapter+".webp" in requested for chapter in chapters)
+        for chapter in reversed(chapters):
+            assert f"chapter-{chapter}.webp" in await background(surface)
+            if chapter != chapters[0]:
+                await page.locator("#map-prev").tap()
+        print("PASS menu, gameplay and all 6 chapter maps: whole inline preview under delay, then decoded detail")
     finally:
         gate.set()
+        await context.close()
+
+
+async def test_backdrop_prefetch(browser):
+    context = await browser.new_context(viewport={"width":360,"height":640},is_mobile=True,has_touch=True)
+    page = await context.new_page()
+    try:
+        await page.goto(URL)
+        root = page.locator("html")
+        await page.wait_for_function("document.documentElement.dataset.mapArt === 'ready'")
+        assert await root.get_attribute("data-berry-art") is None
+        await page.locator("#menu-play").tap()
+        await page.wait_for_function("document.documentElement.dataset.berryArt === 'ready'")
+        assert await root.get_attribute("data-greenhouse-art") is None
+        await page.locator("#map-next-page").tap()
+        assert "chapter-berry.webp" in await page.locator(".map-sheet").evaluate(
+            "el => getComputedStyle(el).backgroundImage"
+        )
+        await page.wait_for_function("document.documentElement.dataset.greenhouseArt === 'ready'")
+        print("PASS adjacent chapter is decoded before navigation; distant art doesn't compete with cold start")
+    finally:
         await context.close()
 
 
@@ -1383,7 +1422,7 @@ async def main():
     thread.start()
     try:
         async with async_playwright() as playwright:
-            browser = await playwright.chromium.launch()
+            browser = await playwright.chromium.launch(executable_path=os.environ.get("BABYL_EXEC_PATH"))
             for width, height in VIEWPORTS:
                 await inspect_viewport(browser, width, height)
             await test_mouse_input(browser)
@@ -1408,6 +1447,7 @@ async def main():
             await test_canvas_does_not_repaint_while_idle(browser)
             await test_cold_menu_waits_for_controls(browser)
             await test_backdrops_decode_before_paint(browser)
+            await test_backdrop_prefetch(browser)
             await test_progress_save_warning(browser)
             await test_profile_transfer(browser)
             await test_vk_launch(browser)

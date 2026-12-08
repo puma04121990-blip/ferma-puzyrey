@@ -53,19 +53,32 @@ test('VK preview includes local dependencies and the complete tracked art and ve
     const {assets} = JSON.parse(readFileSync(join(repo,'docs',name+'.json'),'utf8'));
     for (const {path,sha256} of assets) expected.set(path,sha256);
   }
-  // The staged-only converter already compares every decoded pixel to the source.
+  const previews = read('src/backdrop-previews.css');
+  assert.ok(Buffer.byteLength(previews) < 28000, 'Inline previews exceed cold-start budget');
+  assert.deepEqual([...previews.matchAll(/--(\w+)-art-preview:\s*url\("data:image\/webp;base64,([A-Za-z0-9+/=]+)"\)/g)].map(([,kind,encoded]) => {
+    const data = Buffer.from(encoded,'base64');
+    assert.equal(data.subarray(8,12).toString(),'WEBP',kind);
+    return kind;
+  }).sort(), ['berry','festival','greenhouse','map','mill','orchard','pond']);
   if (root !== resolve(repo)) {
     const source = 'assets/backgrounds/gameplay-orchard.png';
     const generated = 'assets/backgrounds/gameplay-orchard.webp';
     assert.ok(!paths.includes(source), 'Do not ship both copies of the orchard');
-    assert.ok(paths.includes(generated), 'Missing optimized orchard in the staged build');
-    const data = readFileSync(join(root,generated));
-    assert.equal(data.subarray(0,4).toString(),'RIFF');
-    assert.equal(data.subarray(8,12).toString(),'WEBP');
-    assert.ok(data.length < lstatSync(join(repo,source)).size,'Orchard is not smaller');
     assert.ok(read('src/style.css').includes('../'+generated),'The staged CSS must use the WebP');
     expected.delete(source);
     expected.set(generated,null);
+    let backdropBytes = 0;
+    for (const [path] of expected) {
+      if (!path.startsWith('assets/backgrounds/')) continue;
+      const data = readFileSync(join(root,path));
+      assert.equal(data.subarray(0,4).toString(),'RIFF',path);
+      assert.equal(data.subarray(8,12).toString(),'WEBP',path);
+      assert.ok(data.length <= 180000 && data.length < lstatSync(join(repo,path === generated ? source : path)).size,path);
+      backdropBytes += data.length;
+      expected.set(path,null); // Source hashes are checked by npm run check before conversion.
+    }
+    assert.ok(backdropBytes + Buffer.byteLength(previews) < 950000,'Combined backdrop budget exceeded');
+    t.diagnostic(`Seven optimized backgrounds and inline previews: ${backdropBytes + Buffer.byteLength(previews)} bytes`);
   }
   const bytes = paths.reduce((sum,path) => sum+lstatSync(join(root,path)).size,0);
   for (const [path,sha256] of expected) {

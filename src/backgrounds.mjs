@@ -1,7 +1,7 @@
 const pending = new Map();
 
 // The stylesheet is also the single source of paths for the optimized VK ZIP.
-export function revealBackdrop(kind) {
+export function revealBackdrop(kind, priority = 'auto') {
   if (!['orchard','map','berry','greenhouse','pond','mill','festival'].includes(kind)) return Promise.resolve(false);
   if (pending.has(kind)) return pending.get(kind);
   const root = document.documentElement;
@@ -16,13 +16,14 @@ export function revealBackdrop(kind) {
         image.onload = resolve;
         image.onerror = reject;
       });
+  image.fetchPriority = priority;
   image.src = new URL(match[1], import.meta.url).href;
   const completion = decoded().then(() => {
     root.setAttribute('data-'+kind+'-art','ready');
     return true;
   }).catch(() => {
     pending.delete(kind);
-    // Keep the readable gradient, and let the next visit retry the map.
+    // Keep the inline scene preview and let the next visit retry.
     return false;
   });
   pending.set(kind,completion);
