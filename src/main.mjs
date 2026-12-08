@@ -47,9 +47,7 @@ document.addEventListener('keydown', event => {
   }
 }, true);
 
-const precisionButton = document.getElementById('precision');
-const precisionCount = document.getElementById('precision-count');
-const precisionHint = document.getElementById('precision-hint');
+const boosterHint = document.getElementById('booster-hint');
 const hint = document.getElementById('field-hint');
 
 const paths = {
@@ -73,8 +71,6 @@ let resultHandler = null;
 let resultSent = false;
 let nextLabel;
 let effects = [];
-let precision = 0;
-let precisionArmed = false;
 let bombArmed = false;
 let rainbowArmed = false;
 let fireArmed = false;
@@ -97,8 +93,6 @@ export function startRound(config, onResult, followingLabel) {
   stopRound();
   currentLevel = config;
   keyboardAngle = 0;
-  precision = config?.id && config.id !== 'tutorial' ? 1 : 0;
-  precisionArmed = false;
   bombArmed = false;
   rainbowArmed = false;
   fireArmed = false;
@@ -222,7 +216,7 @@ function drawMechanicFocus(pos, support = false) {
 }
 function paintState() {
   return [game,game.board,game.phase,game.aimPath,game.current,game.pressureState.rows,
-    precisionArmed,bombArmed,rainbowArmed,fireArmed,effects.length];
+    bombArmed,rainbowArmed,fireArmed,effects.length];
 }
 function paintIfChanged() {
   const state = paintState();
@@ -334,7 +328,7 @@ function render(state = paintState()) {
         ctx.stroke();
         ctx.restore();
       }
-    } else if (precisionArmed) {
+    } else if (!fireArmed && !rainbowArmed) {
       const cell = snapCell(game.board, aim.contact, game.pressureState.rows);
       if (cell) {
         const { x, y } = cellCenter(...parseKey(cell), game.pressureState.rows);
@@ -382,7 +376,7 @@ function render(state = paintState()) {
   ctx.restore();
 }
 function updateUI() {
-  const signature = [game.phase,game.shots,game.score,game.current,game.next,game.board.size,precision,precisionArmed,game.harvested,game.goalTracker?.summary().map(goal => goal.have).join(','),game.bombs,bombArmed,game.rainbows,rainbowArmed,game.fires,fireArmed,game.pressureState.rows,game.pressureState.inShots].join('|');
+  const signature = [game.phase,game.shots,game.score,game.current,game.next,game.board.size,game.harvested,game.goalTracker?.summary().map(goal => goal.have).join(','),game.bombs,bombArmed,game.rainbows,rainbowArmed,game.fires,fireArmed,game.pressureState.rows,game.pressureState.inShots].join('|');
   if (signature === uiSnapshot) return;
   uiSnapshot = signature;
   const tutorial = currentLevel?.id === 'tutorial';
@@ -413,9 +407,6 @@ function updateUI() {
   nextFruit.src = `./assets/fruits/${game.next}.png`;
   const readyToShoot = ['ready','aiming'].includes(game.phase);
   swapButton.disabled = !readyToShoot || bombArmed || rainbowArmed || fireArmed;
-  precisionButton.disabled = !precision || !readyToShoot;
-  precisionButton.setAttribute('aria-pressed', String(precisionArmed));
-  precisionCount.textContent = String(precision);
   bombButton.disabled = !game.bombs || !['ready','aiming'].includes(game.phase);
   bombButton.setAttribute('aria-pressed', String(bombArmed));
   bombCount.textContent = currentLevel?.bombs ? String(game.bombs) : '🔒';
@@ -425,14 +416,13 @@ function updateUI() {
   fireButton.disabled = !game.fires || !readyToShoot;
   fireButton.setAttribute('aria-pressed', String(fireArmed));
   fireCount.textContent = currentLevel?.fires ? String(game.fires) : '🔒';
-  precisionHint.textContent = fireArmed ? 'Огонь заряжен: выделяет первые три цели на пути'
-    : game.fires && !precisionArmed && !bombArmed && !rainbowArmed ? 'Огонь ×1: пробивает до трёх клеток'
+  boosterHint.textContent = fireArmed ? 'Огонь заряжен: выделяет первые три цели на пути'
     : rainbowArmed ? 'Радуга заряжена: показывает выбранный цвет'
-    : game.rainbows && !precisionArmed && !bombArmed ? 'Радуга ×1: подбирает цвет соседней группы'
     : bombArmed ? 'Бомба заряжена: уберёт выделенные плоды'
-    : game.bombs && !precisionArmed ? 'Бомба ×1: убирает цель и соседей' : tutorial ? 'Точный прицел откроется после обучения'
-    : precisionArmed ? 'Точный прицел включён: наведись и стреляй'
-    : precision ? 'Прицел ×1: показывает клетку попадания' : 'Точный прицел использован';
+    : game.fires ? 'Огонь: пробивает до трёх клеток'
+    : game.rainbows ? 'Радуга: подбирает цвет соседней группы'
+    : game.bombs ? 'Бомба: убирает цель и соседей'
+    : 'Колечко показывает, куда встанет плод';
   const paused = game.phase === 'paused';
   const won = game.phase === 'won';
   if (!won) {
@@ -506,36 +496,25 @@ function fire(target) {
   bombArmed = false;
   rainbowArmed = false;
   fireArmed = false;
-  if (precisionArmed) {
-    precision -= 1;
-    precisionArmed = false;
-  }
 }
-precisionButton.addEventListener('click', () => {
-  if (!active || !precision || !['ready', 'aiming'].includes(game.phase)) return;
-  precisionArmed = !precisionArmed;
-  if (precisionArmed) { bombArmed = false; rainbowArmed = false; fireArmed = false; }
-  game.cancelAim();
-  updateUI();
-});
 bombButton.addEventListener('click', () => {
   if (!active || !game.bombs || !['ready','aiming'].includes(game.phase)) return;
   bombArmed = !bombArmed;
-  if (bombArmed) { precisionArmed = false; rainbowArmed = false; fireArmed = false; }
+  if (bombArmed) { rainbowArmed = false; fireArmed = false; }
   game.cancelAim();
   updateUI();
 });
 rainbowButton.addEventListener('click', () => {
   if (!active || !game.rainbows || !['ready','aiming'].includes(game.phase)) return;
   rainbowArmed = !rainbowArmed;
-  if (rainbowArmed) { precisionArmed = false; bombArmed = false; fireArmed = false; }
+  if (rainbowArmed) { bombArmed = false; fireArmed = false; }
   game.cancelAim();
   updateUI();
 });
 fireButton.addEventListener('click', () => {
   if (!active || !game.fires || !['ready','aiming'].includes(game.phase)) return;
   fireArmed = !fireArmed;
-  if (fireArmed) { precisionArmed = false; bombArmed = false; rainbowArmed = false; }
+  if (fireArmed) { bombArmed = false; rainbowArmed = false; }
   game.cancelAim();
   updateUI();
 });

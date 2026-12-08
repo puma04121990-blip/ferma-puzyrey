@@ -45,7 +45,7 @@ async def test_campaign(browser):
     await page.locator("#map-level").click()
     assert (await page.locator("#shots").inner_text()).strip() == "1"
     assert await page.locator("#tutorial-banner").is_visible()
-    assert await page.locator("#precision").is_disabled()
+    assert await page.locator(".boosters button").count() == 3
     await page.screenshot(path=str(ARTIFACTS / "campaign-tutorial.png"))
 
     async def shoot(x, y=0):
@@ -850,7 +850,7 @@ async def inspect_viewport(browser, width, height):
     assert await page.locator(".objective-panel").is_visible()
     assert await page.locator(".stars img").count() == 3
     assert await page.locator(".boosters button:disabled").count() == 3
-    assert await page.locator("#precision").is_enabled()
+    assert await page.locator(".boosters button").count() == 3
 
     ARTIFACTS.mkdir(exist_ok=True)
     await page.screenshot(path=str(ARTIFACTS / f"ui-{width}x{height}.png"), full_page=True)
@@ -860,37 +860,44 @@ async def inspect_viewport(browser, width, height):
     await context.close()
 
 
-async def test_precision(browser):
-    context = await browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+async def test_free_aim_preview(browser):
+    context = await browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
     page = await context.new_page()
+    await page.add_init_script("""(() => {
+      const proto = CanvasRenderingContext2D.prototype;
+      window.aimRing = false;
+      const clear = proto.clearRect, stroke = proto.stroke;
+      proto.clearRect = function(...args) {
+        if (this.canvas.id === 'field') window.aimRing = false;
+        return clear.apply(this,args);
+      };
+      proto.stroke = function(...args) {
+        if (this.canvas.id === 'field' && this.strokeStyle === '#b1ffed') window.aimRing = true;
+        return stroke.apply(this,args);
+      };
+    })()""")
     await play_first_level(page)
-    button = page.locator("#precision")
-    assert await page.locator("#precision-count").inner_text() == "1"
-    await button.tap()
-    assert await button.get_attribute("aria-pressed") == "true"
-    await button.tap()
-    assert await button.get_attribute("aria-pressed") == "false"
-    assert await page.locator("#precision-count").inner_text() == "1"
-    await button.tap()
+    assert await page.locator(".boosters button").count() == 3
+    assert not await page.evaluate("window.aimRing")
     field = await page.locator("#field").bounding_box()
-    coords = {"x": field["x"] + field["width"] * .3, "y": field["y"] + field["height"] * .3}
+    coords = {"x":field["x"]+field["width"]*.30,"y":field["y"]+field["height"]*.30}
     cdp = await context.new_cdp_session(page)
-    await cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [coords]})
-    await page.screenshot(path=str(ARTIFACTS / "precision-mobile.png"))
-    await cdp.send("Input.dispatchTouchEvent", {"type": "touchCancel", "touchPoints": []})
-    assert await button.get_attribute("aria-pressed") == "true"
-    assert await page.locator("#precision-count").inner_text() == "1"
-    await page.touchscreen.tap(coords["x"], coords["y"])
-    await page.wait_for_function("document.querySelector('#precision-count').textContent === '0'")
-    assert await button.is_disabled()
-    assert await button.get_attribute("aria-pressed") == "false"
-    await page.wait_for_function("!document.querySelector('#swap').disabled")
-    await page.locator("#pause").tap()
-    await page.locator("#restart").tap()
-    assert await page.locator("#precision-count").inner_text() == "1"
-    assert await button.is_enabled()
+    await cdp.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[coords]})
+    await page.wait_for_function("window.aimRing")
+    await page.screenshot(path=str(ARTIFACTS / "free-aim-mobile.png"))
+    await cdp.send("Input.dispatchTouchEvent",{"type":"touchCancel","touchPoints":[]})
+    await page.wait_for_function("!window.aimRing")
+    assert await page.locator("#shots").inner_text() == "12"
+    await page.touchscreen.tap(coords["x"],coords["y"])
+    await page.wait_for_function("document.querySelector('#shots').textContent === '11' && !document.querySelector('#swap').disabled")
+    # Second aim still works after a shot, with no toggle or purchased charge.
+    await cdp.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[coords]})
+    await page.wait_for_function("window.aimRing")
+    await cdp.send("Input.dispatchTouchEvent",{"type":"touchCancel","touchPoints":[]})
+    await page.wait_for_function("!window.aimRing")
+    assert await page.locator("#shots").inner_text() == "11"
     await context.close()
-    print("PASS precision: toggle, touch cancel, one charge per shot, attempt reset")
+    print("PASS free landing preview: first aim, cancelled touch, and second aim after a shot")
 
 
 async def test_harvest_and_bomb(browser):
@@ -905,7 +912,7 @@ async def test_harvest_and_bomb(browser):
     bomb = page.locator("#bomb")
     await bomb.tap()
     assert await bomb.get_attribute("aria-pressed") == "true"
-    await page.locator("#precision").tap()
+    await bomb.tap()
     assert await bomb.get_attribute("aria-pressed") == "false"
     await page.locator("#swap").tap()
     await bomb.tap()
@@ -937,7 +944,6 @@ async def test_harvest_and_bomb(browser):
     assert await page.locator(".objective").inner_text() == "Яблоки 5/5"
     assert await page.locator("#result-goal-text").inner_text() == "Цель выполнена · Яблоки 5/5"
     assert await page.locator("#bomb-count").inner_text() == "0"
-    assert await page.locator("#precision-count").inner_text() == "1"
     await context.close()
     print("PASS harvest and bomb on touch: aim, cancel, queue, threshold and win")
 
@@ -1479,7 +1485,7 @@ async def main():
             for width, height in VIEWPORTS:
                 await inspect_viewport(browser, width, height)
             await test_mouse_input(browser)
-            await test_precision(browser)
+            await test_free_aim_preview(browser)
             await test_harvest_and_bomb(browser)
             await capture_cannon_aim(browser)
             await test_touch_input(browser)

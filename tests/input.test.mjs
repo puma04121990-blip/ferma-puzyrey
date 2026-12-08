@@ -15,7 +15,11 @@ async function setup(t, id) {
     if (!elements.has(id)) elements.set(id, { ...target(), classList: { toggle() {} }, setAttribute() {}, dataset: {} });
     return elements.get(id);
   };
-  const ctx = { setTransform() {}, clearRect() {}, save() {}, translate() {}, rotate() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, ellipse() {}, closePath() {}, clip() {} };
+  let landingMarker = false;
+  const ctx = { setTransform() {}, clearRect() { landingMarker = false; }, save() {}, translate() {}, rotate() {},
+    restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, ellipse() {}, closePath() {}, clip() {}, arc() {},
+    stroke() { if (this.strokeStyle === '#b1ffed') landingMarker = true; },
+  };
   const capture = new Set();
   Object.assign(element('field'), {
     getContext: () => ctx,
@@ -57,6 +61,7 @@ async function setup(t, id) {
     click: (id) => { element(id).emit('click'); render(); },
     shots: () => element('shots').textContent,
     hintHidden: () => element('field-hint').hidden,
+    landingMarker: () => landingMarker,
     canSwap: () => !element('swap').disabled,
   };
 }
@@ -133,4 +138,16 @@ test('pagehide protects a held shot even without visibilitychange', async (t) =>
   ui.pointer('pointerup', 2);
   ui.render();
   assert.equal(ui.shots(), '18');
+});
+
+test('ordinary aiming draws a landing marker and cancelling does not spend a shot', async (t) => {
+  const ui = await setup(t, 'ordinary-landing');
+  assert.equal(ui.landingMarker(), false);
+  ui.pointer('pointerdown', 1);
+  ui.render();
+  assert.equal(ui.landingMarker(), true);
+  ui.pointer('pointercancel', 1);
+  ui.render();
+  assert.equal(ui.landingMarker(), false);
+  assert.equal(ui.shots(), '19');
 });
