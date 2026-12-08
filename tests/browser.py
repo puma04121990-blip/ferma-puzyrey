@@ -84,7 +84,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   p.clock.set_fixed_time(t+timedelta(minutes=30,seconds=1));p.reload();click(p,'map');click(p,'harvest')
   expect(p.locator('.hub-body')).to_contain_text('Урожай готов');cap(p,'11-harvest');click(p,'harvest-one')
   expect(p.get_by_role('dialog')).to_contain_text('+140');click(p,'collection')
-  expect(p.locator('.hub-body')).to_contain_text('Открыто 1/4');cap(p,'12-collection')
+  expect(p.locator('.hub-body')).to_contain_text('Открыто 1/7');cap(p,'12-collection')
   expect(p.get_by_label('Монеты: 270')).to_be_visible()
   click(p,'menu');click(p,'daily');cap(p,'13-daily');click(p,'claim')
   expect(p.get_by_role('dialog')).to_contain_text('уже получено');click(p,'close');expect(p.get_by_label('Монеты: 320')).to_be_visible()
@@ -209,7 +209,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   p.reload();click(p,'map');expect(loc(p,'level:10')).to_be_visible()
   assert 'locked' not in loc(p,'level:10').get_attribute('class')
   click(p,'collection');click(p,'collection:rare')
-  expect(p.locator('.hub-body')).to_contain_text('Открыто 3/4')
+  expect(p.locator('.hub-body')).to_contain_text('Открыто 3/7')
   expect(p.locator('.hub-body')).to_contain_text('Найдено')
   expect(p.get_by_label('Монеты: 1150')).to_be_visible();expect(p.get_by_label('Семена: 23')).to_be_visible()
   click(p,'map');click(p,'district:0');click(p,'level:9');click(p,'go')
@@ -231,7 +231,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
    if i<20:click(p,'advance')
   expect(p.get_by_role('dialog')).to_contain_text('Глава пройдена!')
   expect(p.get_by_role('dialog')).to_contain_text('Кукурузные поля');cap(p,'corn-03-victory')
-  click(p,'map');expect(loc(p,'level:20')).to_have_count(0)
+  click(p,'map');expect(loc(p,'level:20')).to_be_visible()
+  assert 'locked' not in loc(p,'level:20').get_attribute('class')
   click(p,'farm');expect(p.get_by_label('Монеты: 2300')).to_be_visible()
   expect(p.get_by_label('Семена: 46')).to_be_visible()
   p.clock.set_fixed_time(t)
@@ -240,29 +241,27 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   expect(p.get_by_label('Семена: 42')).to_be_visible()
   click(p,'plot:corn');click(p,'plant:corn:corn');click(p,'plant-confirm:corn:corn')
   expect(p.get_by_label('Семена: 40')).to_be_visible()
+  expect(p.locator('.hub-body')).not_to_contain_text('Пока ничего не посажено')
+  expect(p.locator('.harvest-slot[data-slot=corn]')).to_contain_text('Урожай растёт')
   p.clock.set_fixed_time(t+timedelta(minutes=45))
-  expect(p.locator('.field-card[data-slot=corn]')).to_contain_text('Готово · Кукуруза')
-  click(p,'plot:corn');click(p,'harvest-one:corn')
+  expect(p.locator('.harvest-slot[data-slot=corn]')).to_contain_text('Урожай готов')
+  click(p,'harvest-one:corn')
   expect(p.get_by_role('dialog')).to_contain_text('+155')
   click(p,'collection');expect(p.locator('.hub-body')).to_contain_text('Кукуруза')
   expect(p.get_by_label('Монеты: 2035')).to_be_visible()
-  c.close();print('Released L11–L20 verified with ordinary touch shots, separate chapter awards, no nonexistent L21.')
-  # The orchard is only injected into this context; its release art is a separate gate.
-  c=b.new_context(viewport={'width':390,'height':768},has_touch=True);p=c.new_page();p.set_default_timeout(3700)
-  p.on('pageerror',lambda e:errs.append(str(e)))
-  p.route('**/src/content/first.mjs',lambda route:route.fulfill(content_type='application/javascript',body=
-   (ROOT/'src/content/first.mjs').read_text()+
-   '\nimport {orchardLevels} from "./orchard.mjs";levels.push(...orchardLevels);'))
-  p.goto(url)
+  c.close();print('Released L11–L20 verified with ordinary touch shots, separate chapter awards and L21 unlock.')
+  c,p=setup(390,768,True)
   p.evaluate("""async () => {
     const {change,fresh,KEY}=await import('/src/model/profile.mjs');
     let p=fresh();for(let i=1;i<=20;i++)p=change(p,'orchard:'+i,{type:'win',level:'L'+String(i).padStart(2,'0'),stars:2});
     p.lesson='done';localStorage.setItem(KEY,JSON.stringify(p));
    }""")
-  p.reload();click(p,'map');click(p,'level:20')
+  p.reload();click(p,'map');p.locator('.backdrop.world-orchard').wait_for();cap(p,'orchard-map');click(p,'level:20')
   for i in range(21,31):
    click(p,'go')
-   if i==21:expect(p.locator('#goal')).to_contain_text('Собрать сливы')
+   if i==21:
+    p.locator('.backdrop.battle-orchard').wait_for();cap(p,'orchard-battle')
+    expect(p.locator('#goal')).to_contain_text('Собрать сливы')
    for a,exchange,_ in ROUTES['L'+str(i)]:
     if exchange:click(p,'swap')
     shot(p,a)
@@ -270,34 +269,31 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   expect(p.get_by_role('dialog')).to_contain_text('Фруктовый сад')
   click(p,'farm');expect(p.get_by_label('Монеты: 3450')).to_be_visible()
   expect(p.get_by_label('Семена: 69')).to_be_visible()
-  c.close();print('Staged Orchard L21–L30: touch routes, mixed fruit goal, and third chapter chest.')
-  # The finale layout and economy can be verified before wiring the last two districts visually.
+  c.close();print('Orchard L21–L30: touch routes, mixed fruit goal, and third chapter chest.')
   c=b.new_context(viewport={'width':390,'height':768},has_touch=True,reduced_motion='reduce')
-  p=c.new_page();p.set_default_timeout(3700);p.on('pageerror',lambda e:errs.append(str(e)))
-  p.route('**/src/content/first.mjs',lambda route:route.fulfill(content_type='application/javascript',body=
-   (ROOT/'src/content/first.mjs').read_text()+
-   '\nimport {orchardLevels} from "./orchard.mjs";import {oldfarmLevels} from "./oldfarm.mjs";import {snowLevels} from "./snow.mjs";levels.push(...orchardLevels,...oldfarmLevels,...snowLevels);'))
-  p.goto(url)
+  p=c.new_page();p.set_default_timeout(3700);p.on('pageerror',lambda e:errs.append(str(e)));p.goto(url)
   p.evaluate("""async () => {
     const {change,fresh,KEY}=await import('/src/model/profile.mjs');
     let p=fresh();for(let i=1;i<=30;i++)p=change(p,'finale:'+i,{type:'win',level:'L'+String(i).padStart(2,'0'),stars:2});
     p.lesson='done';localStorage.setItem(KEY,JSON.stringify(p));
    }""")
-  p.reload();click(p,'map');click(p,'level:30')
+  p.reload();click(p,'map');p.locator('.backdrop.world-old').wait_for();cap(p,'old-farm-map');click(p,'level:30')
   for i in range(31,51):
    click(p,'go')
+   if i in (31,41):
+    area='old' if i==31 else 'snow';p.locator('.backdrop.battle-'+area).wait_for();cap(p,area+'-battle')
    for a,exchange,_ in ROUTES['L'+str(i)]:
     if exchange:click(p,'swap')
     shot(p,a)
    if i==40:
     expect(p.get_by_role('dialog')).to_contain_text('Заброшенная ферма')
-    click(p,'map');click(p,'level:40')
+    click(p,'map');p.locator('.backdrop.world-snow').wait_for();cap(p,'snow-map');click(p,'level:40')
    elif i<50:click(p,'advance')
   expect(p.get_by_role('dialog')).to_contain_text('Все главы пройдены.')
   click(p,'map');expect(loc(p,'level:50')).to_have_count(0)
   click(p,'farm');expect(p.get_by_label('Монеты: 5750')).to_be_visible()
   expect(p.get_by_label('Семена: 115')).to_be_visible()
-  c.close();print('Staged finale L31–L50: touch routes, five chapter rewards and no phantom L51.')
+  c.close();print('Finale L31–L50: touch routes, five chapter rewards and no phantom L51.')
 
 
 
@@ -422,5 +418,36 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
    shot(p,angle)
   expect(loc(p,'advance')).to_be_visible()
   c.close();print('320x472 touch: L04 right-wall rebound rescues only after both supports; wider L05 route wins.')
+  # Entire unmodified build: the same new profile survives each transition and refresh.
+  c=b.new_context(viewport={'width':390,'height':768},has_touch=True,reduced_motion='reduce')
+  p=c.new_page();p.set_default_timeout(3700);p.on('pageerror',lambda e:errs.append(str(e)));p.goto(url)
+  click(p,'map');click(p,'level:0');click(p,'go');click(p,'learn');shot(p);click(p,'first')
+  for i in range(1,51):
+   for a,exchange,_ in ROUTES['L'+str(i).zfill(2)]:
+    if exchange:click(p,'swap')
+    shot(p,a)
+   if i%10:
+    click(p,'advance');click(p,'go')
+   else:
+    expect(p.get_by_role('dialog')).to_contain_text('Глава пройдена!')
+    p.reload();click(p,'map')
+    if i<50:click(p,'level:'+str(i));click(p,'go')
+  expect(loc(p,'level:50')).to_have_count(0)
+  expect(p.locator('.map-zone')).to_have_text('Все главы пройдены')
+  click(p,'farm')
+  expect(p.get_by_label('Монеты: 5750')).to_be_visible()
+  expect(p.get_by_label('Семена: 115')).to_be_visible()
+  for slot in ('corn','orchard','yard','warm'):
+   click(p,'expand:'+slot);click(p,'expand-confirm:'+slot)
+  expect(p.get_by_label('Монеты: 2880')).to_be_visible()
+  expect(p.get_by_label('Семена: 92')).to_be_visible()
+  click(p,'shop');click(p,'shop:decor')
+  click(p,'buy:daisies');click(p,'buy-confirm:daisies');click(p,'equip-yard:daisies')
+  click(p,'farm');expect(p.locator('.field-card').filter(has_text='Старый двор')).to_contain_text('Ромашки')
+  expect(p.locator('svg.farm-decoration.back')).to_be_visible()
+  cap(p,'campaign-farm-all-plots')
+  p.reload();click(p,'map');click(p,'farm')
+  expect(p.locator('.field-card').filter(has_text='Старый двор')).to_contain_text('Ромашки')
+  c.close();print('Clean profile: tutorial and all 50 levels, reload at each district, all four upgrades and durable second decor slot.')
   assert not errs,errs
   b.close()

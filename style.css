@@ -118,3 +118,21 @@ button.wood,button.green,button.blue,button.paper{min-height:44px;padding:4px 12
 [data-scene=map][data-map-region=corn] .backdrop.world-corn{background-image:url(assets/map-corn.webp)}
 [data-scene=game][data-battle-region=corn] .backdrop{background-image:url(assets/battle-corn-lite.webp)}
 [data-scene=game][data-battle-region=corn] .backdrop.battle-corn{background-image:url(assets/battle-corn.webp)}
+
+[data-scene=map][data-map-region=orchard] .backdrop{background-image:url(assets/map-orchard-lite.webp)}
+[data-scene=map][data-map-region=orchard] .backdrop.world-orchard{background-image:url(assets/map-orchard.webp)}
+[data-scene=game][data-battle-region=orchard] .backdrop{background-image:url(assets/battle-orchard-lite.webp)}
+[data-scene=game][data-battle-region=orchard] .backdrop.battle-orchard{background-image:url(assets/battle-orchard.webp)}
+
+[data-scene=map][data-map-region=old] .backdrop{background-image:url(assets/map-old-lite.webp)}
+[data-scene=map][data-map-region=old] .backdrop.world-old{background-image:url(assets/map-old.webp)}
+[data-scene=game][data-battle-region=old] .backdrop{background-image:url(assets/battle-old-lite.webp)}
+[data-scene=game][data-battle-region=old] .backdrop.battle-old{background-image:url(assets/battle-old.webp)}
+
+[data-scene=map][data-map-region=snow] .backdrop{background-image:url(assets/map-snow-lite.webp)}
+[data-scene=map][data-map-region=snow] .backdrop.world-snow{background-image:url(assets/map-snow.webp)}
+[data-scene=game][data-battle-region=snow] .backdrop{background-image:url(assets/battle-snow-lite.webp)}
+[data-scene=game][data-battle-region=snow] .backdrop.battle-snow{background-image:url(assets/battle-snow.webp)}
+.farm-decoration{position:absolute;width:clamp(23px,9%,45px);filter:drop-shadow(0 2px 2px #291b1380);pointer-events:none}
+.farm-decoration.front{left:16%;bottom:22%}.farm-decoration.back{right:17%;bottom:35%}
+.harvest-slot{width:100%}.harvest-slot .crop-stage{width:100%}

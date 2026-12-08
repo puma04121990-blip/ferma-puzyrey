@@ -7,8 +7,8 @@ import {aimAt} from '../src/engine/aim.mjs';
 import {create,predict,resolve,progress,swap} from '../src/engine/round.mjs';
 import {byID,reach} from '../src/engine/grid.mjs';
 const routes=JSON.parse(readFileSync(new URL('./routes.json',import.meta.url)));
-test('Fruit Orchard stays out of normal builds until its landscapes and transition are checked',()=>{
- assert.equal(levels.at(-1).num,20);
+test('Fruit Orchard forms the third campaign district',()=>{
+ assert.equal(levels.at(-1).num,50);
  assert.deepEqual(orchardLevels.map(l=>l.num),[21,22,23,24,25,26,27,28,29,30]);
 });
 for(const l of orchardLevels)test(l.id+' authored Orchard has an anchored setup and ordinary-shot routes at scaled input',()=>{

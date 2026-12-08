@@ -29,7 +29,15 @@ with sync_playwright() as pw:
  expect(p.get_by_role('dialog')).to_contain_text('Отличный выстрел')
  click('first');click('exit');click('discard');click('farm')
  backdrop('farmyard','farm')
+ for level,area in [(11,'corn'),(21,'orchard'),(31,'old'),(41,'snow')]:
+  p.evaluate("""level=>{
+   const k='babyl-atlas-2026-v2', save=JSON.parse(localStorage.getItem(k));
+   for(let i=1;i<level;i++)save.best['L'+String(i).padStart(2,'0')]=2;
+   save.lesson='done';localStorage.setItem(k,JSON.stringify(save));
+  }""",level)
+  p.reload();click('map');backdrop('world-'+area,'map-'+area)
+  click('level:'+str(level-1));click('go');backdrop('battle-'+area,'battle-'+area)
  assert not errors,errors
  assert not external,external
- print('Standalone file: menu → map → tutorial → victory → farm; no requests and all embedded backgrounds')
+ print('Standalone file: tutorial and farm; all five district maps and battle backgrounds, no network requests')
  b.close()

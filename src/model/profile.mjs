@@ -34,6 +34,7 @@ export function validate(p){
  invariant(p.extraPlots===undefined||(p.extraPlots&&typeof p.extraPlots==='object'&&!Array.isArray(p.extraPlots)&&
   Object.entries(p.extraPlots).every(([slot,plant])=>Object.hasOwn(expansions,slot)&&
    hasPlant(plant,[expansions[slot].crop].filter(Boolean)))),'Повреждены дополнительные участки.');
+ invariant(!p.yardDecor||(ownsExpansion(p,'yard')&&p.owned.includes(p.yardDecor)&&p.yardDecor!==p.equipped),'Повреждён декор двора.');
  return p;
 }
 export function change(prev,id,cmd,now=Date.now()){
@@ -58,7 +59,18 @@ export function change(prev,id,cmd,now=Date.now()){
   invariant(b||d,'Нет такого товара.');invariant(!d||!p.owned.includes(cmd.key),'Этот декор уже куплен.');
   charge('coins',(b||d).price);if(b)p.boosts[cmd.key]++;else p.owned.push(cmd.key);break;
  }
- case 'equip': invariant(cmd.key===null||p.owned.includes(cmd.key),'Сначала купи декор.');p.equipped=cmd.key;break;
+ case 'equip': {
+  invariant(cmd.key===null||p.owned.includes(cmd.key),'Сначала купи декор.');
+  if(cmd.slot==='yard'){
+   invariant(ownsExpansion(p,'yard'),'Старый двор пока закрыт.');
+   if(cmd.key&&p.equipped===cmd.key)p.equipped=null;
+   p.yardDecor=cmd.key;
+  }else{
+   if(cmd.key&&p.yardDecor===cmd.key)p.yardDecor=null;
+   p.equipped=cmd.key;
+  }
+  break;
+ }
  case 'use': invariant(Object.hasOwn(boosts,cmd.key)&&p.boosts[cmd.key]>0,'Нет зарядов.');p.boosts[cmd.key]--;p.resume=cmd.snapshot;break;
  case 'round': p.resume=cmd.snapshot??null;break;
  case 'upgrade':

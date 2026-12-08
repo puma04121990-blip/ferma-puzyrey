@@ -97,3 +97,16 @@ test('Expansion prices and crop permissions are transactional; old profiles stil
  assert.equal(change(p,'corn-harvest',{type:'harvest',key:'corn-bed',slot:'corn'},2701000),p);
  const m=memory();m.setItem(KEY,JSON.stringify(p));assert.deepEqual(open(m).value,p);
 });
+
+test('Full-campaign optional purchases use exactly the design budget and two decor placements never duplicate an item',()=>{
+ let p=fresh();for(let i=1;i<=50;i++)p=change(p,'all:'+i,{type:'win',level:'L'+String(i).padStart(2,'0'),stars:2});
+ p=change(p,'basic',{type:'upgrade'});
+ for(const slot of ['corn','orchard','yard','warm'])p=change(p,'extra:'+slot,{type:'expand',slot});
+ assert.deepEqual([p.coins,p.seeds],[2630,89]);
+ assert.throws(()=>change(p,'bad-yard',{type:'plant',slot:'yard',key:'tomato'}));
+ for(const key of ['lantern','daisies'])p=change(p,'decor:'+key,{type:'buy',key});
+ p=change(p,'front',{type:'equip',key:'daisies'});p=change(p,'side',{type:'equip',slot:'yard',key:'lantern'});
+ assert.deepEqual([p.equipped,p.yardDecor],['daisies','lantern']);
+ p=change(p,'shift',{type:'equip',slot:'yard',key:'daisies'});
+ assert.deepEqual([p.equipped,p.yardDecor],[null,'daisies']);
+});

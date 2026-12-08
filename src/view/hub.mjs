@@ -25,13 +25,27 @@ export function bodies(key,p,btn,t=Date.now(),sub='',released=[]){
  const planted=p.plant,plantName=planted?crops[planted.type].title:'',ready=planted&&planted.readyAt<=t;
  if(key==='farm'){
   const equipped=p.equipped?'<p class="farm-flower">'+(p.equipped==='daisies'?'✿ Ромашки':'◆ Фонарь')+' во дворе</p>':'';
+  const x=expansions.yard, yard=p.best[x.level]&&released.some(l=>l.id===x.level)?
+   '<div class="info-card paper field-card"><span aria-hidden="true">✦</span><div><h2>'+x.title+'</h2><p>'+
+   (ownsExpansion(p,'yard')?(p.yardDecor?decor[p.yardDecor].title+' на площадке':'Вторая площадка декора пуста'):x.coins+' монет и '+x.seeds+' семян')+'</p></div>'+
+   (ownsExpansion(p,'yard')?btn('shop:decor','К декору','green'):btn('expand:yard','Восстановить двор'))+'</div>':'';
   return '<div class="info-card paper field-card"'+(planted&&!ready?' data-farm-ripe="'+planted.readyAt+'"':'')+'>'+img(planted?.type||'tomato')+'<div><h2>Общий огород · ур. '+p.tier+'</h2><p>'+stateLabel(p,t)+(planted?' · '+plantName:'')+'</p></div>'+
-   btn('plot',ready?'Открыть готовую грядку':'К грядке','green')+equipped+'</div>'+expansionCards(p,btn,t,released);
+   btn('plot',ready?'Открыть готовую грядку':'К грядке','green')+equipped+'</div>'+expansionCards(p,btn,t,released)+yard;
  }
  if(key==='harvest'){
-  return (!planted?'<section class="crop-stage wood">'+atlasLayer('harvest-crew','crop-crew')+'<div class="harvest-pedestal"><h2 class="crop-title">Пока ничего не посажено</h2><p>Загляни на грядку, чтобы вырастить урожай.</p>'+btn('farm','На ферму','green')+'</div></section>':
-  cropStage({title:plantName,reward:planted.reward},ready,'<span data-clock="'+planted.readyAt+'">'+(ready?'':timeLeft(planted.readyAt,t))+'</span>',
-   btn(ready?'harvest-one':'plot',ready?'Собрать':'Открыть грядку','green')))+expansionCards(p,btn,t,released,true);
+  const slots=[['',p.plant],...Object.entries(p.extraPlots??{})].filter(([,at])=>Boolean(at));
+  slots.sort(([,a],[,b])=>a.readyAt-b.readyAt);
+  if(!slots.length)return '<section class="crop-stage wood">'+atlasLayer('harvest-crew','crop-crew')+
+   '<div class="harvest-pedestal"><h2 class="crop-title">Пока ничего не посажено</h2><p>Загляни на грядку, чтобы вырастить урожай.</p>'+btn('farm','На ферму','green')+'</div></section>';
+  return slots.map(([slot,at],i)=>{
+   const c=allCrops[at.type],ready=at.readyAt<=t;
+   const by=slot?':'+slot:'',timer='<span data-clock="'+at.readyAt+'">'+(ready?'':timeLeft(at.readyAt,t))+'</span>';
+   const action=btn((ready?'harvest-one':'plot')+by,ready?'Собрать':'Открыть грядку','green');
+   const label=c.title;
+   if(i===0)return '<section class="harvest-slot" data-slot="'+slot+'">'+cropStage({title:label,reward:at.reward},ready,timer,action)+'</section>';
+   return '<div class="info-card paper harvest-slot" data-slot="'+slot+'">'+img(at.type)+'<div><h2>'+c.title+'</h2><p>'+
+    (ready?'Готово · +'+at.reward+' монет':'Растёт · '+timer+' · +'+at.reward+' монет')+'</p></div>'+action+'</div>';
+  }).join('');
  }
  if(key==='collection'){
   const mode=sub||'common', cv=collectionView(p,released), found='Найдено';
@@ -48,12 +62,13 @@ export function bodies(key,p,btn,t=Date.now(),sub='',released=[]){
   return '<header class="market-banner">'+atlasLayer('shop-crew','market-cast')+'<div class="market-tabs" aria-label="Витрина">'+
    ['boost','decor'].map((m,i)=>'<button class="'+(m===mode?'purple':'wood')+'" aria-pressed="'+(m===mode)+'" data-do="shop:'+m+'">'+['Бустеры','Декор'][i]+'</button>').join('')+'</div></header>'+
    '<div class="market-list">'+Object.entries(mode==='boost'?boosts:decor).map(([k,x])=>{
-    const owned=mode==='decor'&&p.owned.includes(k),placed=p.equipped===k;
+    const owned=mode==='decor'&&p.owned.includes(k),placed=p.equipped===k, onYard=p.yardDecor===k;
     return '<article class="market-item paper">'+(mode==='boost'?img(k):'<span aria-hidden="true" class="farm-flower">◆</span>')+
      '<div class="market-description"><h2>'+x.title+'</h2><p>'+(mode==='boost'?x.details:'Украшение для двора. Не влияет на бой.')+'</p>'+
      (mode==='boost'?'<span class="market-stock">Запас: '+p.boosts[k]+'</span>':'')+'</div>'+
      '<div class="market-price">'+(!owned?'<b><i class="coin" aria-hidden="true"></i>'+x.price+'</b>':'')+
-     btn(owned?'equip:'+k:'buy:'+k,owned?(placed?'Снять':'Установить'):p.coins<x.price?'Не хватает '+(x.price-p.coins):'Купить',!owned&&p.coins<x.price?'wood':'green')+'</div></article>';
+     btn(owned?'equip:'+k:'buy:'+k,owned?(placed?'Снять':'Установить'):p.coins<x.price?'Не хватает '+(x.price-p.coins):'Купить',!owned&&p.coins<x.price?'wood':'green')+
+     (owned&&ownsExpansion(p,'yard')?btn('equip-yard:'+k,onYard?'Снять со двора':'В старый двор','wood'):'')+'</div></article>';
    }).join('')+'</div>';
  }
  return '';

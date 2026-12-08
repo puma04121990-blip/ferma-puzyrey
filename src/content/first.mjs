@@ -1,3 +1,6 @@
+import {orchardLevels} from './orchard.mjs';
+import {oldfarmLevels} from './oldfarm.mjs';
+import {snowLevels} from './snow.mjs';
 import {cornfieldLevels} from './corn.mjs';
 import {villageFinale} from './village.mjs';
 export const colors=Object.freeze(['tomato','pumpkin','corn','zucchini','plum']);
@@ -40,7 +43,10 @@ export const levels=[
   fruit(28,'corn'),fruit(29,'corn'),fruit(30,'pumpkin')
  ],[{id:'chick-2',anchors:[20]}],[goal('collect',6,'tomato'),goal('rescue',1)]),
  ...villageFinale,
- ...cornfieldLevels
+ ...cornfieldLevels,
+ ...orchardLevels,
+ ...oldfarmLevels,
+ ...snowLevels
 ];
 export const goalTitle={clear:'Очистить поле',breakCrate:'Разбить ящики',breakIce:'Снять лёд',rescue:'Спасти цыплят',collect:'Собрать плоды'};
 export const goalInfo={clear:'Собери группы из трёх и обрушь плоды без опоры.',breakCrate:'Собери группу рядом с ящиком. Он расколется после одного попадания по соседству.',breakIce:'Два соседних совпадения: сначала появятся трещины, потом лёд уйдёт, а плод останется.',rescue:'Убери опорные плоды. В цыплёнка стрелять не нужно.',collect:'Считаются только нужные плоды, которые были на поле с начала. Сбитые без опоры тоже засчитываются.'};

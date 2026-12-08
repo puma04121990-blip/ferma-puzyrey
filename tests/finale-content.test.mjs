@@ -9,8 +9,8 @@ import {create,predict,resolve,progress,swap} from '../src/engine/round.mjs';
 import {byID,reach} from '../src/engine/grid.mjs';
 const routes=JSON.parse(readFileSync(new URL('./routes.json',import.meta.url)));
 const stagedFinale=[...oldfarmLevels,...snowLevels];
-test('Finale levels 31–50 are staged separately and keep the original slice intact',()=>{
- assert.equal(levels.at(-1).num,20);
+test('Finale levels 31–50 belong to the fourth and fifth districts',()=>{
+ assert.equal(levels.at(-1).num,50);
  assert.deepEqual(stagedFinale.map(l=>l.num),Array.from({length:20},(_,i)=>31+i));
 });
 for(const l of stagedFinale)test(l.id+' authored finale has an anchored setup and ordinary-shot routes at scaled input',()=>{
