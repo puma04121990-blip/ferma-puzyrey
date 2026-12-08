@@ -477,3 +477,10 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
   .garden-pin { min-width:60px; padding-inline:5px; font-size:11px; }
   .garden-pin::before { inset-block-start:-28px; }
 }
+.garden-choice strong { overflow-wrap:anywhere; max-width:100%; }
+@media (orientation:landscape) and (max-height:430px) {
+  #shop-screen .garden-guide { font-size:11px; }
+  .shop-options .garden-choice { min-height:0; font-size:11px; }
+  .shop-options .garden-prop { height:36px; }
+  #shop-screen .garden-editor h2 { font-size:14px; }
+}
