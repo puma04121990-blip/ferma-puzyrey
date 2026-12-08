@@ -406,7 +406,7 @@ function updateUI() {
     resultStars.replaceChildren(...Array.from({ length: 3 }, (_, i) => {
       const star = new Image();
       star.alt = '';
-      star.src = `./assets/ui/icons/star-${i < rating ? 'filled' : 'empty'}.png`;
+      star.src = `./assets/ui/result/star-${i < rating ? 'gold' : 'muted'}.svg`;
       return star;
     }));
   }

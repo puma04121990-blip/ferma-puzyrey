@@ -81,7 +81,10 @@ async def test_campaign(browser):
     await page.wait_for_function("document.querySelector('#modal-title').textContent === 'Уровень пройден!'")
     assert (await page.locator("#score").inner_text()).strip() in (await page.locator("#modal-description").inner_text())
     await page.screenshot(path=str(ARTIFACTS / "campaign-win.png"))
-    assert await page.locator("#result-stars img[src$='star-filled.png']").count() == 3
+    stars = page.locator("#result-stars img[src$='star-gold.svg']")
+    assert await stars.count() == 3
+    assert await page.locator("#result-stars").get_attribute("aria-label") == "3 из 3 звёзд"
+    await stars.evaluate_all("async icons => { await Promise.all(icons.map(icon => icon.decode())); }")
     assert await page.locator("#modal-next").inner_text() == "Дальше: уровень 2"
     assert await page.locator("#result-goal-text").inner_text() == "Цель выполнена"
     assert await page.locator("#result-harvest").is_visible()

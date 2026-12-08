@@ -154,7 +154,7 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
   line-height: 1.05; text-shadow: 0 2px #622702, 1px 0 #622702, -1px 0 #622702;
 }
 .modal[data-phase=won] .result-stars { background: transparent; border: none; box-shadow: none; gap: 5px; }
-.modal[data-phase=won] .result-stars img { width: clamp(35px, 13cqw, 57px); height: clamp(35px, 13cqw, 57px); filter: drop-shadow(0 3px 1px #8a501766); }
+.modal[data-phase=won] .result-stars img { width: clamp(35px, 13cqw, 57px); height: clamp(35px, 13cqw, 57px); filter: drop-shadow(0 1px 1px #99541530); }
 .modal[data-phase=won] .result-stars img:nth-child(2) { transform: translateY(-4px); }
 .result-goal {
   display: flex; justify-content: center; align-items: center; gap: 6px; width: min(100%, 260px);

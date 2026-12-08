@@ -38,6 +38,8 @@ test('VK preview includes local dependencies and the complete tracked art and ve
   for (const [,path] of read('src/style.css').matchAll(/url\(\s*['"]?(\.{1,2}\/[^"'\s)]+)['"]?\s*\)/g)) assertLocal('src/style.css',path);
 
   const expected = new Map([
+    ['assets/ui/result/star-gold.svg','ae2906a683c3e60f04ff7b5cc272737163245c28ca3dd4b16e767e493867b41c'],
+    ['assets/ui/result/star-muted.svg','8340aa8b2f79d91865055684988707cef8fe192ccda4175a54c6834ec6014cfc'],
     ['assets/backgrounds/chapter-orchard.webp','d7fb662593cdef861df53f6a8b5dd4bffd2409d42a12c0c5cca10d512fa3c337'],
     ['assets/backgrounds/chapter-greenhouse.webp','1d34804ed698fb6b2a203ffba7dcb5e8ad749dbeecbe0eef7a751c36da04cfc9'],
     ['assets/backgrounds/chapter-berry.webp','fcadfd3651e6fa41516fa0676a2868206281dc08795ea54d78836993612de9c8'],
