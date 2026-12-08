@@ -8,6 +8,7 @@ import { collectionCards } from './collection.mjs';
 import { mountFarm } from './farm-screen.mjs';
 
 const byId = (id) => document.getElementById(id);
+const chapterScenes = Object.freeze({berry:'Ягодные ряды',greenhouse:'Теплица',pond:'Пруд',mill:'Мельница',festival:'Фестиваль'});
 void revealBackdrop('orchard');
 const screens = {
   menu: byId('menu-screen'),
@@ -91,6 +92,7 @@ function showMenu(focus = byId('menu-play')) {
 }
 function goFinale() {
   if (!campaignComplete()) return;
+  void revealBackdrop('festival');
   stopRound();
   const stars = Object.values(profile.progress.stars).reduce((sum, n) => sum + n, 0);
   const cards = collectionCards(profile.progress.stars);
@@ -230,16 +232,16 @@ function show(screen, focus) {
 
 function goMap(chapterIndex = null, focusPage = null) {
   stopRound();
-  void revealBackdrop('map');
   const active = CAMPAIGN.findIndex(({ id }) => !profile.progress.stars[id]);
   const activeChapter = active < 0 ? CHAPTERS.length - 1 : CHAPTERS.findIndex(c => c.levels.includes(CAMPAIGN[active]));
   shownChapter = chapterIndex ?? activeChapter;
   const chapter = CHAPTERS[shownChapter];
-  if (chapter.id === 'greenhouse') void revealBackdrop('greenhouse');
+  screens.map.dataset.chapter = chapter.id;
+  void revealBackdrop(Object.hasOwn(chapterScenes,chapter.id) ? chapter.id : 'map');
   const nodes = makeNodes(chapter);
   const sheet = trail.parentElement;
   sheet.dataset.chapter = chapter.id;
-  sheet.querySelector('h1').textContent = ['greenhouse','pond','mill','festival'].includes(chapter.id) ? chapter.name : 'Карта уровней';
+  sheet.querySelector('h1').textContent = ['berry','greenhouse','pond','mill','festival'].includes(chapter.id) ? chapter.name : 'Карта уровней';
   byId('map-chapter-label').textContent = `Глава ${shownChapter + 1} · уровней: ${chapter.levels.length}`;
   trail.setAttribute('aria-label', chapter.name);
   pageControls.hidden = CHAPTERS.length <= 1;
@@ -276,9 +278,12 @@ function goMap(chapterIndex = null, focusPage = null) {
 function launch(config) {
   const chapter = config.id.split('-')[0];
   screens.game.dataset.chapter = chapter;
-  const greenhouse = chapter === 'greenhouse';
-  byId('level-chapter-name').hidden = !greenhouse;
-  if (greenhouse) void revealBackdrop('greenhouse');
+  const namedScene = Object.hasOwn(chapterScenes,chapter);
+  byId('level-chapter-name').hidden = !namedScene;
+  if (namedScene) {
+    byId('level-chapter-name').textContent = chapterScenes[chapter];
+    void revealBackdrop(chapter);
+  }
   show('game');
   nextLevel = config.id === TUTORIAL.id ? CAMPAIGN[0] : CAMPAIGN[CAMPAIGN.indexOf(config) + 1] ?? null;
   byId('game-coins').textContent = String(profile.balance);

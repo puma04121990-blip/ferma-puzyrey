@@ -3,10 +3,18 @@
   --orchard-art-source: url('../assets/backgrounds/gameplay-orchard.png');
   --map-art-source: url('../assets/backgrounds/chapter-orchard.webp');
   --greenhouse-art-source: url('../assets/backgrounds/chapter-greenhouse.webp');
+  --pond-art-source: url('../assets/backgrounds/chapter-pond.webp');
+  --berry-art-source: url('../assets/backgrounds/chapter-berry.webp');
+  --mill-art-source: url('../assets/backgrounds/chapter-mill.webp');
+  --festival-art-source: url('../assets/backgrounds/chapter-festival.webp');
 }
 :root[data-orchard-art="ready"] { --orchard-art:var(--orchard-art-source); }
 :root[data-map-art="ready"] { --map-art:var(--map-art-source); }
 :root[data-greenhouse-art="ready"] { --greenhouse-art:var(--greenhouse-art-source); }
+:root[data-pond-art="ready"] { --pond-art:var(--pond-art-source); }
+:root[data-berry-art="ready"] { --berry-art:var(--berry-art-source); }
+:root[data-mill-art="ready"] { --mill-art:var(--mill-art-source); }
+:root[data-festival-art="ready"] { --festival-art:var(--festival-art-source); }
 :root { color-scheme: light; font-family: system-ui, 'Trebuchet MS', Arial, sans-serif; background: #66391e; color: #fff2cc; }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
@@ -182,7 +190,20 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 .modal[data-phase=lost] .modal-actions { order: 3; }
 
 .berry-trail { display: none; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.map-sheet[data-chapter=berry] { background: radial-gradient(ellipse at 38% 30%, #9a7148 0%, #734c36 35%, transparent 62%), linear-gradient(132deg, #51732d, #3e6028 55%, #76484d); }
+#map-screen[data-chapter=berry] {
+  background:radial-gradient(ellipse at 50% 28%,#4a30316e,#2e2632 93%), var(--berry-art, none) center / cover no-repeat, #49384f;
+}
+.map-sheet[data-chapter=berry] {
+  background:linear-gradient(180deg,#3b294f43 0%,transparent 28%,#3b261e24), var(--berry-art, none) center / cover no-repeat,
+    linear-gradient(132deg,#51732d,#3e6028 55%,#76484d);
+}
+#game-screen[data-chapter=berry] {
+  background:linear-gradient(180deg,#371c3d48,#51352036), var(--berry-art, none) center / cover no-repeat,
+    linear-gradient(145deg,#8abd75,#d5a261);
+}
+#game-screen[data-chapter=berry] .arena {
+  background:linear-gradient(180deg,#502b433a,transparent 58%,#563a2328);
+}
 .map-sheet[data-chapter=berry] .berry-trail { display: block; }
 .berry-trail path { fill: none; stroke: #efbd74; stroke-width: 6; stroke-linecap: round; }
 #map-pages { position: absolute; z-index: 1; bottom: 3%; right: 3%; display: flex; gap: 4px; }
@@ -232,14 +253,34 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 #game-screen[data-chapter=greenhouse] .arena {
   background: linear-gradient(180deg,#34444638,transparent 58%,#65452424);
 }
-.level-chapter-name { color:#fff1b3; font-size:clamp(8px,2.4cqw,11px); line-height:1; }
+.level-chapter-name { text-align:center; color:#fff1b3; font-size:clamp(8px,2.4cqw,11px); line-height:1; }
 .map-sheet[data-chapter=greenhouse] .greenhouse-trail { display:block; }
 .greenhouse-trail path { fill:none; stroke:#e6c482; stroke-width:6; stroke-linecap:round; filter: drop-shadow(0 1px 0 #825c34); }
 .boosters #fireball[aria-pressed=true] { border-color:#ffd370; box-shadow:inset 0 0 7px #ffbf78, 0 0 7px #f4a042; }
 #fire-count { border-radius:1em; background:#fff0bf; color:#603610; padding:0 .35em; text-shadow:none; }
 
 .pond-trail { display:none; position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-.map-sheet[data-chapter=pond] { background:radial-gradient(ellipse at 63% 28%,#88b066 10%,#4d8842 60%,#24563c); }
+#map-screen[data-chapter=greenhouse] {
+  background:radial-gradient(ellipse at 50% 28%,#273d187a,#172c16 93%), var(--greenhouse-art, none) center / cover no-repeat, #29462d;
+}
+#map-screen[data-chapter=pond] {
+  background:radial-gradient(ellipse at 50% 28%,#1d535282,#113737 93%), var(--pond-art, none) center / cover no-repeat, #174441;
+}
+.map-sheet[data-chapter=pond] {
+  background:linear-gradient(180deg,#13392943 0%, transparent 28%,#25411d24),
+    var(--pond-art, none) center / cover no-repeat,
+    radial-gradient(ellipse at 63% 28%,#88b066 10%,#4d8842 60%,#24563c);
+}
+#game-screen[data-chapter=pond] {
+  background:linear-gradient(180deg,#102d3057,#12373436),
+    var(--pond-art, none) center / cover no-repeat,
+    linear-gradient(145deg,#7ccfd0,#347c70);
+}
+#game-screen[data-chapter=pond] .arena {
+  background:linear-gradient(180deg,#173e3f44,transparent 58%,#133c3b28);
+}
+:root[data-pond-art="ready"] .pond-water { display:none; }
+:root[data-pond-art="ready"] .pond-bank { stroke:#deb378; filter: drop-shadow(0 1px 0 #7b5832); }
 .map-sheet[data-chapter=pond] .pond-trail { display:block; }
 .pond-water { fill:#69bad0; stroke:#d4d699; stroke-width:2; opacity:.92; }
 .pond-bank { fill:none; stroke:#d9aa67; stroke-width:6; stroke-linecap:round; }
@@ -257,7 +298,19 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 .collection-card span {font-size:clamp(11px,3.8cqw,16px);}
 .collection-card[data-unlocked=false] img {filter:grayscale(1);opacity:.43;}
 .mill-trail { display:none; position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-.map-sheet[data-chapter=mill] { background: radial-gradient(ellipse at 29% 26%,#d1af65,#906343 66%,#594b34); }
+#map-screen[data-chapter=mill] {
+  background:radial-gradient(ellipse at 50% 28%,#4c3a246b,#392e22 93%), var(--mill-art, none) center / cover no-repeat, #5b4429;
+}
+.map-sheet[data-chapter=mill] {
+  background:linear-gradient(180deg,#5439234d 0%,transparent 28%,#59432724), var(--mill-art, none) center / cover no-repeat,
+    radial-gradient(ellipse at 29% 26%,#d1af65,#906343 66%,#594b34);
+}
+#game-screen[data-chapter=mill] {
+  background:linear-gradient(180deg,#4c393b57,#6e4d1f24), var(--mill-art, none) center / cover no-repeat, linear-gradient(145deg,#bdd28a,#b78c50);
+}
+#game-screen[data-chapter=mill] .arena {
+  background:linear-gradient(180deg,#49362f36,transparent 58%,#5f441c24);
+}
 .map-sheet[data-chapter=mill] .mill-trail { display:block; }
 .mill-trail path { fill:none; stroke:#f2d89a; stroke-width:6; stroke-linecap:round; }
 .pressure-status { position:absolute; bottom:30%; left:6px; z-index:4; pointer-events:none; background:#332820e8; color:#ffe4a3; border-radius:8px; padding:4px 6px; font-size:clamp(10px,3.2cqw,14px); font-weight:850; }
@@ -265,7 +318,19 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 .menu-links { display:flex; gap:5px; align-items:center; justify-content:center; width:100%; }
 .menu-links:has(#menu-finale:not([hidden])) .menu-farm { width:min(45%,195px); }
 .festival-trail {display:none; position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
-.map-sheet[data-chapter=festival] {background:radial-gradient(ellipse at 38% 30%,#bb7f53,#83543d 70%,#574345);}
+#map-screen[data-chapter=festival] {
+  background:radial-gradient(ellipse at 50% 28%,#4d334970,#32263b 93%), var(--festival-art, none) center / cover no-repeat, #51374d;
+}
+.map-sheet[data-chapter=festival] {
+  background:linear-gradient(180deg,#4b344d59 0%,transparent 28%,#553c3524), var(--festival-art, none) center / cover no-repeat,
+    radial-gradient(ellipse at 38% 30%,#bb7f53,#83543d 70%,#574345);
+}
+#game-screen[data-chapter=festival], #finale-screen {
+  background:linear-gradient(180deg,#49334d56,#69395a36), var(--festival-art, none) center / cover no-repeat, linear-gradient(145deg,#d4ae88,#985a73);
+}
+#game-screen[data-chapter=festival] .arena {
+  background:linear-gradient(180deg,#412c483f,transparent 58%,#55304020);
+}
 .map-sheet[data-chapter=festival] .festival-trail {display:block;}
 .festival-trail path {fill:none;stroke:#f2c783;stroke-width:6;stroke-linecap:round;}
 .map-sheet[data-chapter=festival] .map-medal { width:clamp(44px,17cqw,76px); }

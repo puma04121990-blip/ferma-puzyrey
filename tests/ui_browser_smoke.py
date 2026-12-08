@@ -129,6 +129,8 @@ async def test_second_chapter(browser):
     assert await page.locator("#map-chapter-label").inner_text() == "Глава 2 · уровней: 10"
     assert await page.locator("#map-level-9").is_enabled()
     assert await page.locator("#map-level-10").is_disabled()
+    await page.wait_for_function("document.documentElement.dataset.berryArt === 'ready'")
+    assert "chapter-berry.webp" in await page.locator(".map-sheet").evaluate("el => getComputedStyle(el).backgroundImage")
     await page.screenshot(path=str(ARTIFACTS / "second-chapter-map.png"))
     await page.locator("#map-level-9").tap()
     for level, route in [
@@ -144,9 +146,15 @@ async def test_second_chapter(browser):
         (18, [(4.85, 7.5, True), (.35, .15, False)]),
     ]:
         assert await page.locator("#level-label").inner_text() == f"Уровень {level}"
+        if level == 9:
+            assert await page.locator("#level-chapter-name").inner_text() == "Ягодные ряды"
+            assert "chapter-berry.webp" in await page.locator("#game-screen").evaluate("el => getComputedStyle(el).backgroundImage")
+            await page.screenshot(path=str(ARTIFACTS / "berry-first-game.png"))
         if level in (11,16):
             expected = "crate" if level == 11 else "chick"
             assert await page.locator("#field-hint").get_attribute("data-mechanic") == expected
+            if level == 16:
+                assert await page.locator("#field-hint").get_attribute("data-support") == "0:2 0:3 1:2"
         assert await page.locator("#bomb").is_disabled()
         if level == 14:
             await page.locator("#rainbow").tap()
@@ -366,6 +374,8 @@ async def test_pond(browser):
     await page.locator("#menu-play").tap()
     assert await page.locator("#map-chapter-label").inner_text() == "Глава 4 · уровней: 10"
     assert await page.locator(".map-medal:disabled").count() == 9
+    await page.wait_for_function("document.documentElement.dataset.pondArt === 'ready'")
+    assert "chapter-pond.webp" in await page.locator(".map-sheet").evaluate("el => getComputedStyle(el).backgroundImage")
     await page.screenshot(path=str(ARTIFACTS / "pond-map.png"))
     await page.locator("#map-level-29").tap()
     for level,route in [
@@ -379,6 +389,12 @@ async def test_pond(browser):
         (38,[(.35,.15,True),(.35,.15,False),(5.85,6.5,True),(4.85,7.5,True),(.35,4,True),(6.85,7.5,False)]),
     ]:
         assert await page.locator("#level-label").inner_text() == f"Уровень {level}"
+        if level == 29:
+            assert await page.locator("#level-chapter-name").inner_text() == "Пруд"
+            assert await page.locator("#field-hint").get_attribute("data-support") == "0:2 0:3 1:2 2:2"
+            assert "груши" in await page.locator("#field-hint").inner_text()
+            assert "chapter-pond.webp" in await page.locator("#game-screen").evaluate("el => getComputedStyle(el).backgroundImage")
+            await page.screenshot(path=str(ARTIFACTS / "pond-first-game.png"))
         for index,(x,y,swap) in enumerate(route):
             if swap:
                 await page.locator("#swap").tap()
@@ -392,6 +408,9 @@ async def test_pond(browser):
             if index < len(route)-1:
                 await page.wait_for_function("!document.querySelector('#swap').disabled")
         await page.wait_for_function("document.querySelector('#modal').dataset.phase === 'won'")
+        if level == 29:
+            assert await page.locator("#field-hint").get_attribute("data-support") == ""
+            assert "Цыплята 1/1" in await page.locator("#result-goal-text").inner_text()
         if level == 31:
             assert "Цыплята 2/2" in await page.locator("#result-goal-text").inner_text()
         if level == 38:
@@ -424,6 +443,9 @@ async def test_mill(browser):
     await page.locator("#menu-play").tap()
     assert await page.locator("#map-chapter-label").inner_text() == "Глава 5 · уровней: 10"
     assert await page.locator(".map-medal:disabled").count() == 9
+    await page.wait_for_function("document.documentElement.dataset.millArt === 'ready'")
+    assert "chapter-mill.webp" in await page.locator(".map-sheet").evaluate("el => getComputedStyle(el).backgroundImage")
+    await page.screenshot(path=str(ARTIFACTS / "mill-map.png"))
     await page.locator("#map-level-39").tap()
     for level,route in [
         (39,[(.35,.15,False),(1.35,7.5,False)]),
@@ -438,6 +460,9 @@ async def test_mill(browser):
         (48,[(4.85,5,True),(.85,7.5,True),(.35,7.5,False)]),
     ]:
         assert await page.locator("#level-label").inner_text() == f"Уровень {level}"
+        if level == 39:
+            assert "chapter-mill.webp" in await page.locator("#game-screen").evaluate("el => getComputedStyle(el).backgroundImage")
+            await page.screenshot(path=str(ARTIFACTS / "mill-first-game.png"))
         if level == 40:
             assert "после выстрела" in await page.locator("#pressure-status").inner_text()
         elif level in (39,42):
@@ -489,6 +514,9 @@ async def test_festival(browser):
     await page.locator("#menu-play").tap()
     assert await page.locator("#map-chapter-label").inner_text() == "Глава 6 · уровней: 12"
     assert await page.locator(".map-medal:disabled").count() == 11
+    await page.wait_for_function("document.documentElement.dataset.festivalArt === 'ready'")
+    assert "chapter-festival.webp" in await page.locator(".map-sheet").evaluate("el => getComputedStyle(el).backgroundImage")
+    await page.screenshot(path=str(ARTIFACTS / "festival-map.png"))
     await page.locator("#map-level-49").tap()
     for level,route in [
         (49,[(.35,5,True),(.35,.15,False)]), (50,[(4.85,7.5,True),(.35,.15,False)]),
@@ -502,6 +530,9 @@ async def test_festival(browser):
         (60,[(.35,.15,False),(1.85,6.5,False)]),
     ]:
         assert await page.locator("#level-label").inner_text() == f"Уровень {level}"
+        if level == 49:
+            assert "chapter-festival.webp" in await page.locator("#game-screen").evaluate("el => getComputedStyle(el).backgroundImage")
+            await page.screenshot(path=str(ARTIFACTS / "festival-first-game.png"))
         if level == 49:
             assert await page.locator(".objective").inner_text() == "Яблоки 0/3 · Виноград 0/4"
         for index,(x,y,swap) in enumerate(route):
@@ -528,6 +559,7 @@ async def test_festival(browser):
     await page.locator("#modal-next").tap()
     assert await page.locator("#finale-levels").inner_text() == "Пройдено 60 из 60 уровней"
     assert await page.locator("#finale-cards").inner_text() == "Карточки: 8/8"
+    assert "chapter-festival.webp" in await page.locator("#finale-screen").evaluate("el => getComputedStyle(el).backgroundImage")
     await page.screenshot(path=str(ARTIFACTS / "festival-finale.png"))
     await page.reload()
     await page.locator("#menu-finale").tap()

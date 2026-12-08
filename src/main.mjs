@@ -1,3 +1,4 @@
+import { mechanicCue } from './mechanic-cues.mjs';
 import { farmSound } from './sound-browser.mjs';
 import { BubbleGame, ORIGIN, COLS, FIELD_HEIGHT, cellCenter, parseKey, pathPoint, MAX_ROWS, snapCell, bombCenter, bombCells, rainbowChoice, CHICK, glassAt } from './engine.mjs';
 import { ratingFor } from './levels.mjs';
@@ -155,18 +156,9 @@ function resizeCanvas() {
     canvas.height = height;
   }
 }
-const firstMechanic = Object.freeze({
-  'berry-11': { kind:'crate', text:'Ящик: собери три одинаковых плода рядом — он сломается.' },
-  'berry-16': { kind:'chick', text:'Цыплёнок: убери плоды, на которых он висит. В него стрелять не надо.' },
-  'greenhouse-19': { kind:'glass', text:'Теплица: собери три одинаковых рядом со стеклом. Первое попадание даёт трещину.' },
-});
-function mechanicIntro() {
-  if (game.shots !== game.initialShots || !['ready','aiming'].includes(game.phase)) return null;
-  return firstMechanic[currentLevel?.id] ?? null;
-}
-function drawMechanicFocus(pos) {
+function drawMechanicFocus(pos, support = false) {
   ctx.save();
-  ctx.strokeStyle = '#fff3a7';
+  ctx.strokeStyle = support ? '#dcff9b' : '#fff3a7';
   ctx.shadowColor = '#48290d';
   ctx.shadowBlur = 4;
   ctx.lineWidth = .064;
@@ -188,7 +180,21 @@ function render() {
     ctx.save(); ctx.strokeStyle = '#db7230'; ctx.lineWidth = .045; ctx.setLineDash([.15,.12]);
     ctx.beginPath(); ctx.moveTo(.12,line); ctx.lineTo(COLS-.12,line); ctx.stroke(); ctx.restore();
   }
-  const focus = mechanicIntro()?.kind;
+  const cue = mechanicCue(currentLevel?.id,game);
+  const focus = cue?.kind;
+  if (cue?.links?.every(key => game.board.has(key))) {
+    ctx.save();
+    ctx.strokeStyle = '#d4fc90';
+    ctx.lineWidth = .12;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    cue.links.forEach((key,i) => {
+      const pos = cellCenter(...parseKey(key));
+      if (i===0) ctx.moveTo(pos.x,pos.y); else ctx.lineTo(pos.x,pos.y);
+    });
+    ctx.stroke();
+    ctx.restore();
+  }
   for (const [key, fruit] of game.board) {
     const [row, col] = parseKey(key);
     const pos = cellCenter(row, col, game.pressureState.rows);
@@ -203,6 +209,7 @@ function render() {
     }
     paintSprite(fruit, pos.x, pos.y, .98);
     if (focus && (focus === fruit || (focus === 'glass' && glassAt(fruit)))) drawMechanicFocus(pos);
+    if (cue?.support?.includes(key)) drawMechanicFocus(pos,true);
   }
   for (const effect of effects) {
     const { x, y, age, fruit, falling } = effect;
@@ -410,8 +417,9 @@ function updateUI() {
     (nextButton.hidden ? (game.phase === 'won' ? document.getElementById('modal-map') : restartButton) : nextButton).focus?.();
   }
   const standingGlass = game.lastResolution?.damaged?.filter(hit => game.board.has(hit.cell)) ?? [];
-  const intro = mechanicIntro();
+  const intro = mechanicCue(currentLevel?.id,game);
   hint.dataset.mechanic = intro?.kind ?? '';
+  hint.dataset.support = intro?.support?.join(' ') ?? '';
   hint.textContent = intro?.text ?? (standingGlass.some(hit => !hit.cracked) ? 'Стекло разбито. Теперь плод можно собрать.'
     : standingGlass.some(hit => hit.cracked) ? 'Стекло треснуло. Собери рядом ещё одно совпадение.'
     : tutorial ? 'Наведи яблоко на пару и отпусти' : (currentLevel?.hint || 'Наведи на плоды и отпусти'));
