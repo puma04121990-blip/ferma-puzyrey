@@ -142,3 +142,4 @@ button.wood,button.green,button.blue,button.paper{min-height:44px;padding:4px 12
 .quick-goals .ice-marker{line-height:.95;height:clamp(15px,3.8dvh,26px);width:auto}.quick-goals b{font-size:clamp(9px,1.8dvh,12px);margin:0}
 .wallet .resource{cursor:pointer;min-height:28px}.daily-available{position:relative}
 .daily-available::after{content:'';position:absolute;right:9px;top:7px;width:9px;height:9px;border-radius:50%;background:#ffe366;box-shadow:0 0 0 2px #795129}
+.moves{font-size:clamp(9px,3vw,13px)}
