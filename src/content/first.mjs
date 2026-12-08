@@ -1,3 +1,4 @@
+import {villageFinale} from './village.mjs';
 export const colors=Object.freeze(['tomato','pumpkin','corn','zucchini','plum']);
 export const titles=Object.freeze({tomato:'Томат',pumpkin:'Тыква',corn:'Кукуруза',zucchini:'Кабачок',plum:'Слива'});
 const fruit=(id,type,ice=0)=>({id,type,ice,kind:'fruit',origin:'fruit.'+id});
@@ -36,7 +37,11 @@ export const levels=[
   fruit(20,'plum'),fruit(21,'corn'),fruit(22,'pumpkin'),fruit(23,'pumpkin'),
   fruit(24,'zucchini'),fruit(25,'zucchini'),fruit(26,'plum'),fruit(27,'plum'),
   fruit(28,'corn'),fruit(29,'corn'),fruit(30,'pumpkin')
- ],[{id:'chick-2',anchors:[20]}],[goal('collect',6,'tomato'),goal('rescue',1)])
+ ],[{id:'chick-2',anchors:[20]}],[goal('collect',6,'tomato'),goal('rescue',1)]),
+ ...villageFinale
 ];
-export const goalTitle={clear:'Очистить поле',breakCrate:'Разбить ящики',breakIce:'Снять лёд',rescue:'Спасти цыплят',collect:'Собрать томаты'};
-export const goalInfo={clear:'Собери группы из трёх и обрушь плоды без опоры.',breakCrate:'Собери группу рядом с ящиком. Он расколется после одного попадания по соседству.',breakIce:'Два соседних совпадения: сначала появятся трещины, потом лёд уйдёт, а плод останется.',rescue:'Убери опорные плоды. В цыплёнка стрелять не нужно.',collect:'Считаются только томаты, которые были на поле с начала. Сбитые без опоры тоже засчитываются.'};
+export const goalTitle={clear:'Очистить поле',breakCrate:'Разбить ящики',breakIce:'Снять лёд',rescue:'Спасти цыплят',collect:'Собрать плоды'};
+export const goalInfo={clear:'Собери группы из трёх и обрушь плоды без опоры.',breakCrate:'Собери группу рядом с ящиком. Он расколется после одного попадания по соседству.',breakIce:'Два соседних совпадения: сначала появятся трещины, потом лёд уйдёт, а плод останется.',rescue:'Убери опорные плоды. В цыплёнка стрелять не нужно.',collect:'Считаются только нужные плоды, которые были на поле с начала. Сбитые без опоры тоже засчитываются.'};
+
+const harvestNames={tomato:'томаты',pumpkin:'тыквы',corn:'кукурузу',zucchini:'кабачки',plum:'сливы'};
+export const goalCaption=g=>g.key==='collect'&&harvestNames[g.type]?'Собрать '+harvestNames[g.type]:goalTitle[g.key];

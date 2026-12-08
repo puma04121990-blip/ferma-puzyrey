@@ -32,8 +32,8 @@ jobs:
       - name: Portable offline preview
         run: |
           python tools/export-preview.py
-          python tests/offline.py dist/Ferma-Puzyrey-5.html
+          python tests/offline.py dist/Ferma-Puzyrey.html
       - uses: actions/upload-artifact@v4
         with:
-          name: babyl-new-five-levels
+          name: babyl-campaign-build
           path: dist/

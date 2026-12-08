@@ -2,7 +2,7 @@
 import base64,json,os,re,subprocess,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-OUT=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'dist'/'Ferma-Puzyrey-5.html'
+OUT=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'dist'/'Ferma-Puzyrey.html'
 def build_id():
  sha=os.getenv('GITHUB_SHA','')
  if re.fullmatch(r'[0-9a-f]{40}',sha):return sha[:12]

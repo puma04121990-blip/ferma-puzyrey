@@ -1,4 +1,4 @@
-"""Browser acceptance for the new five-level slice and its local economy."""
+"""Browser acceptance for the village chapter and the five-level economy checkpoint and its local economy."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from threading import Thread
@@ -63,7 +63,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
     shot(p,a)
    expect(p.get_by_role('dialog')).to_contain_text('Уровень пройден')
    if i==1:expect(p.get_by_label('Первая победа: +100 монет, +2 семян')).to_be_visible()
-   if i==5:expect(p.get_by_role('dialog')).to_contain_text('Первые пять');cap(p,'06-victory');click(p,'map')
+   if i==5:expect(loc(p,'advance')).to_be_visible();cap(p,'06-victory');click(p,'map')
    else:
     click(p,'advance')
     if i==4:
@@ -84,7 +84,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   p.clock.set_fixed_time(t+timedelta(minutes=30,seconds=1));p.reload();click(p,'map');click(p,'harvest')
   expect(p.locator('.hub-body')).to_contain_text('Урожай готов');cap(p,'11-harvest');click(p,'harvest-one')
   expect(p.get_by_role('dialog')).to_contain_text('+140');click(p,'collection')
-  expect(p.locator('.hub-body')).to_contain_text('Открыто 1/2');cap(p,'12-collection')
+  expect(p.locator('.hub-body')).to_contain_text('Открыто 1/3');cap(p,'12-collection')
   expect(p.get_by_label('Монеты: 270')).to_be_visible()
   click(p,'menu');click(p,'daily');cap(p,'13-daily');click(p,'claim')
   expect(p.get_by_role('dialog')).to_contain_text('уже получено');click(p,'close');expect(p.get_by_label('Монеты: 320')).to_be_visible()
@@ -186,23 +186,28 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   expect(loc(p,'harvest-one')).to_have_count(0)
   expect(p.get_by_label('Монеты: 160')).to_be_visible()
   c.close();print('An open farm updates both plot labels at the tomato deadline; +60 exactly once.')
-  # Test-only expansion fixture: the production content module always ships L01–L05.
+  # L11 is the only fixture here. L01–L10 use authored content.
   c=b.new_context(viewport={'width':390,'height':768},has_touch=True);p=c.new_page();p.set_default_timeout(3700)
   p.on('pageerror',lambda e:errs.append(str(e)))
   p.route('**/src/content/first.mjs',lambda route:route.fulfill(content_type='application/javascript',body=
    (ROOT/'src/content/first.mjs').read_text()+
-   '\nfor(let i=6;i<=11;i++)levels.push({...levels[0],id:"L"+String(i).padStart(2,"0"),num:i});'))
+   '\nlevels.push({...levels[0],id:"L11",num:11});'))
   p.goto(url)
   p.evaluate("""async () => {
     const {change,fresh,KEY}=await import('/src/model/profile.mjs');
-    let p=fresh();for(let i=1;i<=9;i++)p=change(p,'fixture:'+i,{type:'win',level:'L0'+i,stars:2});
+    let p=fresh();for(let i=1;i<=5;i++)p=change(p,'fixture:'+i,{type:'win',level:'L0'+i,stars:2});
     p.lesson='done';p.collection.tomato=1000;p.collection.pumpkin=1001;
     localStorage.setItem(KEY,JSON.stringify(p));
    }""")
-  p.reload();click(p,'map');click(p,'level:9');click(p,'go')
-  for a,exchange,_ in ROUTES['L01']:
-   if exchange:click(p,'swap')
-   shot(p,a)
+  p.reload();click(p,'map');click(p,'level:5')
+  for i in range(6,11):
+   click(p,'go')
+   if i==10:expect(p.locator('#goal')).to_contain_text('Собрать кукурузу')
+   for a,exchange,_ in ROUTES['L'+str(i).zfill(2)]:
+    if exchange:click(p,'swap')
+    shot(p,a)
+   if i<10:click(p,'advance')
+
   expect(p.get_by_role('dialog')).to_contain_text('Глава пройдена!')
   expect(p.get_by_label('Первая победа: +100 монет, +2 семян')).to_be_visible()
   expect(p.get_by_label('Сундук главы: +150 монет, +3 семян')).to_be_visible()
@@ -214,11 +219,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   expect(p.locator('.hub-body')).to_contain_text('Найдено')
   expect(p.get_by_label('Монеты: 1150')).to_be_visible();expect(p.get_by_label('Семена: 23')).to_be_visible()
   click(p,'map');click(p,'district:0');click(p,'level:9');click(p,'go')
-  for a,exchange,_ in ROUTES['L01']:
+  for a,exchange,_ in ROUTES['L10']:
    if exchange:click(p,'swap')
    shot(p,a)
   expect(p.get_by_role('dialog')).to_contain_text('Повтор не даёт')
-  c.close();print('Expansion fixture only: L10 win → separate awards → reload → L11 gate → earned rare card → no repeat payout.')
+  c.close();print('Real L06–L10 → separate awards → reload → test-only L11 gate → earned rare card → no repeat payout.')
   c,p=setup(390,768,False)
   p.evaluate("""async () => {
     const {store,KEY}=await import('/src/model/profile.mjs');
@@ -338,7 +343,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   for angle,exchange,_ in ROUTES['L05_wide']:
    if exchange:click(p,'swap')
    shot(p,angle)
-  expect(p.get_by_role('dialog')).to_contain_text('Первые пять')
+  expect(loc(p,'advance')).to_be_visible()
   c.close();print('320x472 touch: L04 right-wall rebound rescues only after both supports; wider L05 route wins.')
   assert not errs,errs
   b.close()

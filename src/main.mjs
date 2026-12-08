@@ -4,7 +4,7 @@ import {asset} from './view/asset.mjs';
 import {aimAt,maxAngle} from './engine/aim.mjs';
 import {launch,byID} from './engine/grid.mjs';
 import {create,predict,resolve,swap,rating,progress} from './engine/round.mjs';
-import {tutorial,levels,titles,goalTitle,goalInfo} from './content/first.mjs';
+import {tutorial,levels,titles,goalCaption,goalInfo} from './content/first.mjs';
 import {open,store,boosts,decor,crops,unlocked,complete,chapterEnds,chapterLabels} from './model/profile.mjs';
 import {tabs,boosterButton,bodies,detail,timeLeft} from './view/hub.mjs';
 import {createBoard,readFruit,flying,img} from './view/board.mjs';
@@ -117,7 +117,7 @@ function modal(mark,kind,variant=kind){
 }
 function hide(restore=false){view.inert=false;dialog.hidden=true;dialog.innerHTML='';opened=null;if(restore&&focusFrom?.isConnected)focusFrom.focus({preventScroll:true});}
 const title=t=>'<h2 id="modal-heading" class="wood">'+t+'</h2>';
-const textGoal=(g,s)=>goalTitle[g.key]+(g.key==='clear'?'':s?' '+Math.min(g.count,progress(s,g))+'/'+g.count:' ×'+g.count);
+const textGoal=(g,s)=>goalCaption(g)+(g.key==='clear'?'':s?' '+Math.min(g.count,progress(s,g))+'/'+g.count:' ×'+g.count);
 function preview(index=prepared,keep=false){
  if(scene==='menu')map();
  if(!keep)preArm='';prepared=index;
@@ -133,7 +133,7 @@ function preview(index=prepared,keep=false){
  const pict='<div class="mini-board" aria-hidden="true">'+tiles.join('')+chicks.join('')+'</div>';
  const targets='<div class="preview-goals"><h3>Цели уровня</h3>'+l.goals.map(g=>{
   const n=({breakCrate:'crate',breakIce:'zucchini',rescue:'chick'})[g.key]??g.type??'pumpkin';
-  return '<div class="preview-target">'+(g.key==='breakIce'?'<span class="ice-marker" aria-hidden="true">❄</span>':picture(n))+'<span>'+goalTitle[g.key]+(g.key==='clear'?'':' <b>0/'+g.count+'</b>')+'</span></div>';
+  return '<div class="preview-target">'+(g.key==='breakIce'?'<span class="ice-marker" aria-hidden="true">❄</span>':picture(n))+'<span>'+goalCaption(g)+(g.key==='clear'?'':' <b>0/'+g.count+'</b>')+'</span></div>';
  }).join('')+'<p><b>'+l.shoots+'</b> выстрелов</p></div>';
  const choices='<div class="preview-loadout"><h3>Бустеры</h3><div class="pickrow">'+Object.entries(boosts).map(([k,b])=>'<button class="paper" data-do="pick:'+k+'" aria-pressed="'+(k===preArm)+'">'+picture(k)+b.title+' <b>×'+(profile.boosts[k]+(l.practice?.[k]??0))+'</b></button>').join('')+'</div></div>';
  const prize=profile.best[l.id]?'<p class="preview-record">Рекорд: '+profile.best[l.id]+' из 3 звёзд</p>':rewardPair(100,2,'Первая победа');
@@ -272,7 +272,7 @@ async function result(){
  if(ok&&wasFirst&&chapter){
   modal(stars(rating(state))+title('Глава пройдена!')+atlasLayer('cheer','result-cast')+
    '<p>'+chapterLabels[chapter]+': сундук открыт.</p>'+rewardPair(100,2,'Первая победа')+rewardPair(150,3,'Сундук главы')+'<p>Карточка главы</p>'+
-   (state.level.num===50?'<p>Все главы пройдены.</p>':'')+btn('map','К карте','green')+btn('farm','На ферму'),'chapter','win');
+   (state.level.num===50?'<p>Все главы пройдены.</p>':last?'<p>Все доступные уровни пройдены.</p>':'')+btn('map','К карте','green')+btn('farm','На ферму'),'chapter','win');
   return;
  }
  const nextLabel=lesson?'В первый уровень':last?'К карте':'Дальше';

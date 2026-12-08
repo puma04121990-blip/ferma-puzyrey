@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {around,byID,cells} from '../src/engine/grid.mjs';
+import {reach,around,byID,cells} from '../src/engine/grid.mjs';
 import {trace,aimAt,maxAngle} from '../src/engine/aim.mjs';
 import {create,predict,resolve,progress,swap,rating} from '../src/engine/round.mjs';
 import {tutorial,first} from '../src/content/first.mjs';
@@ -76,7 +76,7 @@ for(const l of levels)test(l.id+' wins with ordinary shots; preview equals landi
  assert.equal(s.outcome,'won');assert.deepEqual(s.practice,{rainbow:0,bomb:0,fire:0,...l.practice});
 });
 test('L05 has another starting landing and wins without boost',()=>{
- assert.notEqual(routes.L05_alt[0][2],routes.L05[0][2]);const s=create(levels.at(-1));
+ assert.notEqual(routes.L05_alt[0][2],routes.L05[0][2]);const s=create(levels[4]);
  for(const [a,exchange,cell] of routes.L05_alt){if(exchange)swap(s);let p=predict(s,a);assert.equal(p.cell,cell);resolve(s,p);}
  assert.equal(s.outcome,'won');assert.equal(progress(s,{key:'rescue'}),1);
 });
@@ -108,4 +108,23 @@ test('L05 wider alternate still wins with ordinary shots after input rounding',(
   }
   assert.equal(s.outcome,'won');
  }
+});
+
+test('Village continuation starts entirely anchored, has valid rescue targets, and fits the authored hex grid',()=>{
+ for(const level of levels.slice(5)){
+  const s=create(level), ids=[...s.field.keys()];
+  assert.equal(ids.length,level.tiles.length);
+  assert(ids.every(id=>byID.has(id)));
+  const anchored=reach(ids.filter(id=>byID.get(id).r===0),id=>s.field.has(id));
+  assert.equal(anchored.size,ids.length);
+  assert(level.chicks.every(b=>b.anchors.length && b.anchors.every(id=>s.field.has(id))));
+  for(const g of level.goals)assert.equal(progress(s,g),0);
+ }
+});
+test('Village ricochet and mirrored Ice approach are both tested through source rules',()=>{
+ const s=create(levels[5]);assert(predict(s,routes.L06[0][0]).path.length>2);
+ assert.notEqual(routes.L08[0][2],routes.L08_other[0][2]);
+ const ice=create(levels[7]);
+ for(const [a,exchange,cell] of routes.L08_other){if(exchange)swap(ice);const p=predict(ice,a);assert.equal(p.cell,cell);assert(resolve(ice,p));}
+ assert.equal(ice.outcome,'won');assert.equal(progress(ice,{key:'breakIce'}),2);
 });
