@@ -396,3 +396,6 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
     line-height:1.13;
   }
 }
+
+.map-tutorial[data-skip="true"] { width:clamp(112px,36cqw,170px); font-size:clamp(11px,3.3cqw,15px); line-height:1.04; }
+#field:focus-visible { outline:2px solid #fff3ad; outline-offset:-3px; }

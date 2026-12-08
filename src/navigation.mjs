@@ -245,6 +245,9 @@ function goMap(chapterIndex = null, focusPage = null) {
   byId('map-chapter-label').textContent = `Глава ${shownChapter + 1} · уровней: ${chapter.levels.length}`;
   trail.setAttribute('aria-label', chapter.name);
   pageControls.hidden = CHAPTERS.length <= 1;
+  const skipLesson = shownChapter === 0 && !profile.progress.tutorial;
+  byId('map-tutorial').textContent = skipLesson ? 'Пропустить обучение' : 'Обучение';
+  byId('map-tutorial').dataset.skip = String(skipLesson);
   prev.disabled = shownChapter === 0;
   next.disabled = shownChapter >= CHAPTERS.length - 1;
   let starCount = 0;
@@ -329,7 +332,13 @@ byId('farm-back').addEventListener('click', () => showMenu(byId('menu-farm')));
 byId('farm-play').addEventListener('click', () => goMap());
 byId('menu-play').addEventListener('click', () => goMap());
 byId('map-back').addEventListener('click', () => showMenu());
-byId('map-tutorial').addEventListener('click', () => launch(TUTORIAL));
+byId('map-tutorial').addEventListener('click', () => {
+  if (shownChapter === 0 && !profile.progress.tutorial) {
+    // Unlock the same entry as the lesson, with no reward or level record.
+    storeProfile(grantWin(profile,TUTORIAL.id,0).profile);
+    launch(CAMPAIGN[0]);
+  } else launch(TUTORIAL);
+});
 byId('home').addEventListener('click', () => goMap());
 byId('modal-map').addEventListener('click', () => goMap());
 byId('modal-next').addEventListener('click', () => { if (nextLevel) launch(nextLevel); else goFinale(); });

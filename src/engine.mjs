@@ -12,6 +12,7 @@ export const RADIUS = 0.5;
 export const ROW_STEP = Math.sqrt(3) / 2;
 export const FIELD_HEIGHT = 9.8;
 export const ORIGIN = Object.freeze({ x: COLS / 2, y: 9.08 });
+export const MAX_AIM_ANGLE = 1.23;
 export const SHOT_SPEED = 13; // fruit diameters per second
 const EPS = 1e-8;
 
@@ -147,7 +148,7 @@ function directionFor(target, origin) {
   if (!Number.isFinite(target?.x) || !Number.isFinite(target?.y)) throw new TypeError('Invalid aim target');
   // angle is measured from the upward vertical axis.
   const upAngle = Math.atan2(target.x - origin.x, Math.max(origin.y - target.y, 0.01));
-  const a = Math.min(1.23, Math.max(-1.23, upAngle));
+  const a = Math.min(MAX_AIM_ANGLE, Math.max(-MAX_AIM_ANGLE, upAngle));
   return { x: Math.sin(a), y: -Math.cos(a), angle: a };
 }
 function distance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }

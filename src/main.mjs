@@ -1,3 +1,4 @@
+import { steerKeyboard, targetForKeyboard } from './keyboard-aim.mjs';
 import { mechanicCue } from './mechanic-cues.mjs';
 import { farmSound } from './sound-browser.mjs';
 import { BubbleGame, ORIGIN, COLS, FIELD_HEIGHT, cellCenter, parseKey, pathPoint, MAX_ROWS, snapCell, bombCenter, bombCells, rainbowChoice, CHICK, glassAt } from './engine.mjs';
@@ -62,6 +63,7 @@ let active = true;
 export function startRound(config, onResult, followingLabel) {
   stopRound();
   currentLevel = config;
+  keyboardAngle = 0;
   precision = config?.id && config.id !== 'tutorial' ? 1 : 0;
   precisionArmed = false;
   bombArmed = false;
@@ -94,6 +96,7 @@ function cancelTouch() {
 }
 
 let pointerId = null;
+let keyboardAngle = 0;
 let lastTime = 0;
 let uiSnapshot = '';
 
@@ -497,9 +500,29 @@ canvas.addEventListener('pointerleave', e => {
   if (pointerId === null && e.pointerType === 'mouse') game.cancelAim();
 });
 canvas.addEventListener('keydown', e => {
-  if (active && (e.key === 'Enter' || e.key === ' ')) {
+  if (!active || e.altKey || e.ctrlKey || e.metaKey || pointerId !== null) return;
+  if (e.key === 'Escape' && !e.repeat && ['ready','aiming','flying'].includes(game.phase)) {
     e.preventDefault();
-    if (['ready','aiming'].includes(game.phase)) fire({x:4,y:0});
+    pauseButton.click();
+    return;
+  }
+  if (!['ready','aiming'].includes(game.phase)) return;
+  const next = steerKeyboard(keyboardAngle,e.key,e.shiftKey);
+  if (next !== null) {
+    e.preventDefault();
+    keyboardAngle = next;
+    game.aim(targetForKeyboard(keyboardAngle),fireArmed);
+    return;
+  }
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    if (!e.repeat) fire(targetForKeyboard(keyboardAngle));
+  }
+});
+modal.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !e.repeat && game.phase === 'paused') {
+    e.preventDefault();
+    resumeButton.click();
   }
 });
 swapButton.addEventListener('click', () => game.swap());
