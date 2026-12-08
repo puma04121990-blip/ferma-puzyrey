@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   deploy-dev:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'fbc8a82131775be5567716bd803a6dc8fcf2fda4')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'eae35fcbf034d6c7f438cab2ad80207cf6807619')
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -26,7 +26,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Validate game and prepare static package
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate and export the standalone game
         run: |
           set -eu
           node --test tests/*.test.mjs
@@ -35,12 +38,12 @@ jobs:
             build_id="fbc8a8213177"
           fi
           mkdir -p "$RUNNER_TEMP/vk-dev/build"
-          cp -R index.html style.css src assets "$RUNNER_TEMP/vk-dev/build/"
-          sed -i "s#</head>#<meta name=\"farm-build\" content=\"$build_id\"></head>#" "$RUNNER_TEMP/vk-dev/build/index.html"
-          printf '%s\n' "$build_id" | tee "$RUNNER_TEMP/vk-dev/build/build-id.txt"
-          test -s "$RUNNER_TEMP/vk-dev/build/style.css"
-          test -s "$RUNNER_TEMP/vk-dev/build/assets/map-snow.webp"
-          test -s "$RUNNER_TEMP/vk-dev/build/src/content/snow.mjs"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            GITHUB_SHA="fbc8a82131775be5567716bd803a6dc8fcf2fda4" python tools/export-preview.py "$RUNNER_TEMP/vk-dev/build/index.html"
+          else
+            python tools/export-preview.py "$RUNNER_TEMP/vk-dev/build/index.html"
+          fi
+          test -s "$RUNNER_TEMP/vk-dev/build/index.html"
           cat >"$RUNNER_TEMP/vk-dev/vk-hosting-config.json" <<'JSON'
           {
             "app_id": 54692985,
