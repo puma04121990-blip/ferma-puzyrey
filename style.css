@@ -143,3 +143,5 @@ button.wood,button.green,button.blue,button.paper{min-height:44px;padding:4px 12
 .wallet .resource{cursor:pointer;min-height:28px}.daily-available{position:relative}
 .daily-available::after{content:'';position:absolute;right:9px;top:7px;width:9px;height:9px;border-radius:50%;background:#ffe366;box-shadow:0 0 0 2px #795129}
 .moves{font-size:clamp(9px,3vw,13px)}
+.farm-placed-decor{min-height:44px;display:flex;justify-content:space-evenly;align-items:center;margin-top:5px}
+.farm-placed-decor .farm-decoration{position:static;width:32px;margin:3px 12px}

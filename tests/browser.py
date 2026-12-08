@@ -451,6 +451,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   click(p,'buy:daisies');click(p,'buy-confirm:daisies');click(p,'equip-yard:daisies')
   click(p,'farm');expect(p.locator('.field-card').filter(has_text='Старый двор')).to_contain_text('Ромашки')
   expect(p.locator('svg.farm-decoration.back')).to_be_visible()
+  expect(p.locator('.farm-pin')).to_have_count(0)
   cap(p,'campaign-farm-all-plots')
   p.reload();click(p,'map');click(p,'farm')
   expect(p.locator('.field-card').filter(has_text='Старый двор')).to_contain_text('Ромашки')

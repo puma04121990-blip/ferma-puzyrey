@@ -117,8 +117,13 @@ function farmDecor(){
 }
 function hub(k,sub=''){
  if(k==='farm')loadScene('farmyard');hubSub=sub;
- show('<header class="header">'+round('menu','left','Назад')+'<h1 class="wood">'+names[k]+'</h1><span></span></header>'+wallet()+(k==='farm'?farmPin()+farmDecor():'')+'<section class="hub-body">'+bodies(k,profile,btn,Date.now(),sub,levels)+'</section>'+tabs(k),k);
+ const expanded=k==='farm'&&Object.values(expansions).some(x=>profile.best[x.level]&&levels.some(l=>l.id===x.level));
+ const courtyard=k==='farm'?farmDecor():'';
+ show('<header class="header">'+round('menu','left','Назад')+'<h1 class="wood">'+names[k]+'</h1><span></span></header>'+wallet()+
+  (k==='farm'&&!expanded?farmPin()+courtyard:'')+'<section class="hub-body">'+bodies(k,profile,btn,Date.now(),sub,levels)+
+  (expanded&&courtyard?'<div class="paper farm-placed-decor" aria-label="Установленный декор">'+courtyard+'</div>':'')+'</section>'+tabs(k),k);
 }
+
 function modal(mark,kind,variant=kind){
  if(dialog.hidden)focusFrom=document.activeElement;
  opened=kind;dialog.innerHTML='<section class="sheet sheet-'+variant+'" role="dialog" aria-modal="true" aria-labelledby="modal-heading">'+mark+'</section>';
