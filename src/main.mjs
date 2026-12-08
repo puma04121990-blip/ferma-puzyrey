@@ -137,7 +137,11 @@ function help(i=0){
 }
 function toggleButtons(){return [['music','Музыка'],['sound','Звуки'],['reduce','Меньше движения']].map(([key,title])=>'<button class="paper" data-do="toggle:'+key+'" aria-pressed="'+profile[key]+'">'+title+': '+(profile[key]?'да':'нет')+'</button>').join('');}
 function dailyModal(){modal(atlasLayer('daily-crew','daily-cast')+title('Ежедневный бонус')+detail('daily',profile,btn),'daily');}
-function settings(){modal(title('Настройки')+toggleButtons()+btn('close','Готово','green'),'settings');}
+function settings(){
+ const raw=document.querySelector('meta[name=farm-build]')?.content;
+ const build=/^[0-9a-f]{12}$/.test(raw??'')?raw:'локальная';
+ modal(title('Настройки')+toggleButtons()+btn('close','Готово','green')+'<p class="small build-label">Сборка: '+build+'</p>','settings');
+}
 function picture(type){return type?'<img src="'+readFruit(type)+'" alt="'+(titles[type]??'')+'">':'';}
 function start(level,keep=false,restore=null){
  loadScene('battle');

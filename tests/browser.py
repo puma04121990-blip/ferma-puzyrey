@@ -160,5 +160,22 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
    shot(p,a)
   expect(p.get_by_role('dialog')).to_contain_text('Повтор не даёт')
   c.close();print('Expansion fixture only: L10 win → separate awards → reload → L11 gate → earned rare card → no repeat payout.')
+  c,p=setup(390,768,False)
+  p.evaluate("""async () => {
+    const {store,KEY}=await import('/src/model/profile.mjs');
+    let first=store(localStorage,'backup-first',{type:'win',level:'L01',stars:2},0);
+    store(localStorage,'backup-second',{type:'win',level:'L02',stars:3},first.rev);
+    localStorage.removeItem(KEY);
+   }""")
+  p.reload()
+  expect(p.get_by_label('Монеты: 100')).to_be_visible()
+  expect(p.get_by_role('status')).to_contain_text('Открыта резервная копия')
+  click(p,'settings');click(p,'toggle:sound')
+  expect(loc(p,'toggle:sound')).to_have_attribute('aria-pressed','false')
+  p.reload()
+  expect(p.get_by_label('Монеты: 100')).to_be_visible()
+  expect(p.get_by_role('status')).to_have_count(0)
+  click(p,'settings');expect(loc(p,'toggle:sound')).to_have_attribute('aria-pressed','false')
+  c.close();print('Missing primary restore: prior progress, warning, next write, and reload.')
   assert not errs,errs
   b.close()

@@ -68,9 +68,20 @@ export function change(prev,id,cmd,now=Date.now()){
  p.rev++;p.events=[...p.events.slice(-127),id];return validate(p);
 }
 const read=(storage,k)=>{const v=storage.getItem(k);return v===null?null:JSON.parse(v);};
+const recovery=(storage,key)=>{
+ try{
+  const raw=storage.getItem(key);
+  return raw===null?{status:'missing'}:{status:'valid',value:validate(JSON.parse(raw))};
+ }catch{return {status:'invalid'};}
+};
 export function open(storage){
- try{const p=read(storage,KEY);if(p)return {value:validate(p),warning:''};}
- catch{try{const p=read(storage,KEY+'.backup');if(p)return {value:validate(p),warning:'Основная запись повреждена. Открыта резервная копия.'};}catch{}return {value:fresh(),warning:'Сохранение недоступно. Запись отключена, чтобы не потерять данные.',readOnly:true};}
+ const primary=recovery(storage,KEY);
+ if(primary.status==='valid')return {value:primary.value,warning:''};
+ const backup=recovery(storage,KEY+'.backup');
+ if(backup.status==='valid')return {value:backup.value,warning:
+  primary.status==='missing'?'Основная запись отсутствует. Открыта резервная копия.':'Основная запись повреждена. Открыта резервная копия.'};
+ if(primary.status!=='missing'||backup.status!=='missing')
+  return {value:fresh(),warning:'Сохранение недоступно. Запись отключена, чтобы не потерять данные.',readOnly:true};
  const p=fresh();
  try{
   const v=read(storage,'babyl-atlas-2026-v1');

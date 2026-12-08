@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fresh,change,store,open,dayKey,KEY} from '../src/model/profile.mjs';
-function memory(){const d=new Map();return {getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,v)};}
+function memory(){const d=new Map();return {getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,v),removeItem:k=>d.delete(k)};}
 function wins(n=5){let p=fresh();for(let i=1;i<=n;i++)p=change(p,'win:'+i,{type:'win',level:'L0'+i,stars:2});return p;}
 test('five first wins, better replay, repeat duplicate, and designed economy',()=>{
  let p=wins();assert.deepEqual([p.coins,p.seeds],[500,10]);
@@ -51,4 +51,28 @@ test('a simulated 50-level progression: five chapter claims, no bonus replay',()
  p=change(p,'replay:50',{type:'win',level:'L50',stars:3});
  assert.equal(p.coins,5750);assert.equal(p.best.L50,3);
  assert.throws(()=>change(p,'invalid:51',{type:'win',level:'L51',stars:3}));
+});
+
+test('a missing primary restores the last backup and preserves it on the next write',()=>{
+ const m=memory();const p=store(m,'1',{type:'win',level:'L01',stars:2},0);
+ store(m,'2',{type:'win',level:'L02',stars:3},p.rev);
+ const backup=m.getItem(KEY+'.backup');m.removeItem(KEY);
+ const restored=open(m);
+ assert.deepEqual(restored.value.best,{L01:2});
+ assert.deepEqual([restored.value.coins,restored.value.seeds],[100,2]);
+ assert.match(restored.warning,/отсутствует.*резервная/);assert.notEqual(restored.readOnly,true);
+ store(m,'recover:skip',{type:'lesson',value:'skip'},restored.value.rev);
+ const reopened=open(m);
+ assert.equal(reopened.warning,'');assert.equal(reopened.value.lesson,'skip');
+ assert.equal(reopened.value.coins,100);assert.deepEqual(reopened.value.best,{L01:2});
+ assert.equal(m.getItem(KEY+'.backup'),backup);
+});
+test('only two absent records allow a new profile; unusable records are not overwritten',()=>{
+ const clean=memory();assert.deepEqual(open(clean),{value:fresh(),warning:''});
+ for(const key of [KEY,KEY+'.backup']){
+  const broken=memory();broken.setItem(key,'null');
+  assert.equal(open(broken).readOnly,true);
+  assert.throws(()=>store(broken,'new',{type:'lesson',value:'skip'},0),/Не удалось сохранить/);
+  assert.equal(broken.getItem(key),'null');assert.equal(broken.getItem(key===KEY?KEY+'.backup':KEY),null);
+ }
 });
