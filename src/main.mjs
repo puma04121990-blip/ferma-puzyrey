@@ -1,4 +1,4 @@
-import {mapView,terminalCaption} from './content/release.mjs';
+import {districtOf,mapView,terminalCaption} from './content/release.mjs';
 import {atlasLayer,rewardPair,goalSeal,upgradeIllustration,helpDiagram} from './view/presentation.mjs';
 import {asset} from './view/asset.mjs';
 import {aimAt,maxAngle} from './engine/aim.mjs';
@@ -21,7 +21,7 @@ function warmLite(k){
 }
 function loadScene(k){
  if(skin[k])return;
- const i=lowPriorityImage(({world:'map',farmyard:'farm'}[k]||k));
+ const i=lowPriorityImage(({world:'map',farmyard:'farm','world-corn':'map-corn'}[k]||k));
  skin[k]=i.decode().then(()=>background.classList.add(k),()=>delete skin[k]);
 }
 loadScene('menu');
@@ -92,7 +92,9 @@ function menu(){
   const n=document.createElement('p');n.className='storage-note';n.setAttribute('role','status');n.textContent=initial.warning;view.append(n);}
 }
 function map(district){
- loadScene('world');warmLite('battle');warmLite('farm');const info=mapView(profile,levels,district);
+ const info=mapView(profile,levels,district),corn=info.district===1;
+ main.dataset.mapRegion=corn?'corn':'village';
+ loadScene(corn?'world-corn':'world');warmLite(corn?'battle-corn':'battle');warmLite('farm');
  currentMapDistrict=info.district;
  const pager=info.districts.length>1?'<div class="map-pages" aria-label="Районы">'+info.districts.map(n=>
   '<button class="wood" aria-pressed="'+(n===info.district)+'" data-do="district:'+n+'" aria-label="Район '+(n+1)+'">'+(n+1)+'</button>').join('')+'</div>':'';
@@ -171,7 +173,9 @@ function settings(){
 function picture(type){return type?'<img src="'+readFruit(type)+'" alt="'+(titles[type]??'')+'">':'';}
 function start(level,keep=false,restore=null,practice=false){
  practiceLesson=level===tutorial&&practice;
- loadScene('battle');
+ const corn=level.num&&districtOf(level.num)===1;
+ main.dataset.battleRegion=corn?'corn':'village';
+ loadScene(corn?'battle-corn':'battle');
  show('<header class="game-head">'+round('exit','home','На карту')+logo+'<button class="paper goal" data-do="goal"><b>'+
   (level===tutorial?'Обучение':'Уровень '+level.num)+'</b><span id="goal">Цель</span></button>'+round('pause','pause','Пауза')+'</header>'+
  '<div class="field"><canvas tabindex="0" aria-label="Игровое поле: наведи, затем отпусти. Клавиатура: стрелки и пробел."></canvas>'+

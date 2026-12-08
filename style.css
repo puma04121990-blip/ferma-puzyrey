@@ -113,3 +113,8 @@ button.wood,button.green,button.blue,button.paper{min-height:44px;padding:4px 12
  [data-scene=map] .backdrop{background-color:#527f2f;background-position:center top;background-size:100% calc(100% - 59px)}
  .map-stops .map-node{width:clamp(39px,12dvh,52px);font-size:clamp(17px,5dvh,23px)}
 }
+
+[data-scene=map][data-map-region=corn] .backdrop{background-image:url(assets/map-corn-lite.webp)}
+[data-scene=map][data-map-region=corn] .backdrop.world-corn{background-image:url(assets/map-corn.webp)}
+[data-scene=game][data-battle-region=corn] .backdrop{background-image:url(assets/battle-corn-lite.webp)}
+[data-scene=game][data-battle-region=corn] .backdrop.battle-corn{background-image:url(assets/battle-corn.webp)}

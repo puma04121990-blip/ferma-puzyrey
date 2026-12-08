@@ -186,13 +186,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   expect(loc(p,'harvest-one')).to_have_count(0)
   expect(p.get_by_label('Монеты: 160')).to_be_visible()
   c.close();print('An open farm updates both plot labels at the tomato deadline; +60 exactly once.')
-  # Draft Cornfield levels are injected here for testing; normal builds still stop at 10.
-  c=b.new_context(viewport={'width':390,'height':768},has_touch=True);p=c.new_page();p.set_default_timeout(3700)
-  p.on('pageerror',lambda e:errs.append(str(e)))
-  p.route('**/src/content/first.mjs',lambda route:route.fulfill(content_type='application/javascript',body=
-   (ROOT/'src/content/first.mjs').read_text()+
-   '\nimport {cornfieldLevels} from "./corn.mjs";levels.push(...cornfieldLevels);'))
-  p.goto(url)
+  c,p=setup(390,768,True)
   p.evaluate("""async () => {
     const {change,fresh,KEY}=await import('/src/model/profile.mjs');
     let p=fresh();for(let i=1;i<=5;i++)p=change(p,'fixture:'+i,{type:'win',level:'L0'+i,stars:2});
@@ -223,20 +217,24 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
    if exchange:click(p,'swap')
    shot(p,a)
   expect(p.get_by_role('dialog')).to_contain_text('Повтор не даёт')
-  print('Real L06–L10 → separate awards → reload → staged L11 gate → earned rare card → no repeat payout.')
-  click(p,'map');click(p,'level:10')
+  print('Real L06–L10 → separate awards → reload → L11 gate → earned rare card → no repeat payout.')
+  click(p,'map');p.locator('.backdrop.world-corn').wait_for()
+  cap(p,'corn-01-map');click(p,'level:10')
   for i in range(11,21):
    click(p,'go')
+   if i==11:
+    p.locator('.backdrop.battle-corn').wait_for()
+    cap(p,'corn-02-battle')
    for a,exchange,_ in ROUTES['L'+str(i)]:
     if exchange:click(p,'swap')
     shot(p,a)
    if i<20:click(p,'advance')
   expect(p.get_by_role('dialog')).to_contain_text('Глава пройдена!')
-  expect(p.get_by_role('dialog')).to_contain_text('Кукурузные поля')
+  expect(p.get_by_role('dialog')).to_contain_text('Кукурузные поля');cap(p,'corn-03-victory')
   click(p,'map');expect(loc(p,'level:20')).to_have_count(0)
   click(p,'farm');expect(p.get_by_label('Монеты: 2300')).to_be_visible()
   expect(p.get_by_label('Семена: 46')).to_be_visible()
-  c.close();print('Staged L11–L20 verified with ordinary touch shots, separate chapter awards, no nonexistent L21.')
+  c.close();print('Released L11–L20 verified with ordinary touch shots, separate chapter awards, no nonexistent L21.')
 
   c,p=setup(390,768,False)
   p.evaluate("""async () => {

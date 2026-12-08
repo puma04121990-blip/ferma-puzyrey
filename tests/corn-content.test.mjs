@@ -7,8 +7,8 @@ import {aimAt} from '../src/engine/aim.mjs';
 import {create,predict,resolve,progress,swap} from '../src/engine/round.mjs';
 import {byID,reach} from '../src/engine/grid.mjs';
 const routes=JSON.parse(readFileSync(new URL('./routes.json',import.meta.url)));
-test('The Cornfield layouts are held back until their district scenes and player journey are ready',()=>{
- assert.equal(levels.at(-1).num,10);
+test('The ten Cornfield levels are present as the second district',()=>{
+ assert.equal(levels.at(-1).num,20);
  assert.deepEqual(cornfieldLevels.map(l=>l.num),[11,12,13,14,15,16,17,18,19,20]);
 });
 for(const l of cornfieldLevels)test(l.id+' authored Cornfield has an anchored setup and ordinary-shot routes at scaled input',()=>{

@@ -1,5 +1,6 @@
 import {chapterEnds,chapterLabels,crops,unlocked} from '../model/profile.mjs';
 const pins=[[34,86],[23,79],[41,72],[69,69],[82,63],[61,58],[38,54],[33,48],[58,42],[74,37]];
+const cornPins=[[38,86],[23,79],[10,72],[22,65],[46,61],[78,57],[68,50],[30,45],[55,36],[79,28]];
 export const districtOf=num=>Math.floor((num-1)/10);
 const chapterFor=district=>chapterEnds[(district+1)*10];
 export function releasedChapters(levels){
@@ -11,7 +12,7 @@ export function mapView(p,released,selected){
  const districts=[...new Set(released.map(k=>districtOf(k.num)))];
  const dist=districts.includes(given)&&selected!==undefined?given:districtOf(released[current]?.num??1);
  const items=released.flatMap((l,i)=>districtOf(l.num)!==dist?[]:[{
-  level:l,index:i,pin:pins[(l.num-1)%10],locked:i>current,stars:p.best[l.id]??0
+  level:l,index:i,pin:(dist===1?cornPins:pins)[(l.num-1)%10],locked:i>current,stars:p.best[l.id]??0
  }]);
  const caption=chapterLabels[chapterFor(dist)]+(items.length?' · '+items[0].level.num+'–'+items.at(-1).level.num:'');
  return {caption,district:dist,districts,items};
