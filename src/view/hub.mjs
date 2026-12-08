@@ -26,8 +26,8 @@ export function bodies(key,p,btn,t=Date.now(),sub=''){
   const mode=sub||'common', collected=Object.keys(p.collection).length;
   return '<div class="empty paper"><strong>Открыто '+collected+'/2</strong><div class="catalog-mini">'+
   btn('collection:common','Обычные')+btn('collection:rare','Редкие')+btn('collection:season','Праздничные')+'</div></div>'+
-  (mode!=='common'?'<div class="empty paper">'+(mode==='rare'?'Карточки глав открываются в расширенной кампании.':'Пока нет доступных наборов.')+'</div>':
-   Object.entries(crops).map(([k,c])=>'<div class="info-card paper">'+(p.collection[k]?img(k):'<span aria-hidden="true">◆</span>')+
+  (mode!=='common'?'<div class="empty paper">'+(mode==='rare'?'<strong>🔒 Деревенский старт</strong><p>Карточка главы откроется после уровня 10 в расширенной кампании.</p>':'Пока нет доступных наборов.')+'</div>':
+   Object.entries(crops).map(([k,c])=>'<div class="info-card paper">'+(p.collection[k]?img(k):'<span class="silhouette" aria-hidden="true">'+img(k)+'</span>')+
    '<div><h2>'+c.title+'</h2><p>'+(p.collection[k]?'Найдено':'Закрыто · собери первый урожай')+'</p></div>'+btn('card:'+k,'Подробнее')+'</div>').join(''));
  }
  if(key==='shop'){
@@ -56,7 +56,11 @@ export function detail(key,p,btn,t=Date.now()){
  }
  if(key==='daily'){
   const now=dayKey(t),available=p.day===null||p.day<now;
-  const cells=daily.map((g,i)=>'<span class="'+(i===p.dayIndex?'today':'')+'">'+(i+1)+' · '+gift(g)+'</span>').join('');
+  const cycleEnded=!available&&p.dayIndex===0;
+  const cells=daily.map((g,i)=>{
+   const claimed=i<p.dayIndex||cycleEnded,today=available&&i===p.dayIndex;
+   return '<span class="'+(today?'today':claimed?'claimed':'future')+'"><b>День '+(i+1)+'</b><br>'+gift(g)+'<br>'+(claimed?'✓ Получено':today?'Сегодня':'Позже')+'</span>';
+  }).join('');
   return '<div class="dates">'+cells+'</div><p>'+(available?'Сегодня: '+gift(daily[p.dayIndex]):'Сегодня уже получено. Новый день в 00:00 UTC+10.')+'</p>'+
     (available?btn('claim','Забрать','green'):'')+btn('close','Закрыть');
  }

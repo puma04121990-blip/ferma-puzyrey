@@ -215,7 +215,7 @@ function tick(t){
 async function result(){
  phase=state.outcome;
  const lesson=state.level===tutorial,won=phase==='won',bonus=!profile.best[state.level.id],oldBest=profile.best[state.level.id]??0;
- if(!won){if(!lesson)await commit({type:'round'},'lost:'+runId);modal('<img class="crest" src="'+asset('support.webp')+'" alt="">'+title('Попробуй ещё!')+'<p>'+state.reason+'</p><p>'+state.level.goals.map(g=>textGoal(g,state)).join(' · ')+'</p>'+btn('restart','Повторить','green')+btn('map','К карте'),'result');return;}
+ if(!won){if(!lesson)await commit({type:'round'},'lost:'+runId);modal('<img class="crest" src="'+asset('support.webp')+'" alt="">'+title('Попробуй ещё!')+'<p>'+state.reason+'</p><p>'+state.level.goals.map(g=>g.key==='clear'?'Осталось плодов: '+[...state.field.values()].filter(t=>t.kind==='fruit').length:textGoal(g,state)).join(' · ')+'</p>'+btn('restart','Повторить','green')+btn('map','К карте'),'result');return;}
  const c=lesson?{type:'lesson',value:'done'}:{type:'win',level:state.level.id,stars:rating(state)};
  const id='win:'+runId;
  const wasFirst=!oldBest,chapter=chapterEnds[state.level.num], ok=await commit(c,id);const last=state.level.num===levels.length;
@@ -271,7 +271,7 @@ main.addEventListener('click',async e=>{
  }
  if(a==='pick'){
   if(!profile.boosts[arg]&&!levels[prepared].practice?.[arg]){
-   const info=document.createElement('p');info.className='small';info.textContent=boosts[arg].details+' Заряд можно взять в магазине.';b.closest('.sheet').append(info);return;
+   let info=b.closest('.sheet').querySelector('.boost-help');if(!info){info=document.createElement('p');info.className='small boost-help';b.closest('.sheet').append(info);}info.textContent=boosts[arg].details+' Заряд можно взять в магазине.';return;
   }
   preArm=preArm===arg?'':arg;preview(prepared,true);
  }
