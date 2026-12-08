@@ -127,7 +127,8 @@ function goHarvest() {
   byId('harvest-fruits').textContent = 'Убрано плодов: ' + result.score;
   byId('harvest-reward').textContent = result.reward ? '+' + result.reward + ' монет' : 'Рекорд не улучшен, новых монет нет';
   byId('harvest-wallet').textContent = String(profile.balance);
-  byId('harvest-art').src = cardArt(result.fruit && result.fruit !== 'chick' ? 'fruits/' + result.fruit + '.png' : 'ui/logo-farm.webp');
+  byId('harvest-art').src = cardArt(result.fruit === 'chick' ? 'characters/chick.webp'
+    : result.fruit ? 'fruits/' + result.fruit + '.png' : 'ui/logo-farm.webp');
   const card = byId('harvest-card');
   card.hidden = !result.card;
   card.textContent = result.card ? 'Новая карточка: «' + result.card + '»' : '';
@@ -234,6 +235,7 @@ function goMap(chapterIndex = null, focusPage = null) {
   const activeChapter = active < 0 ? CHAPTERS.length - 1 : CHAPTERS.findIndex(c => c.levels.includes(CAMPAIGN[active]));
   shownChapter = chapterIndex ?? activeChapter;
   const chapter = CHAPTERS[shownChapter];
+  if (chapter.id === 'greenhouse') void revealBackdrop('greenhouse');
   const nodes = makeNodes(chapter);
   const sheet = trail.parentElement;
   sheet.dataset.chapter = chapter.id;
@@ -272,6 +274,11 @@ function goMap(chapterIndex = null, focusPage = null) {
 }
 
 function launch(config) {
+  const chapter = config.id.split('-')[0];
+  screens.game.dataset.chapter = chapter;
+  const greenhouse = chapter === 'greenhouse';
+  byId('level-chapter-name').hidden = !greenhouse;
+  if (greenhouse) void revealBackdrop('greenhouse');
   show('game');
   nextLevel = config.id === TUTORIAL.id ? CAMPAIGN[0] : CAMPAIGN[CAMPAIGN.indexOf(config) + 1] ?? null;
   byId('game-coins').textContent = String(profile.balance);

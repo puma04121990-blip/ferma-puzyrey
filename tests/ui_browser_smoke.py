@@ -156,6 +156,12 @@ async def test_second_chapter(browser):
             await page.locator("#rainbow").tap()
         if level in (16, 18):
             assert "Цыплята" in await page.locator(".objective").inner_text()
+        if level == 16:
+            await page.wait_for_function("""async () => {
+                const chick = new Image(); chick.src = "./assets/characters/chick.webp";
+                await chick.decode(); return chick.naturalWidth === 192;
+            }""")
+            await page.screenshot(path=str(ARTIFACTS / "chick-first-rescue.png"))
         if level == 11:
             assert "Ящик:" in await page.locator("#field-hint").inner_text()
             await page.screenshot(path=str(ARTIFACTS / "chapter-two-crate.png"))
@@ -176,6 +182,10 @@ async def test_second_chapter(browser):
             if index < len(route) - 1:
                 await page.wait_for_function("!document.querySelector('#swap').disabled")
         await page.wait_for_function("document.querySelector('#modal').dataset.phase === 'won'")
+        if level == 16:
+            assert await page.locator("#result-fruit").is_visible()
+            assert (await page.locator("#result-fruit").get_attribute("src")).endswith("/chick.webp")
+            assert "Цыплята 1/1" in await page.locator("#result-goal-text").inner_text()
         if level == 18:
             assert "Цыплята 2/2" in await page.locator("#result-goal-text").inner_text()
         if level < 18:
@@ -275,6 +285,8 @@ async def test_greenhouse(browser):
     await page.locator("#menu-play").tap()
     assert await page.locator("#map-chapter-label").inner_text() == "Глава 3 · уровней: 10"
     assert await page.locator(".map-medal:disabled").count() == 9
+    await page.wait_for_function("document.documentElement.dataset.greenhouseArt === 'ready'")
+    assert "chapter-greenhouse.webp" in await page.locator(".map-sheet").evaluate("el => getComputedStyle(el).backgroundImage")
     await page.screenshot(path=str(ARTIFACTS / "greenhouse-map.png"))
     await page.locator("#map-level-19").tap()
     for level, route in [
@@ -293,6 +305,8 @@ async def test_greenhouse(browser):
         if level == 19:
             assert await page.locator("#field-hint").get_attribute("data-mechanic") == "glass"
             assert "Теплица" in await page.locator("#field-hint").inner_text()
+            assert await page.locator("#level-chapter-name").is_visible()
+            assert "chapter-greenhouse.webp" in await page.locator("#game-screen").evaluate("el => getComputedStyle(el).backgroundImage")
             await page.screenshot(path=str(ARTIFACTS / "greenhouse-intro.png"))
         assert await page.locator("#bomb").is_disabled()
         if level == 24:

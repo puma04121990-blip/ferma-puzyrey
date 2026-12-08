@@ -39,6 +39,8 @@ test('VK preview includes local dependencies and the complete tracked art and ve
 
   const expected = new Map([
     ['assets/backgrounds/chapter-orchard.webp','d7fb662593cdef861df53f6a8b5dd4bffd2409d42a12c0c5cca10d512fa3c337'],
+    ['assets/backgrounds/chapter-greenhouse.webp','1d34804ed698fb6b2a203ffba7dcb5e8ad749dbeecbe0eef7a751c36da04cfc9'],
+    ['assets/characters/chick.webp','de4debcaa8ae3e03d4db88951d9176fcf74b1c3d861b1136385907116518cad6'],
     ['assets/ui/logo-farm.webp','5cc3adc14fe6f654f0906ff7454731b27a15e50f2e3156deefdcf2f14a27b57b'],
     ['src/vendor/VK-BRIDGE-LICENSE','15752ef20d62ef8f9b56deb04f8afbcb05d63823215ef2a2325da0890c940ab9'],
     ['src/vendor/vk-bridge.min.js','bd08f0a2f88b6b9d10935da31723fc4a9678c6a92ecd5acf15966263ab8ab8df'],

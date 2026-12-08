@@ -30,6 +30,7 @@ const hint = document.getElementById('field-hint');
 const paths = {
   apple:'assets/fruits/apple.png', pear:'assets/fruits/pear.png', grape:'assets/fruits/grape.png',
   orange:'assets/fruits/orange.png', watermelon:'assets/fruits/watermelon.png',
+  chick:'assets/characters/chick.webp',
   cannonBase:'assets/cannon/cannon-base.png', cannonBarrel:'assets/cannon/cannon-barrel.png',
   bomb:'assets/boosters/bomb.png', fireball:'assets/boosters/fireball.png', rainbow:'assets/boosters/rainbow.png', aimDot:'assets/effects/aim-dot.png', aimContact:'assets/effects/aim-contact.png'
 };
@@ -120,6 +121,11 @@ function paintSprite(name, x, y, size, height = size) {
     ctx.restore(); return;
   }
   if (name === CHICK) {
+    const chick = sprites.chick;
+    if (chick?.complete && chick.naturalWidth) {
+      ctx.drawImage(chick, x-size/2, y-height/2, size, height);
+      return;
+    }
     ctx.save(); ctx.translate(x, y); ctx.scale(size, height);
     ctx.strokeStyle = '#713a19'; ctx.lineWidth = .055;
     ctx.fillStyle = '#ffd35c'; ctx.beginPath(); ctx.ellipse(-.07, .11, .38, .30, -.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -384,8 +390,9 @@ function updateUI() {
     ? (harvest ? 'Цель выполнена · ' + harvest : 'Цель выполнена')
     : (harvest || `Осталось плодов: ${game.board.size}`);
   const resultFruit = document.getElementById('result-fruit');
-  resultFruit.hidden = !game.goal || game.goal.fruit === CHICK || !ended;
-  if (game.goal && game.goal.fruit !== CHICK) resultFruit.src = `./assets/fruits/${game.goal.fruit}.png`;
+  resultFruit.hidden = !game.goal || !ended;
+  if (game.goal) resultFruit.src = game.goal.fruit === CHICK
+    ? './assets/characters/chick.webp' : `./assets/fruits/${game.goal.fruit}.png`;
   document.getElementById('result-harvest').hidden = !won;
   for (const id of ['game-top', 'game-arena', 'game-bottom']) {
     document.getElementById(id).inert = paused || ended;

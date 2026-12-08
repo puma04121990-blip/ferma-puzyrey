@@ -2,9 +2,11 @@
 :root {
   --orchard-art-source: url('../assets/backgrounds/gameplay-orchard.png');
   --map-art-source: url('../assets/backgrounds/chapter-orchard.webp');
+  --greenhouse-art-source: url('../assets/backgrounds/chapter-greenhouse.webp');
 }
 :root[data-orchard-art="ready"] { --orchard-art:var(--orchard-art-source); }
 :root[data-map-art="ready"] { --map-art:var(--map-art-source); }
+:root[data-greenhouse-art="ready"] { --greenhouse-art:var(--greenhouse-art-source); }
 :root { color-scheme: light; font-family: system-ui, 'Trebuchet MS', Arial, sans-serif; background: #66391e; color: #fff2cc; }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
@@ -218,12 +220,21 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fffbd9; outline
 .modal[data-phase=won] #modal-farm { min-width:111px; min-height:44px; }
 .greenhouse-trail { display:none; position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 .map-sheet[data-chapter=greenhouse] {
-  background: linear-gradient(90deg, #153d3f26 1%, transparent 1% 98%, #153d3f26 98%) 0 0 / 22% 100%,
-    linear-gradient(#21625314 1%, transparent 1% 98%, #21625320 98%) 0 0 / 100% 20%,
+  background: linear-gradient(180deg,#13392943 0%, transparent 28%,#25411d24),
+    var(--greenhouse-art, none) center / cover no-repeat,
     linear-gradient(145deg,#97cfc9 0%, #72a58c 40%,#587f45 70%,#2f5433);
 }
+#game-screen[data-chapter=greenhouse] {
+  background: linear-gradient(180deg,#192b3255,#2b391333),
+    var(--greenhouse-art, none) center / cover no-repeat,
+    linear-gradient(145deg,#87c4c0,#c6d17b);
+}
+#game-screen[data-chapter=greenhouse] .arena {
+  background: linear-gradient(180deg,#34444638,transparent 58%,#65452424);
+}
+.level-chapter-name { color:#fff1b3; font-size:clamp(8px,2.4cqw,11px); line-height:1; }
 .map-sheet[data-chapter=greenhouse] .greenhouse-trail { display:block; }
-.greenhouse-trail path { fill:none; stroke:#f0d7a1; stroke-width:6; stroke-linecap:round; }
+.greenhouse-trail path { fill:none; stroke:#e6c482; stroke-width:6; stroke-linecap:round; filter: drop-shadow(0 1px 0 #825c34); }
 .boosters #fireball[aria-pressed=true] { border-color:#ffd370; box-shadow:inset 0 0 7px #ffbf78, 0 0 7px #f4a042; }
 #fire-count { border-radius:1em; background:#fff0bf; color:#603610; padding:0 .35em; text-shadow:none; }
 

@@ -2,7 +2,7 @@ const pending = new Map();
 
 // The stylesheet is also the single source of paths for the optimized VK ZIP.
 export function revealBackdrop(kind) {
-  if (!['orchard','map'].includes(kind)) return Promise.resolve(false);
+  if (!['orchard','map','greenhouse'].includes(kind)) return Promise.resolve(false);
   if (pending.has(kind)) return pending.get(kind);
   const root = document.documentElement;
   const source = getComputedStyle(root).getPropertyValue('--'+kind+'-art-source').trim();
