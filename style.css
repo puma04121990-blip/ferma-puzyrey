@@ -95,3 +95,21 @@ button.wood,button.green,button.blue,button.paper{min-height:44px;padding:4px 12
  .sheet-preview .pickrow img{height:20px}.sheet-preview .pickrow button{min-height:42px}
  .sheet-preview .reward-medal{padding:2px 3px}
 }
+@media (orientation:portrait) and (max-height:560px){
+ .sheet-preview{gap:4px;padding:7px 8px}
+ .sheet-preview h2{padding:4px;font-size:clamp(15px,3.8dvh,20px)}
+ .sheet-preview .mini-board{min-height:75px}
+ .sheet-preview .preview-goals,.sheet-preview .preview-loadout{padding:3px}
+ .sheet-preview .preview-goals h3,.sheet-preview .preview-loadout h3{margin-bottom:2px;padding:2px}
+ .sheet-preview .preview-target{padding:2px}
+ .sheet-preview .pickrow button{min-height:42px}
+ .sheet-preview .pickrow img{height:20px}
+ .sheet-preview .reward-tray{padding:1px 4px 3px}
+ .sheet-preview .preview-actions button{padding-block:5px}
+}
+.map-stops{position:absolute;inset:0;pointer-events:none}.map-stops .map-node{pointer-events:auto}
+@media (orientation:landscape) and (max-height:520px){
+ .map-stops{bottom:59px}
+ [data-scene=map] .backdrop{background-color:#527f2f;background-position:center top;background-size:100% calc(100% - 59px)}
+ .map-stops .map-node{width:clamp(39px,12dvh,52px);font-size:clamp(17px,5dvh,23px)}
+}
