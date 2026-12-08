@@ -118,7 +118,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   click(p,'practice');p.go_back()
   expect(p.get_by_role('dialog')).to_contain_text('Пауза')
   click(p,'resume')
-  p.evaluate("Storage.prototype.setItem = function(){throw new Error('test denial')}")
+  p.evaluate("() => {Storage.prototype.setItem = function(){throw new Error('test denial')}}")
   p.locator('canvas').focus();p.keyboard.press('Space')
   expect(p.get_by_role('dialog')).to_contain_text('Не удалось сохранить')
   expect(loc(p,'retry-save')).to_be_visible()
