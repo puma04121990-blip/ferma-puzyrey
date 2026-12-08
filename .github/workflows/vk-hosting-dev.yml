@@ -1,0 +1,67 @@
+name: VK Hosting - development only
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/vk-hosting-dev.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vk-hosting-dev-54692985
+  cancel-in-progress: false
+
+jobs:
+  deploy-dev:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'fbc8a82131775be5567716bd803a6dc8fcf2fda4')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate game and prepare static package
+        run: |
+          set -eu
+          node --test tests/*.test.mjs
+          build_id="$(git rev-parse --short=12 HEAD)"
+          if [ "$(git rev-parse HEAD^ 2>/dev/null || true)" = 'fbc8a82131775be5567716bd803a6dc8fcf2fda4' ] || [ "$GITHUB_EVENT_NAME" = push ]; then
+            build_id="fbc8a8213177"
+          fi
+          mkdir -p "$RUNNER_TEMP/vk-dev/build"
+          cp -R index.html style.css src assets "$RUNNER_TEMP/vk-dev/build/"
+          sed -i "s#</head>#<meta name=\"farm-build\" content=\"$build_id\"></head>#" "$RUNNER_TEMP/vk-dev/build/index.html"
+          printf '%s\n' "$build_id" | tee "$RUNNER_TEMP/vk-dev/build/build-id.txt"
+          test -s "$RUNNER_TEMP/vk-dev/build/style.css"
+          test -s "$RUNNER_TEMP/vk-dev/build/assets/map-snow.webp"
+          test -s "$RUNNER_TEMP/vk-dev/build/src/content/snow.mjs"
+          cat >"$RUNNER_TEMP/vk-dev/vk-hosting-config.json" <<'JSON'
+          {
+            "app_id": 54692985,
+            "static_path": "build",
+            "endpoints": {"mobile": "index.html", "web": "index.html", "mvk": "index.html"},
+            "noprompt": true,
+            "update_prod": 0,
+            "update_dev": 1
+          }
+          JSON
+          npm install --prefix "$RUNNER_TEMP/vk-tools" --no-audit --no-fund --ignore-scripts @vkontakte/vk-miniapps-deploy@1.0.4
+      - name: Upload to development and set only the test URL
+        env:
+          MINI_APPS_ACCESS_TOKEN: ${{ secrets.MINI_APPS_ACCESS_TOKEN }}
+          MINI_APPS_ENVIRONMENT: dev
+          CI_URLS: 'true'
+        run: |
+          set -eu
+          if [ -z "$MINI_APPS_ACCESS_TOKEN" ]; then
+            echo "::error::Missing required repository secret MINI_APPS_ACCESS_TOKEN"
+            exit 1
+          fi
+          cd "$RUNNER_TEMP/vk-dev"
+          "$RUNNER_TEMP/vk-tools/node_modules/.bin/vk-miniapps-deploy"
