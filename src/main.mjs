@@ -9,10 +9,21 @@ import {open,store,boosts,decor,crops,unlocked,complete,chapterEnds,chapterLabel
 import {tabs,boosterButton,bodies,detail,timeLeft} from './view/hub.mjs';
 import {createBoard,readFruit,flying,img} from './view/board.mjs';
 const main=document.querySelector('#farm'),view=document.querySelector('#view'),dialog=document.querySelector('#dialog'),background=document.querySelector('.backdrop');
-const preloadedAtlas=[];
-function warmAtlas(){for(const n of ['cheer','support','bed-tomato','bed-upgraded','daily-crew','harvest-crew','shop-crew']){const i=new Image();i.src=asset(n+'.webp');i.decode().catch(()=>{});preloadedAtlas.push(i);}}
 const selector=s=>document.querySelector(s), prefix='babyl-atlas-2026-v1';
-const skin={};function loadScene(k){if(skin[k])return;const i=new Image();i.src=asset(({world:'map',farmyard:'farm'}[k]||k)+'.webp');skin[k]=i.decode().then(()=>background.classList.add(k),()=>delete skin[k]);}
+const skin={},lite=new Map();
+function lowPriorityImage(name){
+ const i=new Image();i.fetchPriority='low';i.src=asset(name+'.webp');return i;
+}
+function warmLite(k){
+ const net=navigator.connection;
+ if(lite.has(k)||net?.saveData||['slow-2g','2g'].includes(net?.effectiveType))return;
+ const i=lowPriorityImage(k+'-lite');lite.set(k,i);i.decode().catch(()=>lite.delete(k));
+}
+function loadScene(k){
+ if(skin[k])return;
+ const i=lowPriorityImage(({world:'map',farmyard:'farm'}[k]||k));
+ skin[k]=i.decode().then(()=>background.classList.add(k),()=>delete skin[k]);
+}
 loadScene('menu');
 const initial=open(localStorage);let profile=initial.value;
 const unique=()=>globalThis.crypto?.randomUUID?.()??Date.now()+'-'+Math.random().toString(36).slice(2);
@@ -53,17 +64,22 @@ function note(freq,dur=.1,level=.07){
  const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;g.gain.setValueAtTime(level,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(audio.destination);o.start();o.stop(t+dur);o.onended=()=>{o.disconnect();g.disconnect()};
 }
 let tune;let noteNo=0;
-function music(){clearInterval(tune);if(!profile.music||!audio||document.hidden)return;tune=setInterval(()=>{
- if(audio.state!=='running'||document.hidden)return;const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();o.frequency.value=[261.6,329.6,392,329.6,293.7,349.2,440,349.2][noteNo++%8];g.gain.setValueAtTime(.016,t);g.gain.exponentialRampToValueAtTime(.0001,t+.52);o.connect(g);g.connect(audio.destination);o.start();o.stop(t+.54);o.onended=()=>{o.disconnect();g.disconnect()};
+const quiet=()=>document.hidden||Boolean(state&&phase==='paused');
+function music(){clearInterval(tune);if(!profile.music||!audio||quiet())return;tune=setInterval(()=>{
+ if(audio.state!=='running'||quiet())return;const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();o.frequency.value=[261.6,329.6,392,329.6,293.7,349.2,440,349.2][noteNo++%8];g.gain.setValueAtTime(.016,t);g.gain.exponentialRampToValueAtTime(.0001,t+.52);o.connect(g);g.connect(audio.destination);o.start();o.stop(t+.54);o.onended=()=>{o.disconnect();g.disconnect()};
  },720);}
-function unlockAudio(){if(!audio&&window.AudioContext)audio=new AudioContext();audio?.resume().catch(()=>{});music();}
+function syncAudio(){
+ if(audio){const action=quiet()?'suspend':'resume';audio[action]().catch(()=>{});}
+ music();
+}
+function unlockAudio(){if(!audio&&window.AudioContext)audio=new AudioContext();syncAudio();}
 main.addEventListener('pointerdown',unlockAudio,{once:true});main.addEventListener('keydown',unlockAudio,{once:true});
 function show(html,key){
  cancelAnimationFrame(frame);frame=0;observer?.disconnect();state=null;board=null;canvas=null;pointer=null;flight=null;last=0;flare=[];hide();
  if(scene!==key&&!fromPop){
   try{history.pushState({babyl:key},'');}catch{}
  }
- scene=key;main.dataset.scene=key;view.innerHTML='<section class="scene '+key+'">'+html+'</section>';
+ scene=key;main.dataset.scene=key;view.innerHTML='<section class="scene '+key+'">'+html+'</section>';syncAudio();
 }
 const names={farm:'Моя ферма',harvest:'Урожай',collection:'Коллекция',shop:'Магазин'};
 let currentMapDistrict;
@@ -76,7 +92,7 @@ function menu(){
   const n=document.createElement('p');n.className='storage-note';n.setAttribute('role','status');n.textContent=initial.warning;view.append(n);}
 }
 function map(district){
- loadScene('world');const info=mapView(profile,levels,district);
+ loadScene('world');warmLite('battle');warmLite('farm');const info=mapView(profile,levels,district);
  currentMapDistrict=info.district;
  const pager=info.districts.length>1?'<div class="map-pages" aria-label="Районы">'+info.districts.map(n=>
   '<button class="wood" aria-pressed="'+(n===info.district)+'" data-do="district:'+n+'" aria-label="Район '+(n+1)+'">'+(n+1)+'</button>').join('')+'</div>':'';
@@ -259,23 +275,25 @@ async function result(){
 }
 function pause(){
  if(!state||['won','lost','paused','pending'].includes(phase))return;
- if(phase==='aiming')release();oldPhase=phase;phase='paused';cancelAnimationFrame(frame);frame=0;last=0;
+ if(phase==='aiming')release();oldPhase=phase;phase='paused';cancelAnimationFrame(frame);frame=0;last=0;syncAudio();
  modal(title('Пауза')+btn('resume','Продолжить','green')+btn('restart-check','Начать заново','blue')+btn('exit','К карте')+toggleButtons(),'paused');
 }
-function resume(){hide(true);phase=oldPhase||'ready';update();paint();if(flight||flare.length){last=0;frame=requestAnimationFrame(tick);}}
+function resume(){hide(true);phase=oldPhase||'ready';syncAudio();update();paint();if(flight||flare.length){last=0;frame=requestAnimationFrame(tick);}}
 function confirm(end){
  if(phase!=='paused'){pause();}
  modal(title(end?'Выйти на карту?':'Начать заново?')+'<p>Текущая попытка закончится.</p>'+btn('resume','Остаться','green')+
  btn(end?'discard':'restart',end?'Выйти':'Начать заново'),'confirm');
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInterval(tune);audio?.suspend().catch(()=>{});if(state)pause();}else if(audio){audio.resume().catch(()=>{});music();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state)pause();syncAudio();});
 document.addEventListener('keydown',e=>{
  if(e.key==='Tab'&&!dialog.hidden){const a=[...dialog.querySelectorAll('button:not(:disabled)')];if(e.shiftKey&&document.activeElement===a[0]){e.preventDefault();a.at(-1)?.focus();}else if(!e.shiftKey&&document.activeElement===a.at(-1)){e.preventDefault();a[0]?.focus();}}
  if(e.key!=='Escape')return;if(opened==='paused'||opened==='confirm')resume();else if(opened&&opened!=='result')hide(true);else if(!opened&&scene==='game')pause();else if(!opened&&scene!=='menu')menu();
 });
 window.addEventListener('popstate',e=>{
- if(scene==='game'&&state&&!['won','lost'].includes(phase)){
+ const keepResult=(phase==='won'||phase==='lost')&&(pendingAction||(phase==='won'&&opened==='result'&&retryAction));
+ if(scene==='game'&&state&&(keepResult||!['won','lost'].includes(phase))){
   try{history.pushState({babyl:'game'},'');}catch{}
+  if(keepResult)return;
   if(opened==='confirm')resume();else if(opened!=='paused'){if(!dialog.hidden)hide(true);pause();}return;
  }
  if(!['menu','map','farm','harvest','collection','shop'].includes(e.state?.babyl))return;
@@ -358,4 +376,4 @@ setInterval(()=>{
  }
 },1000);
 try{history.replaceState({babyl:'menu'},'');}catch{}
-menu();(window.requestIdleCallback||window.setTimeout)(()=>{loadScene('battle');loadScene('world');warmAtlas();});
+menu();(window.requestIdleCallback||window.setTimeout)(()=>warmLite('map'));

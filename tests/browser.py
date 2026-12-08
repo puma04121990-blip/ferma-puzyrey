@@ -177,5 +177,81 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   expect(p.get_by_role('status')).to_have_count(0)
   click(p,'settings');expect(loc(p,'toggle:sound')).to_have_attribute('aria-pressed','false')
   c.close();print('Missing primary restore: prior progress, warning, next write, and reload.')
+  c=b.new_context(viewport={'width':390,'height':768},has_touch=True);p=c.new_page();p.set_default_timeout(3700)
+  p.on('pageerror',lambda e:errs.append(str(e)))
+  p.add_init_script("""(() => {
+    const Original=window.AudioContext;
+    window.AudioContext=class extends Original{constructor(){super();window.testAudio=this;}};
+    let hidden=false;
+    Object.defineProperty(document,'hidden',{get:()=>hidden});
+    window.testVisible=value=>{hidden=!value;document.dispatchEvent(new Event('visibilitychange'));};
+  })()""")
+  p.goto(url);click(p,'map');click(p,'level:0');click(p,'go');click(p,'skip')
+  p.wait_for_function("window.testAudio?.state === 'running'")
+  cdp=c.new_cdp_session(p)
+  field=p.locator('canvas').bounding_box(); point={'x':field['x']+field['width']/2,'y':field['y']+field['height']/3}
+  cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[point]})
+  p.evaluate("window.dispatchEvent(new Event('orientationchange'))")
+  cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+  expect(p.locator('#moves')).to_have_text('6')
+  expect(loc(p,'swap')).to_be_enabled()
+  click(p,'pause')
+  p.wait_for_function("testAudio.state === 'suspended'")
+  p.evaluate("testVisible(false);testVisible(true)")
+  p.wait_for_timeout(120)
+  assert p.evaluate("testAudio.state")=='suspended'
+  click(p,'resume');p.wait_for_function("testAudio.state === 'running'")
+  expect(p.locator('#moves')).to_have_text('6')
+  shot(p,ROUTES['L01'][0][0]);expect(p.locator('#moves')).to_have_text('5')
+  c.close();print('Pause: audio suspended across background/return, resumes explicitly; rotated aim does not fire.')
+  c=b.new_context(viewport={'width':390,'height':768},has_touch=True);p=c.new_page();p.set_default_timeout(6500)
+  p.on('pageerror',lambda e:errs.append(str(e)))
+  request_log=[]
+  p.on('request',lambda r:request_log.append(r.url))
+  held={}
+  p.route('**/assets/*.webp',lambda r: held.setdefault(r.request.url.rsplit('/',1)[1],r)
+          if r.request.url.rsplit('/',1)[1] in ('menu.webp','map.webp','battle.webp','farm.webp') else r.continue_())
+  cdp=c.new_cdp_session(p)
+  cdp.send('Network.enable')
+  cdp.send('Network.emulateNetworkConditions',{'offline':False,'latency':150,'downloadThroughput':200000,'uploadThroughput':85000})
+  p.goto(url,wait_until='domcontentloaded')
+  def lite(name,css_class):
+   scene={'menu':'menu','map':'map','battle':'game','farm':'farm'}[name]
+   expect(p.locator('#farm')).to_have_attribute('data-scene',scene)
+   p.wait_for_function("(name) => performance.getEntriesByName(new URL('assets/'+name+'-lite.webp', location.href).href).length>0",arg=name)
+   assert p.locator('.backdrop').evaluate("(el) => getComputedStyle(el).backgroundImage").endswith(name+'-lite.webp")')
+   assert css_class not in p.locator('.backdrop').get_attribute('class').split()
+  def full(name,css_class):
+   key=name+'.webp'
+   assert key in held,request_log
+   held.pop(key).continue_()
+   p.locator('.backdrop.'+css_class).wait_for()
+   assert p.locator('.backdrop').evaluate("(el) => getComputedStyle(el).backgroundImage").endswith(name+'.webp")')
+  lite('menu','menu')
+  assert not any(u.rsplit('/',1)[-1] in ('map.webp','battle.webp','farm.webp','harvest-crew.webp','shop-crew.webp') for u in request_log)
+  full('menu','menu')
+  click(p,'map');lite('map','world');full('map','world')
+  click(p,'level:0');click(p,'go');click(p,'skip');lite('battle','battle');full('battle','battle')
+  click(p,'exit');click(p,'discard');click(p,'farm');lite('farm','farmyard');full('farm','farmyard')
+  c.close();print('Throttled cold start: visible lite backgrounds before full decode on menu, map, field and farm; no eager heavy art from other scenes.')
+  c,p=setup(390,768,True)
+  click(p,'map');click(p,'level:0');click(p,'go');click(p,'learn')
+  p.evaluate("""() => {
+   navigator.locks.request('babyl-atlas-profile',()=>new Promise(resolve=>{window.releaseTestSave=resolve;}));
+  }""")
+  p.wait_for_function('typeof window.releaseTestSave === "function"')
+  field=p.locator('canvas').bounding_box()
+  p.touchscreen.tap(round(field['x']+field['width']/2),round(field['y']+field['height']/3))
+  expect(p.locator('#goal')).to_have_text('Цель выполнена')
+  p.wait_for_function("async () => (await navigator.locks.query()).pending.some(l => l.name === 'babyl-atlas-profile')")
+  p.evaluate("window.addEventListener('popstate',()=>{window.backObserved=true;},{once:true});history.back()")
+  p.wait_for_function("window.backObserved && history.state?.babyl === 'game'")
+  expect(p.locator('#farm')).to_have_attribute('data-scene','game')
+  expect(p.get_by_role('dialog')).to_have_count(0)
+  p.evaluate('releaseTestSave()')
+  expect(p.get_by_role('dialog')).to_contain_text('Отличный выстрел')
+  click(p,'first')
+  expect(p.locator('.game-head .goal')).to_contain_text('Уровень 1')
+  c.close();print('Back during a delayed victory write cannot leave the finished board before its result.')
   assert not errs,errs
   b.close()
