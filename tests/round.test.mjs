@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {around,byID,cells} from '../src/engine/grid.mjs';
+import {trace,aimAt,maxAngle} from '../src/engine/aim.mjs';
+import {create,predict,resolve,progress,swap,rating} from '../src/engine/round.mjs';
+import {tutorial,first} from '../src/content/first.mjs';
+const fruit=(id,type,ice=0,origin='f'+id)=>({id,type,ice,kind:'fruit',origin});
+const crate=id=>({id,kind:'crate'});
+const level=(tiles,chicks=[],goals=[{key:'clear',count:1}],practice={})=>({...tutorial,tiles,chicks,goals,practice,shoots:7});
+const find=(s,accept,mode='normal')=>{
+ for(let i=0;i<220;i++){const a=i===0?0:((i%2?1:-1)*Math.ceil(i*.5)*.011);const p=predict(s,a,mode);if(accept(p))return p;}
+ throw Error('Fixture has no matching aim');
+}
+test('Hex neighbors are symmetric; row counts are 8 and 7',()=>{
+ assert.equal(cells.length,75);assert.equal(around(20).length,6);
+ for(const p of cells)for(const id of around(p.id))assert(around(id).includes(p.id));
+ assert.equal(byID.get(15),undefined);assert.equal(aimAt(900,600),maxAngle);
+});
+test('Tutorial geometry aligns center, ring and landing; no purchases',()=>{
+ const s=create(tutorial);const p=predict(s,0);assert.equal(p.cell,11);assert(Math.abs(p.path.at(-1).y-(20+Math.sqrt(3)*20))<1e-8);
+ assert.equal(resolve(s,p).matched.length,3);assert.equal(s.outcome,'won');assert.equal(resolve(s,p),null);
+});
+test('Right wall reflects with equal slopes and an empty reachable roof',()=>{
+ const p=trace(new Map(),.78);const [z,w,a]=p.path;assert.equal(w.x,300);
+ assert(Math.abs((w.y-z.y)/(w.x-z.x)+(a.y-w.y)/(a.x-w.x))<1e-8);
+ assert(Math.abs(a.y-20)<1e-8);assert(p.cell!==null);
+});
+test('L01 has two planned ordinary matches and a fair queue',()=>{
+ const s=create(first);
+ const a=find(s,p=>[1,2,3].includes(p.hit)&&p.cell!==null);assert.equal(resolve(s,a).matched.length,4);
+ assert.deepEqual(s.queue,['pumpkin','pumpkin']);
+ const b=find(s,p=>[5,6,7].includes(p.hit)&&p.cell!==null);assert.equal(resolve(s,b).matched.length,4);
+ assert.equal(s.outcome,'won');assert.equal(s.shots,4);assert.equal(rating(s),3);
+});
+test('Swap costs nothing and invalidates a stale plan',()=>{
+ const s=create(first),p=predict(s,0);swap(s);assert.deepEqual(s.queue,['pumpkin','tomato']);assert.equal(resolve(s,p),null);assert.equal(s.shots,6);
+});
+test('A group of two is retained; a winning last shot wins',()=>{
+ const a=create(level([fruit(3,'tomato')]));const aim=find(a,p=>p.hit===3&&p.cell!==null);
+ assert.equal(resolve(a,aim).matched.length,0);assert.equal(a.field.size,2);
+ const b=create({...tutorial,shoots:1});resolve(b,predict(b,0));assert.equal(b.shots,0);assert.equal(b.outcome,'won');assert.equal(rating(b),1);
+});
+test('Drops count once and a two-anchor chick is rescued only after both are gone',()=>{
+ const s=create(level([fruit(1,'tomato'),fruit(2,'tomato'),fruit(4,'pumpkin'),fruit(5,'pumpkin'),fruit(8,'corn')],
+  [{id:'A',anchors:[1,5]}],[{key:'rescue',count:1}],{}));
+ s.queue=['tomato','pumpkin'];
+ const a=find(s,p=>p.cell!==null&&around(p.cell).includes(1)&&around(p.cell).includes(2));
+ const log=resolve(s,a);assert.equal(log.matched.length,3);assert(log.fallen.some(t=>t.id===8));assert.equal(log.saved.length,0);
+ assert.equal(progress(s,{key:'collect',type:'corn'}),1);
+ const b=find(s,p=>p.cell!==null&&around(p.cell).includes(4)&&around(p.cell).includes(5));
+ assert.deepEqual(resolve(s,b).saved,['A']);assert.equal(s.outcome,'won');
+});
+test('Bomb removes a crate and only one ice stage per shot',()=>{
+ const s=create(level([crate(3),fruit(4,'tomato',2),fruit(7,'pumpkin')],[],[{key:'breakIce',count:1}],{bomb:2}));
+ const a=find(s,p=>p.direct.includes(3)&&p.direct.includes(4),'bomb');
+ resolve(s,a);assert.equal(progress(s,{key:'breakCrate'}),1);assert.equal(s.field.get(4).ice,1);assert.equal(progress(s,{key:'breakIce'}),0);
+ const b=find(s,p=>p.direct.includes(4),'bomb');resolve(s,b);
+ assert.equal(s.field.get(4).ice,0);assert.equal(progress(s,{key:'breakIce'}),1);assert.equal(s.practice.bomb,0);
+});
+test('No-cost invalid booster and predictable rainbow selection',()=>{
+ const s=create({...tutorial,practice:{rainbow:1,bomb:1}});
+ const p=find(s,p=>!p.valid,'bomb');assert.equal(resolve(s,p),null);assert.equal(s.practice.bomb,1);assert.equal(s.shots,tutorial.shoots);
+ const r=predict(s,0,'rainbow');assert.equal(r.type,'tomato');assert(r.valid);resolve(s,r);assert.equal(s.practice.rainbow,0);assert.equal(s.outcome,'won');
+});
+test('Fire tracks no more than three unique targets',()=>{
+ const s=create(level([fruit(2,'tomato'),fruit(3,'tomato'),fruit(4,'pumpkin'),fruit(11,'pumpkin'),fruit(19,'corn'),fruit(27,'corn')],[],[{key:'clear',count:1}],{fire:1}));
+ const p=predict(s,0,'fire');assert.equal(p.direct.length,3);assert.equal(new Set(p.direct).size,3);
+ resolve(s,p);assert.equal(s.practice.fire,0);assert.equal(s.shots,6);
+});

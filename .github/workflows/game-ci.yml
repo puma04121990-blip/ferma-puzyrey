@@ -1,0 +1,35 @@
+name: New farm CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Engine contract
+        run: node --test tests/round.test.mjs
+      - name: Install browser bindings
+        run: python -m pip install playwright==1.51.0
+      - name: Select browser
+        run: |
+          if command -v google-chrome >/dev/null; then
+            echo "BABYL_CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            python -m playwright install chromium
+          fi
+      - name: Verify the player journey
+        run: BABYL_CAPTURES=dist/captures python tests/browser.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: babyl-new-first-frames
+          path: dist/captures
