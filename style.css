@@ -225,3 +225,29 @@ button.wood,button.green,button.blue,button.paper{min-height:44px;padding:4px 12
 :root[data-farm-frame=short-wide] .map-stops{top:29px}
 .map-pages{pointer-events:none}
 .map-pages button{pointer-events:auto}
+
+/* The rendered soil is a tap target; its live crop layers sit above the scenery. */
+.farm-pin{width:clamp(114px,calc(var(--farm-vw,1vw)*42),218px);top:48.5%;transform:translate(-50%,-55%)}
+.farm-pin .farm-plot-surface{width:100%;min-height:66px;display:grid;place-items:end center;gap:0;position:relative;padding:0;border:0;border-radius:20px;background:transparent;color:#fff4ce;outline-offset:3px}
+.plot-chip{display:grid;justify-items:center;gap:0;padding:4px 10px 6px;border:1px solid #ffd585;border-radius:13px;background:#573b22ee;box-shadow:0 2px 6px #35241470;line-height:1.04;font-size:clamp(12px,calc(var(--farm-vw,1vw)*3.2),17px);white-space:nowrap}
+.plot-chip small{color:#fff3c8;font-size:.81em;font-variant-numeric:tabular-nums;margin-top:3px}
+.farm-pin[data-growth=empty] .plot-chip{background:#386b20ed}
+.farm-pin[data-growth=ripe] .plot-chip{background:#39751b;border-color:#fae776}
+.garden-art{display:block;width:100%;pointer-events:none}
+.plot-art{display:block;width:100%;overflow:visible}
+.farm-pin .garden-art{margin-bottom:-7px}
+.plot-leaves,.plot-fruit{transform-box:fill-box;transform-origin:center bottom;transition:transform .45s ease,opacity .45s ease}
+[data-growth=sprout] .plot-leaves{transform:scale(.38)}
+[data-growth=leaves] .plot-leaves{transform:scale(.78)}
+[data-growth=sprout] .plot-fruit,[data-growth=leaves] .plot-fruit{opacity:0;transform:scale(.25)}
+[data-growth=ripening] .plot-fruit{opacity:.9;transform:scale(.62);filter:saturate(.58)}
+[data-growth=ripe] .plot-fruit{opacity:1;transform:scale(1)}
+.plot-preview{width:min(72%,196px);border:1px solid #cf9a52;border-radius:12px;background:radial-gradient(ellipse at 50% 88%,#8a5a32 0 33%,transparent 34%),linear-gradient(#ddf0ad,#a2c471)}
+.garden-card-art{width:clamp(44px,calc(var(--farm-vw,1vw)*13),74px)}
+.farm .field-card .garden-art .plot-art{max-height:45px}
+:root[data-farm-frame=short-wide] .farm-pin{left:60%;top:44%;width:clamp(116px,calc(var(--farm-vh,1vh)*34),168px)}
+#farm[data-reduce=true] .plot-leaves,#farm[data-reduce=true] .plot-fruit{transition:none}
+@media (prefers-reduced-motion:reduce){.plot-leaves,.plot-fruit{transition:none}}
+
+[data-farm-expanded=true] .farm .hub-body{align-content:start;align-self:end;max-height:48%;min-height:0}
+[data-farm-expanded=true] .farm-pin{top:43.5%}

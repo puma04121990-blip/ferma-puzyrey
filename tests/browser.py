@@ -39,6 +39,29 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
    p.on('response',lambda r:errs.append(f'{r.status} {r.url}') if r.status>=400 else None)
    p.goto(url);return c,p
   c,p=setup(390,768,True)
+  fruit_art=p.evaluate('''async () => {
+    const {readFruit}=await import('/src/view/board.mjs');
+    return await Promise.all(['tomato','pumpkin','corn','zucchini','plum'].map(async name=>{
+      const img=new Image();img.src=readFruit(name);await img.decode();
+      const n=img.naturalWidth;
+      if(n!==160 || img.naturalHeight!==n)return [name,'wrong sprite size',n,img.naturalHeight];
+      const c=document.createElement('canvas');c.width=c.height=n;
+      const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);
+      const data=g.getImageData(0,0,n,n).data;
+      let top=n,left=n,right=-1,bottom=-1,solid=0,soft=0;
+      for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+       const a=data[4*(y*n+x)+3];if(!a)continue;
+       if(x<4||y<4||x>=n-4||y>=n-4)return [name,'nontransparent border',x,y];
+       if(a>127){solid++;top=Math.min(top,y);left=Math.min(left,x);right=Math.max(right,x);bottom=Math.max(bottom,y);}
+       else soft++;
+      }
+      const longest=Math.max(right-left+1,bottom-top+1);
+      if(longest<136||longest>150||solid<n*n*.36||soft===0||soft>solid*.18)return [name,'inconsistent opaque silhouette',longest,solid,soft];
+      return null;
+    }));
+   }''')
+  assert not any(fruit_art),fruit_art
+  print('Fruit art: five matching 160px sprites, transparent edges and opaque antialiased silhouettes.')
   t=datetime(2026,1,1,0,tzinfo=timezone.utc);p.clock.set_fixed_time(t)
   p.evaluate("Promise.all(Array.from(document.images,i=>i.decode().catch(()=>{})))")
   p.locator('.backdrop.menu').wait_for();cap(p,'01-menu')
@@ -110,7 +133,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   click(p,'buy:bomb');click(p,'buy-confirm:bomb')
   expect(p.get_by_label('Монеты: 130')).to_be_visible();expect(p.get_by_label('Семена: 7')).to_be_visible()
   click(p,'farm');click(p,'plot');click(p,'plant:pumpkin');click(p,'plant-confirm:pumpkin')
-  expect(p.locator('.hub-body')).to_contain_text('Урожай растёт');expect(p.get_by_label('Семена: 5')).to_be_visible()
+  expect(p.locator('.farm-pin')).to_have_attribute('data-growth','sprout');expect(p.get_by_label('Семена: 5')).to_be_visible()
   p.clock.set_fixed_time(t+timedelta(minutes=30,seconds=1));p.reload();click(p,'map');click(p,'harvest')
   expect(p.locator('.hub-body')).to_contain_text('Урожай готов');cap(p,'11-harvest');click(p,'harvest-one')
   expect(p.get_by_role('dialog')).to_contain_text('+140');click(p,'collection')
@@ -237,17 +260,22 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
    }""")
   p.reload();p.clock.set_fixed_time(t)
   click(p,'map');click(p,'farm');click(p,'plot');click(p,'plant:tomato');click(p,'plant-confirm:tomato')
-  click(p,'farm')
-  expect(p.locator('.farm-pin')).to_contain_text('Растёт')
+  pin=p.locator('.farm-pin')
+  expect(pin).to_have_attribute('data-growth','sprout');cap(p,'farm-01-sprout')
   expect(p.locator('.field-card')).to_contain_text('Растёт · Томат')
+  p.clock.set_fixed_time(t+timedelta(minutes=3));expect(pin).to_have_attribute('data-growth','leaves');cap(p,'farm-02-leaves')
+  p.clock.set_fixed_time(t+timedelta(minutes=7))
+  expect(pin).to_have_attribute('data-growth','ripening');cap(p,'farm-03-ripening')
+  p.reload();click(p,'map');click(p,'farm');expect(pin).to_have_attribute('data-growth','ripening')
   p.clock.set_fixed_time(t+timedelta(minutes=10)-timedelta(milliseconds=1))
   expect(p.locator('.field-card')).to_contain_text('Растёт · Томат')
   p.clock.set_fixed_time(t+timedelta(minutes=10))
-  expect(p.locator('.farm-pin')).to_contain_text('Готово')
+  expect(pin).to_have_attribute('data-growth','ripe');cap(p,'farm-04-ripe')
   expect(p.locator('.field-card')).to_contain_text('Готово · Томат')
   click(p,'plot');click(p,'harvest-one')
   expect(p.get_by_role('dialog')).to_contain_text('+60')
   click(p,'close');expect(p.get_by_label('Монеты: 160')).to_be_visible()
+  expect(pin).to_have_attribute('data-growth','empty');cap(p,'farm-00-empty')
   p.reload();click(p,'map');click(p,'farm');click(p,'plot')
   expect(p.get_by_role('dialog')).to_contain_text('Пустая грядка')
   expect(loc(p,'harvest-one')).to_have_count(0)
@@ -528,7 +556,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   click(p,'buy:daisies');click(p,'buy-confirm:daisies');click(p,'equip-yard:daisies')
   click(p,'farm');expect(p.locator('.field-card').filter(has_text='Старый двор')).to_contain_text('Ромашки')
   expect(p.locator('svg.farm-decoration.back')).to_be_visible()
-  expect(p.locator('.farm-pin')).to_have_count(0)
+  expect(p.locator('.farm-pin button')).to_be_visible()
+  p.locator('.farm-pin button').click();expect(p.get_by_role('dialog')).to_contain_text('Грядка');click(p,'close')
   cap(p,'campaign-farm-all-plots')
   p.reload();click(p,'map');click(p,'farm')
   expect(p.locator('.field-card').filter(has_text='Старый двор')).to_contain_text('Ромашки')

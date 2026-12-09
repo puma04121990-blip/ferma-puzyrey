@@ -1,8 +1,9 @@
 import {collectionView,districtOf,districtRegion} from '../content/release.mjs';
 import {atlasLayer,cropStage} from './presentation.mjs';
-import {boosts,decor,crops,allCrops,expansions,ownsExpansion,plantAt,daily,dayKey} from '../model/profile.mjs';
+import {boosts,decor,crops,allCrops,expansions,ownsExpansion,plantAt,daily,dayKey,growthStage} from '../model/profile.mjs';
 import {asset} from './asset.mjs';
 import {readFruit} from './board.mjs';
+import {gardenArt,growthLabel} from './garden.mjs';
 const names={farm:'Ферма',map:'Уровни',harvest:'Урожай',collection:'Коллекция',shop:'Магазин'};
 const img=(k)=>'<img src="'+readFruit(k)+'" alt="">';
 const field=(text)=>'<p class="small">'+text+'</p>';
@@ -21,7 +22,7 @@ function expansionCards(p,btn,t,released,onlyOwn=false){
  return Object.entries(expansions).filter(([slot,x])=>x.crop&&p.best[x.level]&&released.some(l=>l.id===x.level)&&(!onlyOwn||ownsExpansion(p,slot))).map(([slot,x])=>{
   const owned=ownsExpansion(p,slot),at=plantAt(p,slot),ready=at&&at.readyAt<=t;
   return '<div class="info-card paper field-card" data-slot="'+slot+'"'+(at&&!ready?' data-farm-ripe="'+at.readyAt+'"':'')+
-   '>'+img(x.crop)+'<div><h2>'+x.title+'</h2><p>'+(!owned?x.coins+' монет и '+x.seeds+' семян':
+   '>'+(at?gardenArt(at,t,'garden-card-art'):img(x.crop))+'<div><h2>'+x.title+'</h2><p>'+(!owned?x.coins+' монет и '+x.seeds+' семян':
     !at?'Пусто':(ready?'Готово':'Растёт')+' · '+allCrops[x.crop].title)+'</p></div>'+
    (owned?btn('plot:'+slot,ready?'Открыть готовую грядку':'К грядке','green'):btn('expand:'+slot,'Открыть участок','wood'))+'</div>';
  }).join('');
@@ -34,7 +35,7 @@ export function bodies(key,p,btn,t=Date.now(),sub='',released=[]){
    '<div class="info-card paper field-card"><span aria-hidden="true">✦</span><div><h2>'+x.title+'</h2><p>'+
    (ownsExpansion(p,'yard')?(p.yardDecor?decor[p.yardDecor].title+' на площадке':'Вторая площадка декора пуста'):x.coins+' монет и '+x.seeds+' семян')+'</p></div>'+
    (ownsExpansion(p,'yard')?btn('shop:decor','К декору','green'):btn('expand:yard','Восстановить двор'))+'</div>':'';
-  return '<div class="info-card paper field-card"'+(planted&&!ready?' data-farm-ripe="'+planted.readyAt+'"':'')+'>'+img(planted?.type||'tomato')+'<div><h2>Общий огород · ур. '+p.tier+'</h2><p>'+stateLabel(p,t)+(planted?' · '+plantName:'')+'</p></div>'+
+  return '<div class="info-card paper field-card"'+(planted&&!ready?' data-farm-ripe="'+planted.readyAt+'"':'')+'>'+(planted?gardenArt(planted,t,'garden-card-art'):img('tomato'))+'<div><h2>Общий огород · ур. '+p.tier+'</h2><p>'+stateLabel(p,t)+(planted?' · '+plantName:'')+'</p></div>'+
    btn('plot',ready?'Открыть готовую грядку':'К грядке','green')+equipped+'</div>'+expansionCards(p,btn,t,released)+yard;
  }
  if(key==='harvest'){
@@ -81,7 +82,7 @@ export function bodies(key,p,btn,t=Date.now(),sub='',released=[]){
 export function detail(key,p,btn,t=Date.now(),slot=''){
  if(key==='plot'){
   const a=plantAt(p,slot), suffix=slot?':'+slot:'';
-  if(a)return img(a.type)+'<p>'+allCrops[a.type].title+' · '+(a.readyAt<=t?'Готово':'Растёт')+'</p>'+
+  if(a)return '<div class="plot-preview">'+gardenArt(a,t)+'</div><p>'+allCrops[a.type].title+' · <span data-plot-stage>'+growthLabel[growthStage(a,t)]+'</span></p>'+
    (a.readyAt<=t?btn('harvest-one'+suffix,'Собрать · +'+a.reward+' монет','green'):
      field('Осталось <span data-clock="'+a.readyAt+'">'+timeLeft(a.readyAt,t)+'</span>'))+btn('close','Закрыть');
   if(slot){

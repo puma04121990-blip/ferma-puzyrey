@@ -1,3 +1,4 @@
+import {growthStage} from '../src/model/profile.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fresh,change,store,open,dayKey,KEY} from '../src/model/profile.mjs';
@@ -109,4 +110,16 @@ test('Full-campaign optional purchases use exactly the design budget and two dec
  assert.deepEqual([p.equipped,p.yardDecor],['daisies','lantern']);
  p=change(p,'shift',{type:'equip',slot:'yard',key:'daisies'});
  assert.deepEqual([p.equipped,p.yardDecor],[null,'daisies']);
+});
+
+
+test('real-time visual growth changes four ways and accepts a legacy planted date',()=>{
+ const planted=change(wins(1),'stages',{type:'plant',key:'tomato'},1000).plant;
+ assert.equal(planted.plantedAt,1000);
+ const old={...planted};delete old.plantedAt;
+ for(const [delta,wanted] of [[0,'sprout'],[179999,'sprout'],[180000,'leaves'],[419999,'leaves'],[420000,'ripening'],[599999,'ripening'],[600000,'ripe']]){
+  assert.equal(growthStage(planted,1000+delta),wanted);
+  assert.equal(growthStage(old,1000+delta),wanted);
+ }
+ assert.equal(growthStage(null,600000),'empty');
 });

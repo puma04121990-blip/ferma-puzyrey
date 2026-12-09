@@ -12,6 +12,13 @@ export const allCrops={...crops,corn:{title:'Кукуруза',price:2,minutes:4
  plum:{title:'Слива',price:3,minutes:75,reward:245},zucchini:{title:'Кабачок',price:3,minutes:120,reward:280}};
 export const ownsExpansion=(p,slot)=>Object.hasOwn(p.extraPlots??{},slot);
 export const plantAt=(p,slot)=>slot?p.extraPlots?.[slot]??null:p.plant;
+export function growthStage(plant,now=Date.now()){
+ if(!plant)return 'empty';
+ if(now>=plant.readyAt)return 'ripe';
+ const start=plant.plantedAt??plant.readyAt-allCrops[plant.type].minutes*60000;
+ const grown=(now-start)/Math.max(1,plant.readyAt-start);
+ return grown<.30?'sprout':grown<.70?'leaves':'ripening';
+}
 export const daily=[['coins',50],['seeds',1],['coins',75],['rainbow',1],['coins',100],['seeds',2],['coins',150]];
 export const dayKey=t=>Math.floor((t+36000000)/86400000);
 export const fresh=()=>({version:2,rev:0,coins:0,seeds:0,best:{},chapters:{},lesson:null,sound:true,music:true,reduce:false,boosts:{rainbow:0,bomb:0,fire:0},owned:[],equipped:null,tier:1,plant:null,collection:{},day:null,dayIndex:0,events:[],resume:null});
@@ -29,7 +36,7 @@ export function validate(p){
  invariant(natural(p.dayIndex)&&p.dayIndex<daily.length&&(p.day===null||Number.isSafeInteger(p.day)),'Повреждён календарь.');
  invariant(Array.isArray(p.events)&&Array.isArray(p.owned)&&p.owned.every(k=>k in decor)&&(!p.equipped||p.owned.includes(p.equipped))&&p.collection,'Повреждены предметы.');
  const hasPlant=(plant,allowed)=>plant==null||(Boolean(plant)&&allowed.includes(plant.type)&&
-  typeof plant.id==='string'&&natural(plant.readyAt)&&natural(plant.reward));
+  typeof plant.id==='string'&&natural(plant.readyAt)&&natural(plant.reward)&&(plant.plantedAt===undefined||(natural(plant.plantedAt)&&plant.plantedAt<plant.readyAt)));
  invariant(hasPlant(p.plant,Object.keys(crops)),'Повреждена посадка.');
  invariant(p.extraPlots===undefined||(p.extraPlots&&typeof p.extraPlots==='object'&&!Array.isArray(p.extraPlots)&&
   Object.entries(p.extraPlots).every(([slot,plant])=>Object.hasOwn(expansions,slot)&&
@@ -87,7 +94,7 @@ export function change(prev,id,cmd,now=Date.now()){
   invariant(c&&(slot?ownsExpansion(p,slot)&&expansions[slot].crop===cmd.key:
    Object.hasOwn(crops,cmd.key)&&(p.tier===2||cmd.key==='tomato')),'Культура закрыта.');
   invariant(!plantAt(p,slot),'Грядка уже занята.');charge('seeds',c.price);
-  const planted={id,type:cmd.key,readyAt:now+c.minutes*60000,reward:c.reward};
+  const planted={id,type:cmd.key,plantedAt:now,readyAt:now+c.minutes*60000,reward:c.reward};
   if(slot)p.extraPlots[slot]=planted;else p.plant=planted;
   break;
  }
