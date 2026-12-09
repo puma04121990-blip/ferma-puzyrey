@@ -38,6 +38,49 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
    p=c.new_page();p.set_default_timeout(3700);p.on('pageerror',lambda e:errs.append(str(e)))
    p.on('response',lambda r:errs.append(f'{r.status} {r.url}') if r.status>=400 else None)
    p.goto(url);return c,p
+  # Exact two-crop report plus four cultivated beds, on mobile and Windows-sized layouts.
+  for w,h in [(320,472),(390,844),(640,360),(1280,720)]:
+   c,p=setup(w,h,True)
+   t0=datetime(2026,1,1,tzinfo=timezone.utc)
+   p.clock.set_fixed_time(t0)
+   p.evaluate("""async n => {
+     const {fresh,KEY}=await import('/src/model/profile.mjs');
+     const make=(type,minutes,reward)=>({id:type,type,reward,plantedAt:n,readyAt:n+minutes*60000});
+     const profile={...fresh(),tier:2,plant:make('pumpkin',20,80),
+      extraPlots:{corn:make('corn',35,100),orchard:make('plum',60,165),warm:make('zucchini',95,210),yard:null}};
+     localStorage.setItem(KEY,JSON.stringify(profile));
+    }""",int(t0.timestamp()*1000))
+   p.reload();click(p,'map');click(p,'harvest')
+   harvest=p.locator('.harvest-list')
+   cards=harvest.locator('.harvest-slot')
+   expect(cards).to_have_count(4)
+   expect(harvest.locator('[data-harvest-time]')).to_have_text(['20:00','35:00','1:00:00','1:35:00'])
+   assert cards.evaluate_all("""list=>list.every(e=>{
+    const r=e.getBoundingClientRect(), b=e.closest('.hub-body').getBoundingClientRect();
+    return r.left>=b.left && r.right<=b.right && r.top>=b.top && r.bottom<=b.bottom+1;
+   })"""),(w,h)
+   loc(p,'plot:corn').focus()
+   p.clock.set_fixed_time(t0+timedelta(minutes=3,seconds=17))
+   expect(harvest.locator('[data-harvest-time]')).to_have_text(['16:43','31:43','56:43','1:31:43'])
+   expect(loc(p,'plot:corn')).to_be_focused()
+   click(p,'plot:corn')
+   expect(p.get_by_role('dialog')).to_contain_text('Кукуруза')
+   expect(p.locator('.sheet .plot-preview')).to_be_visible()
+   p.clock.set_fixed_time(t0+timedelta(minutes=20))
+   expect(cards.first).to_have_attribute('data-harvest-state','ripe')
+   expect(p.get_by_role('dialog')).to_contain_text('Кукуруза')
+   expect(p.locator('.sheet [data-clock]')).to_have_text('15:00')
+   click(p,'close');expect(loc(p,'plot:corn')).to_be_focused()
+   expect(cards.nth(1).locator('[data-harvest-phase]')).to_have_text('Растёт')
+   expect(cards.nth(1).locator('[data-harvest-progress]')).to_have_attribute('value','57')
+   cap(p,'harvest-overview-'+str(w))
+   click(p,'harvest-one');expect(p.get_by_role('dialog')).to_contain_text('+80')
+   click(p,'close');expect(p.get_by_label('Монеты: 80')).to_be_visible()
+   expect(cards.last).to_contain_text('Пустая грядка')
+   click(p,'plot');expect(p.get_by_role('dialog')).to_contain_text('Посадить: Томат')
+   c.close()
+  print('Harvest cards: crop, live clock, and readiness without switching; optional close-up and independent collection at four sizes.')
+
   c,p=setup(390,768,True)
   fruit_art=p.evaluate('''async () => {
     const {readFruit}=await import('/src/view/board.mjs');
@@ -403,15 +446,17 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   expect(p.get_by_label('Семена: 42')).to_be_visible()
   click(p,'plot:corn');click(p,'plant:corn:corn');click(p,'plant-confirm:corn:corn')
   expect(p.get_by_label('Семена: 40')).to_be_visible()
-  expect(p.locator('.hub-body')).not_to_contain_text('Пока ничего не посажено')
-  expect(p.locator('.harvest-slot[data-slot=corn]')).to_contain_text('Урожай растёт')
-  expect(p.locator('.harvest-feature .plot-preview [data-growth-art]')).to_have_attribute('data-growth','sprout')
-  expect(p.locator('.harvest-feature .crop-crew')).to_have_count(0)
+  corn=p.locator('.harvest-slot[data-slot=corn]')
+  expect(corn).to_contain_text('Кукуруза')
+  expect(corn.locator('[data-harvest-time]')).to_have_text('35:00')
+  expect(corn).to_have_attribute('data-harvest-state','sprout')
+  expect(p.locator('.harvest-list .plot-preview')).to_have_count(0)
   p.clock.set_fixed_time(t+timedelta(minutes=17))
-  expect(p.locator('.harvest-feature .plot-preview [data-growth-art]')).to_have_attribute('data-growth','leaves')
+  expect(corn).to_have_attribute('data-harvest-state','leaves')
+  expect(corn.locator('[data-harvest-time]')).to_have_text('18:00')
   cap(p,'live-harvest-corn')
   p.clock.set_fixed_time(t+timedelta(minutes=35))
-  expect(p.locator('.harvest-slot[data-slot=corn]')).to_contain_text('Урожай готов')
+  expect(corn).to_contain_text('Готово · +100 монет')
   click(p,'harvest-one:corn')
   expect(p.get_by_role('dialog')).to_contain_text('+100')
   click(p,'collection');expect(p.locator('.hub-body')).to_contain_text('Кукуруза')

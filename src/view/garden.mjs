@@ -35,14 +35,12 @@ export function refreshGarden(root,pick,now){
     const next=sprite(p.type,phase);
     for(const frame of el.querySelectorAll('img'))frame.src=next;
    }
-   const note=el.querySelector('[data-plot-stage]')??(el.closest('.plot-preview')?el.closest('.sheet,.harvest-slot')?.querySelector('[data-plot-stage]'):el.closest('.harvest-overview')?.querySelector('[data-plot-stage]'));
+   const note=el.querySelector('[data-plot-stage]')??el.closest('.sheet')?.querySelector('[data-plot-stage]');
    if(note){
     note.textContent=growthLabel[phase];
     el.querySelector('button')?.setAttribute('aria-label',allCrops[p.type].title+' · '+growthLabel[phase]);
    }
   }
-  const progress=el.closest('.harvest-slot')?.querySelector('[data-harvest-progress]');
-  if(progress)progress.value=Math.round(growthProgress(p,now)*100);
   const clock=el.querySelector('[data-plot-time]');
   if(clock){const value=phase==='ripe'?allCrops[p.type].title:timeCaption(p,now);if(clock.textContent!==value)clock.textContent=value;}
  }

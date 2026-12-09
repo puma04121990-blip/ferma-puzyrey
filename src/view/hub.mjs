@@ -1,6 +1,6 @@
 import {collectionView,districtOf,districtRegion} from '../content/release.mjs';
 import {collectionAwards,collectionAwardCount} from '../model/collection-awards.mjs';
-import {atlasLayer,cropStage} from './presentation.mjs';
+import {atlasLayer} from './presentation.mjs';
 import {boosts,decor,crops,allCrops,expansions,ownsExpansion,plantAt,daily,dayKey,seedRescue,growthStage,cropWait} from '../model/profile.mjs';
 import {asset} from './asset.mjs';
 import {readFruit} from './board.mjs';
@@ -29,6 +29,48 @@ function expansionCards(p,btn,t,released,onlyOwn=false){
    (owned?btn('plot:'+slot,ready?'Открыть готовую грядку':'К грядке','green'):btn('expand:'+slot,'Открыть участок','wood'))+'</div>';
  }).join('');
 }
+const harvestTime=(end,now)=>{
+ const seconds=Math.ceil(Math.max(0,end-now)/1000);
+ return seconds<3600?timeLeft(end,now):Math.floor(seconds/3600)+':'+timeLeft(now+(seconds%3600)*1000,now).padStart(5,'0');
+};
+function harvestOverview(p,now){
+ const plots=['',...Object.keys(expansions).filter(k=>expansions[k].crop&&ownsExpansion(p,k))];
+ return '<div class="harvest-list">'+plots.map(slot=>[slot,plantAt(p,slot)]).sort(([,a],[,b])=>(a?.readyAt??Infinity)-(b?.readyAt??Infinity)).map(([slot,plant])=>{
+  const by=slot?':'+slot:'', fieldName=slot?expansions[slot].title:'Общий огород';
+  const crop=plant?.type??(slot?expansions[slot].crop:null);
+  const title=plant?allCrops[crop].title:fieldName;
+  const phase=growthStage(plant,now),ripe=phase==='ripe';
+  return '<article class="paper harvest-slot" data-slot="'+slot+'" data-harvest-state="'+phase+'">'+
+   '<button class="harvest-card" data-do="plot'+by+'" aria-label="Открыть грядку: '+fieldName+(plant?', '+title:'')+'">'+
+   '<span class="harvest-icon">'+(crop?img(crop):'<span aria-hidden="true">＋</span>')+'</span>'+
+   '<span class="harvest-crop"><strong>'+title+'</strong>'+(plant?
+    '<small>'+fieldName+'</small><small class="harvest-ripe-caption" data-harvest-ripe'+(!ripe?' hidden':'')+'>Готово · +'+plant.reward+' монет</small>':'<small>Пустая грядка</small>')+'</span>'+
+   (plant?'<span class="harvest-reading" data-harvest-growing'+(ripe?' hidden':'')+'><small>До сбора</small><strong data-harvest-time>'+harvestTime(plant.readyAt,now)+'</strong></span>':
+    '<span class="harvest-sow">Посадить <span aria-hidden="true">›</span></span>')+
+   '</button>'+(plant?
+    '<div class="harvest-progress" data-harvest-growing'+(ripe?' hidden':'')+'><span data-harvest-phase>'+growthLabel[phase]+'</span>'+
+    '<progress aria-label="Рост: '+title+'" data-harvest-progress value="'+Math.round(growthProgress(plant,now)*100)+'" max="100"></progress></div>'+
+    '<button class="green harvest-ready" data-harvest-ripe'+(!ripe?' hidden':'')+' data-do="harvest-one'+by+'" aria-label="Собрать: '+title+'">Собрать</button>':'')+'</article>';
+ }).join('')+'</div>';
+}
+export function refreshHarvest(root,profile,now){
+ for(const card of root.querySelectorAll('.harvest-slot')){
+  const plant=plantAt(profile,card.dataset.slot);
+  if(!plant)continue;
+  const phase=growthStage(plant,now);
+  if(card.dataset.harvestState!==phase){
+   card.dataset.harvestState=phase;
+   card.querySelector('[data-harvest-phase]').textContent=growthLabel[phase];
+   for(const node of card.querySelectorAll('[data-harvest-growing]'))node.hidden=phase==='ripe';
+   for(const node of card.querySelectorAll('[data-harvest-ripe]'))node.hidden=phase!=='ripe';
+  }
+  if(phase==='ripe')continue;
+  const clock=card.querySelector('[data-harvest-time]'),remaining=harvestTime(plant.readyAt,now);
+  if(clock.textContent!==remaining)clock.textContent=remaining;
+  const progress=card.querySelector('[data-harvest-progress]'),percent=Math.round(growthProgress(plant,now)*100);
+  if(progress.value!==percent)progress.value=percent;
+ }
+}
 export function bodies(key,p,btn,t=Date.now(),sub='',released=[]){
  const planted=p.plant,plantName=planted?crops[planted.type].title:'',ready=planted&&planted.readyAt<=t;
  if(key==='farm'){
@@ -39,26 +81,7 @@ export function bodies(key,p,btn,t=Date.now(),sub='',released=[]){
   return '<div class="info-card paper field-card"'+(planted&&!ready?' data-farm-ripe="'+planted.readyAt+'"':'')+'>'+(planted?gardenArt(planted,t,'garden-card-art'):img('tomato'))+'<div><h2>Общий огород · ур. '+p.tier+'</h2><p>'+stateLabel(p,t)+(planted?' · '+plantName:'')+'</p></div>'+
    btn('plot',ready?'Открыть готовую грядку':'К грядке','green')+'</div>'+expansionCards(p,btn,t,released)+yard;
  }
- if(key==='harvest'){
-  const slots=[['',p.plant],...Object.entries(p.extraPlots??{})].filter(([,at])=>Boolean(at));
-  slots.sort(([,a],[,b])=>a.readyAt-b.readyAt);
-  const spotlight=sub==='base'?'':sub;
-  const target=sub?slots.findIndex(([slot])=>slot===spotlight):-1;
-  if(target>0)slots.unshift(...slots.splice(target,1));
-  if(!slots.length)return cropStage(null,'',gardenPreview(null,t),'',btn('farm','На ферму','green'));
-  return slots.map(([slot,at],i)=>{
-   const c=allCrops[at.type],ready=at.readyAt<=t;
-   const by=slot?':'+slot:'',timer='<span data-clock="'+at.readyAt+'">'+(ready?'':timeLeft(at.readyAt,t))+'</span>';
-   const action=btn((ready?'harvest-one':'plot')+by,ready?'Собрать':'Открыть грядку','green');
-   const stage=growthLabel[growthStage(at,t)], fieldName=slot?expansions[slot].title:'Общий огород';
-   if(i===0)return '<section class="harvest-slot" data-slot="'+slot+'">'+cropStage({
-    title:c.title,fieldName,reward:at.reward,ready,phase:stage,percent:Math.round(growthProgress(at,t)*100),readyAt:at.readyAt
-   },stage,gardenPreview(at,t),timer,action)+'</section>';
-   return '<div class="info-card paper harvest-slot harvest-overview" data-slot="'+slot+'">'+gardenArt(at,t,'garden-card-art')+
-    '<div><h2>'+c.title+'</h2><p>'+fieldName+' · <span data-plot-stage>'+stage+'</span></p>'+(ready?'':timer)+'</div>'+action+
-    btn('harvest:'+(slot||'base'),'Смотреть рост','wood')+'</div>';
-  }).join('');
- }
+ if(key==='harvest')return harvestOverview(p,t);
  if(key==='collection'){
   const mode=sub||'common', cv=collectionView(p,released), found='Найдено';
   const shelf=mode==='rare'?(cv.rare.length?cv.rare.map(k=>'<div class="info-card paper"><span aria-hidden="true">'+(k.earned?chapterPicture(k,'rare-thumb'):'🔒')+'</span><div><h2>'+k.label+'</h2><p>'+(k.earned?found:'Закрыто · пройди уровень '+k.end)+'</p></div>'+btn('chapter-card:'+k.id,'Подробнее')+'</div>').join(''):

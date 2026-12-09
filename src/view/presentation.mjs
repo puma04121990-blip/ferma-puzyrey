@@ -4,17 +4,6 @@ const reward=(type,n,t)=>'<div class="reward-medal"><i class="'+type+'" aria-hid
 export const rewardPair=(coins,seeds,label='Награда')=>'<div class="reward-tray" role="group" aria-label="'+label+': +'+coins+' монет, +'+seeds+' семян"><b>'+label+'</b><div class="reward-medals">'+reward('coin',coins,'Монеты')+reward('seed',seeds,'Семена')+'</div></div>';
 export const goalSeal=(label,status='done')=>'<div class="goal-seal '+status+'"><span aria-hidden="true">'+(status==='done'?'✓':'!')+'</span><label>'+label+'</label></div>';
 export const upgradeIllustration=()=>'<div class="bed-transition" aria-label="Переход от первой грядки к улучшенной"><figure>'+atlasLayer('bed-tomato')+'<figcaption>Ур. 1 · томат</figcaption></figure><span aria-hidden="true">➜</span><figure>'+atlasLayer('bed-upgraded')+'<figcaption>Ур. 2 · тыква</figcaption></figure></div>';
-export function cropStage(c,stage,preview,timer,cta){
- const ready=c?.ready;
- return '<section class="crop-stage harvest-feature paper" aria-label="'+(c?c.title:'Пустая грядка')+'"'+(ready?' data-ripe="true"':'')+'>'+
-  '<header><span class="harvest-kicker">'+(c?c.fieldName:'Моя ферма')+'</span><h2>'+ (c?(ready?'Урожай готов':'Урожай растёт'):'Пока ничего не посажено')+'</h2></header>'+
-  '<div class="harvest-scene-wrap">'+preview+(c?'<p class="harvest-phase"><b data-plot-stage>'+stage+'</b></p>':'')+'</div>'+
-  '<div class="harvest-details">'+(c?'<h3>'+c.title+'</h3>'+
-   (ready?'<p class="harvest-reward"><i class="coin" aria-hidden="true"></i> +'+c.reward+' монет за сбор</p>':
-    '<p class="harvest-countdown">До сбора <b>'+timer+'</b></p><progress aria-label="Поспевание урожая" data-harvest-progress value="'+c.percent+'" max="100"></progress>'):
-   '<p>Посади семена на ферме. Здесь будет виден рост урожая и время до сбора.</p>')+
-  cta+'</div></section>';
-}
 export function helpDiagram(page, images){
  const img=(n,i)=>'<img src="'+asset(n+(n==='rainbow'||n==='bomb'||n==='fire'||n==='crate'||n==='chick'?'.svg':'.webp'))+'" alt="" style="--pos:'+i+'" loading="eager">';
  const symbol=['aim','three','drop','ice','chick','boost'][page];

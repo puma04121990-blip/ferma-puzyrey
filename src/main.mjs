@@ -7,7 +7,7 @@ import {launch,byID,width as gridWidth} from './engine/grid.mjs';
 import {create,predict,resolve,swap,rating,progress} from './engine/round.mjs';
 import {tutorial,levels,titles,goalCaption,goalInfo} from './content/first.mjs';
 import {open,store,boosts,decor,allCrops,expansions,ownsExpansion,plantAt,dayKey,unlocked,complete,chapterEnds,chapterLabels,levelReward,chapterReward,cropWait} from './model/profile.mjs';
-import {tabs,boosterButton,bodies,detail,timeLeft,chapterPicture} from './view/hub.mjs';
+import {tabs,boosterButton,bodies,detail,timeLeft,chapterPicture,refreshHarvest} from './view/hub.mjs';
 import {farmPlot,refreshGarden} from './view/garden.mjs';
 import {courtyard,decorDescription,decorImage,decorPicker,decorSlots,decorWhere,slotItem,farmDecorPanel} from './view/decor.mjs';
 import {createBoard,readFruit,flying,img} from './view/board.mjs';
@@ -496,7 +496,7 @@ main.addEventListener('click',async e=>{
   modal(title('Посадить: '+c.title+'?')+'<p>Семян: '+c.price+'. Созреет за '+cropWait(c.minutes)+'. Сбор: +'+c.reward+' монет.</p>'+
    (profile.seeds>=c.price?btn('plant-confirm:'+arg+(slot?':'+slot:''),'Посадить','green'):'<p>Не хватает '+(c.price-profile.seeds)+' семян.</p>'+btn('map','К уровням','green'))+btn('close','Отмена'),'plant');
  }
- if(a==='plant-confirm'&&await commit({type:'plant',key:arg,slot}))hub(slot?'harvest':'farm',slot||'');
+ if(a==='plant-confirm'&&await commit({type:'plant',key:arg,slot}))hub(scene==='harvest'||slot?'harvest':'farm');
  if(a==='harvest-one'&&plantAt(profile,arg)){
   const at=plantAt(profile,arg);
   if(await commit({type:'harvest',key:at.id,slot:arg},'harvest:'+at.id)){
@@ -522,7 +522,8 @@ main.addEventListener('click',async e=>{
 setInterval(()=>{
  if(document.hidden)return;
  const t=Date.now();
- if(scene==='farm'||scene==='harvest')refreshGarden(view,slot=>plantAt(profile,slot),t);
+ if(scene==='farm')refreshGarden(view,slot=>plantAt(profile,slot),t);
+ if(scene==='harvest')refreshHarvest(view,profile,t);
  if(opened==='plot')refreshGarden(dialog,()=>plantAt(profile,plotSlot),t);
  for(const el of view.querySelectorAll('[data-farm-ripe]')){
   if(+el.dataset.farmRipe>t)continue;
@@ -531,10 +532,9 @@ setInterval(()=>{
   el.querySelector('p').textContent='Готово · '+allCrops[plantAt(profile,el.dataset.slot).type].title;
   action.textContent='Открыть готовую грядку';
  }
- for(const el of document.querySelectorAll('[data-clock]')){
+ for(const el of dialog.querySelectorAll('[data-clock]')){
   if(+el.dataset.clock>t)el.textContent=timeLeft(+el.dataset.clock);
   else if(opened==='plot'){plotModal(plotSlot);break;}
-  else if(scene==='harvest'&&dialog.hidden){hub('harvest',hubSub);break;}
  }
 },1000);
 try{history.replaceState({babyl:'menu'},'');}catch{}

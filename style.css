@@ -136,7 +136,6 @@ button.wood,button.green,button.blue,button.paper{min-height:44px;padding:4px 12
 [data-scene=game][data-battle-region=snow] .backdrop.battle-snow{background-image:url(assets/battle-snow.webp)}
 .farm-decoration{position:absolute;width:clamp(23px,9%,45px);filter:drop-shadow(0 2px 2px #291b1380);pointer-events:none}
 .farm-decoration.front{left:16%;bottom:22%}.farm-decoration.back{right:17%;bottom:35%}
-.harvest-slot{width:100%}.harvest-slot .crop-stage{width:100%}
 
 .quick-goals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;align-items:center}
 .quick-goals>span{display:grid;justify-items:center;gap:0}.quick-goals img{height:clamp(15px,calc(var(--farm-vh,1vh)*3.8),26px);object-fit:contain}
@@ -345,55 +344,40 @@ button.wood,button.green,button.blue,button.paper{min-height:44px;padding:4px 12
 .farm-decor-entry .decor-art{width:26px;height:26px;object-fit:contain}
 .sheet-decor-slot .decor-option>span.yard-badge{width:40px;height:40px}
 
-/* Harvest uses the same real plot, stage art and clock as the farm. */
+/* Equal cards keep crop and clock visible without entering a plot. */
 .harvest .hub-body{align-content:start}
-.harvest-feature.crop-stage{
- display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-items:start;gap:8px;
- margin:0;padding:10px;width:100%;overflow:visible;
- color:#5f361b;background:linear-gradient(180deg,#fff3ca,#ffe5a7);border-radius:16px
+.harvest-list{display:grid;align-items:start;gap:7px;min-width:0}
+.harvest-slot{min-width:0;border-radius:14px;padding:2px 8px 3px;background:linear-gradient(#fff6d8,#ffe8b1);color:#58361e}
+.harvest-slot [hidden]{display:none}
+.harvest-card{
+ display:grid;grid-template-columns:clamp(29px,9cqw,42px) minmax(0,1fr) auto;align-items:center;gap:8px;
+ border:0;border-radius:8px;background:transparent;box-shadow:none;text-shadow:none;color:inherit;
+ width:100%;min-height:44px;padding:1px 0;text-align:left
 }
-.harvest-feature header{text-align:center;width:100%;min-width:0}
-.harvest-kicker{display:block;color:#805322;font-size:clamp(10px,2.95cqw,13px);font-weight:800;line-height:1.04}
-.harvest-feature h2{margin:2px 0 0;font-size:clamp(16px,5.6cqw,25px);line-height:1.12}
-.harvest-feature[data-ripe=true] h2{color:#346020}
-.harvest-scene-wrap{position:relative;width:min(100%,360px);margin-inline:auto}
-.harvest-feature .plot-preview{width:100%;max-width:none;overflow:hidden}
-.harvest-feature .plot-preview-bed{
- position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:fill
-}
-.harvest-feature .plant-root img{display:block;width:100%;height:auto;max-height:none;object-fit:contain}
-.harvest-phase{
- position:absolute;left:8px;top:8px;margin:0;padding:3px 7px;border-radius:20px;
- border:1px solid #e8ca76;background:#5c3c22ed;color:#fff4ce;font-size:clamp(11px,3.0cqw,13px);line-height:1.1
-}
-.harvest-feature[data-ripe=true] .harvest-phase{background:#386b20}
-.harvest-details{
- display:grid;justify-items:center;align-content:center;gap:6px;min-width:0;width:min(100%,350px);text-align:center
-}
-.harvest-details h3{line-height:1;margin:0;font-size:clamp(15px,4.6cqw,21px)}
-.harvest-details p{margin:0;font-size:clamp(12px,3.1cqw,15px);line-height:1.15}
-.harvest-countdown{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;font-variant-numeric:tabular-nums}
-.harvest-reward{display:flex;align-items:center;justify-content:center;gap:4px;font-weight:850}
-.harvest-details progress{
- appearance:none;display:block;width:min(100%,290px);height:9px;overflow:hidden;
- border:1px solid #b98636;border-radius:10px;background:#d9b677
-}
-.harvest-details progress::-webkit-progress-bar{background:#d9b677}
-.harvest-details progress::-webkit-progress-value{background:linear-gradient(#8dbb4a,#537c22);border-radius:8px}
-.harvest-details progress::-moz-progress-bar{background:#6f9c33;border-radius:8px}
-.harvest-details button{width:min(100%,230px);min-height:44px}
-.harvest-overview [data-clock]{font-size:12px;font-weight:800;color:#67481f;font-variant-numeric:tabular-nums}
-.harvest-overview button{justify-self:stretch;width:100%}
+.harvest-card:focus-visible{outline:2px solid #6c3e17;outline-offset:1px}
+.harvest-icon{display:grid;place-items:center;aspect-ratio:1;border-radius:10px;background:#ffe4a3;border:1px solid #e8ba6e}
+.harvest-icon img{width:89%;height:auto;object-fit:contain}
+.harvest-icon>span{font-size:21px;color:#865126}
+.harvest-crop,.harvest-reading{display:grid;min-width:0;gap:2px;line-height:1.04}
+.harvest-crop strong{font-size:clamp(15px,4.6cqw,21px)}
+.harvest-slot small,.harvest-progress{font-size:clamp(10px,2.85cqw,13px);font-weight:750;color:#704b27}
+.harvest-reading{text-align:right;font-variant-numeric:tabular-nums}
+.harvest-reading strong{font-size:clamp(18px,5.6cqw,25px);color:#4a311c}
+.harvest-progress{display:grid;grid-template-columns:6.7em minmax(0,1fr);align-items:center;gap:6px;margin:1px 0 1px}
+.harvest-progress progress{appearance:none;display:block;width:100%;height:6px;overflow:hidden;border:0;border-radius:9px;background:#ddc186}
+.harvest-progress progress::-webkit-progress-bar{background:#ddc186}
+.harvest-progress progress::-webkit-progress-value{background:linear-gradient(#88ac40,#567818);border-radius:8px}
+.harvest-progress progress::-moz-progress-bar{background:#6f9c33;border-radius:8px}
+.harvest-slot[data-harvest-state=ripe]{background:linear-gradient(#f7f5cb,#e9e9a8);border-color:#79923e}
+.harvest-slot[data-harvest-state=ripe]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px}
+.harvest-slot[data-harvest-state=ripe] .harvest-card{grid-template-columns:clamp(29px,9cqw,42px) minmax(0,1fr)}
+.harvest-slot .harvest-ripe-caption{color:#385821}
+button.harvest-ready{padding-inline:9px;font-size:clamp(12px,3.6cqw,15px)}
+.harvest-sow{font-size:clamp(11px,3.4cqw,15px);font-weight:850;color:#69421f;white-space:nowrap}
+:root[data-farm-frame=short-wide] .harvest-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+:root[data-farm-frame=short-wide] .harvest-slot small{font-size:11px}
 .harvest-loot{
  display:grid;justify-items:center;gap:2px;color:#67411f;padding:4px;background:#fff2c6;
  border:1px solid #deae5f;border-radius:14px;width:min(70%,220px)
 }
 .sheet .harvest-loot img{height:clamp(43px,13cqh,95px);width:auto;object-fit:contain}
-:root[data-farm-compact=true]:not([data-farm-frame=short-wide]) .harvest-feature.crop-stage{gap:5px;padding:7px}
-:root[data-farm-compact=true]:not([data-farm-frame=short-wide]) .harvest-feature .harvest-scene-wrap{width:min(100%,206px)}
-:root[data-farm-frame=short-wide] .harvest-feature.crop-stage{
- grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:6px 12px;padding:8px
-}
-:root[data-farm-frame=short-wide] .harvest-feature header{grid-column:1 / -1}
-:root[data-farm-frame=short-wide] .harvest-scene-wrap{width:min(100%,214px)}
-:root[data-farm-frame=short-wide] .harvest-details button{max-width:180px}
