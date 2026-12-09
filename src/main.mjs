@@ -373,7 +373,7 @@ window.addEventListener('popstate',e=>{
  if(scene==='game'&&state&&(keepResult||!['won','lost'].includes(phase))){
   try{history.pushState({babyl:'game'},'');}catch{}
   if(keepResult)return;
-  if(opened==='confirm')resume();else if(opened!=='paused'){if(!dialog.hidden)hide(true);pause();}return;
+  if(opened==='confirm')resume();else if(opened==='paused')confirm(true);else{if(!dialog.hidden)hide(true);pause();}return;
  }
  if(!['menu','map','farm','harvest','collection','shop'].includes(e.state?.babyl))return;
  fromPop=true;
