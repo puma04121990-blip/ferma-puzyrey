@@ -12,6 +12,11 @@ export function gardenArt(plant,now,cls=''){
 export function gardenPreview(plant,now){
  return '<div class="plot-preview"><img class="plot-preview-bed" src="'+asset('farm-plot-preview.webp')+'" alt="">'+gardenArt(plant,now)+'</div>';
 }
+export function growthProgress(plant,now=Date.now()){
+ if(!plant)return 0;
+ const start=plant.plantedAt??plant.readyAt-allCrops[plant.type].minutes*60000;
+ return Math.min(1,Math.max(0,(now-start)/Math.max(1,plant.readyAt-start)));
+}
 const timeCaption=(plant,now)=>{
  const s=Math.ceil(Math.max(0,plant.readyAt-now)/1000);
  return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
@@ -34,12 +39,14 @@ export function refreshGarden(root,pick,now){
     const next=sprite(p.type,phase);
     for(const frame of el.querySelectorAll('img'))frame.src=next;
    }
-   const note=el.querySelector('[data-plot-stage]')??(el.closest('.plot-preview')?el.closest('.sheet')?.querySelector('[data-plot-stage]'):null);
+   const note=el.querySelector('[data-plot-stage]')??(el.closest('.plot-preview')?el.closest('.sheet,.harvest-slot')?.querySelector('[data-plot-stage]'):el.closest('.harvest-overview')?.querySelector('[data-plot-stage]'));
    if(note){
     note.textContent=growthLabel[phase];
     el.querySelector('button')?.setAttribute('aria-label',allCrops[p.type].title+' · '+growthLabel[phase]);
    }
   }
+  const progress=el.closest('.harvest-slot')?.querySelector('[data-harvest-progress]');
+  if(progress)progress.value=Math.round(growthProgress(p,now)*100);
   const clock=el.querySelector('[data-plot-time]');
   if(clock){const value=phase==='ripe'?allCrops[p.type].title:timeCaption(p,now);if(clock.textContent!==value)clock.textContent=value;}
  }

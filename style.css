@@ -323,3 +323,77 @@ button.wood,button.green,button.blue,button.paper{min-height:44px;padding:4px 12
 .sheet .decor-actions button{width:auto;flex:1;min-width:76px;padding-inline:6px}
 :root[data-farm-frame=short-wide] .farm button.farm-decoration.front{--decor-x:.36;--decor-y:.426}
 :root[data-farm-frame=short-wide] .farm button.farm-decoration.back{--decor-x:.754;--decor-y:.438}
+
+/* Collection categories are real distinct, touchable segments and never overlap. */
+.collection .catalog-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0}
+.collection .catalog-mini .collection-tab{width:100%;min-width:0;min-height:44px;padding:4px 2px;border:1px solid #945420;border-radius:10px;background:linear-gradient(#fff5d4,#f2d89e);color:#542b15;box-shadow:none;text-shadow:none;font-size:clamp(10px,3.05cqw,15px);font-weight:850;line-height:1.04;overflow-wrap:anywhere}
+.collection .catalog-mini .collection-tab[aria-pressed=true]{color:#fff3ca;border-color:#587525;background:linear-gradient(#578b2b,#346017);box-shadow:inset 0 0 0 1px #e8df8c}
+.collection .catalog-rewards{grid-column:1/-1;display:grid;gap:4px;padding:9px 10px;border-radius:14px}
+.catalog-rewards h2{margin-bottom:1px;font-size:clamp(14px,4cqw,18px)}
+.catalog-award{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 3px;border-top:1px solid #dcb372}
+.catalog-award b,.catalog-award small{display:block;font-size:clamp(11px,3.35cqw,15px);line-height:1.15}
+.catalog-award small{margin-top:3px;color:#66451f}
+.catalog-award span{color:#5b381d;font-size:clamp(11px,3.3cqw,14px);white-space:nowrap;font-weight:800}
+.catalog-award .award-received{color:#395f22}
+.catalog-award button{min-height:44px;padding-inline:8px;font-size:clamp(11px,3.4cqw,14px)}
+
+/* Decor has its own farm entry; the main garden card only manages planting. */
+.farm .header .farm-decor-entry{
+ display:grid;place-items:center;gap:0;min-width:44px;width:100%;min-height:44px;padding:2px 3px 4px;
+ border-radius:12px;font-size:clamp(10px,2.7cqw,12px);line-height:1;font-weight:900
+}
+.farm-decor-entry .decor-art{width:26px;height:26px;object-fit:contain}
+.sheet-decor-slot .decor-option>span.yard-badge{width:40px;height:40px}
+
+/* Harvest uses the same real plot, stage art and clock as the farm. */
+.harvest .hub-body{align-content:start}
+.harvest-feature.crop-stage{
+ display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-items:start;gap:8px;
+ margin:0;padding:10px;width:100%;overflow:visible;
+ color:#5f361b;background:linear-gradient(180deg,#fff3ca,#ffe5a7);border-radius:16px
+}
+.harvest-feature header{text-align:center;width:100%;min-width:0}
+.harvest-kicker{display:block;color:#805322;font-size:clamp(10px,2.95cqw,13px);font-weight:800;line-height:1.04}
+.harvest-feature h2{margin:2px 0 0;font-size:clamp(16px,5.6cqw,25px);line-height:1.12}
+.harvest-feature[data-ripe=true] h2{color:#346020}
+.harvest-scene-wrap{position:relative;width:min(100%,360px);margin-inline:auto}
+.harvest-feature .plot-preview{width:100%;max-width:none;overflow:hidden}
+.harvest-feature .plot-preview-bed{
+ position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:fill
+}
+.harvest-feature .plant-root img{display:block;width:100%;height:auto;max-height:none;object-fit:contain}
+.harvest-phase{
+ position:absolute;left:8px;top:8px;margin:0;padding:3px 7px;border-radius:20px;
+ border:1px solid #e8ca76;background:#5c3c22ed;color:#fff4ce;font-size:clamp(11px,3.0cqw,13px);line-height:1.1
+}
+.harvest-feature[data-ripe=true] .harvest-phase{background:#386b20}
+.harvest-details{
+ display:grid;justify-items:center;align-content:center;gap:6px;min-width:0;width:min(100%,350px);text-align:center
+}
+.harvest-details h3{line-height:1;margin:0;font-size:clamp(15px,4.6cqw,21px)}
+.harvest-details p{margin:0;font-size:clamp(12px,3.1cqw,15px);line-height:1.15}
+.harvest-countdown{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;font-variant-numeric:tabular-nums}
+.harvest-reward{display:flex;align-items:center;justify-content:center;gap:4px;font-weight:850}
+.harvest-details progress{
+ appearance:none;display:block;width:min(100%,290px);height:9px;overflow:hidden;
+ border:1px solid #b98636;border-radius:10px;background:#d9b677
+}
+.harvest-details progress::-webkit-progress-bar{background:#d9b677}
+.harvest-details progress::-webkit-progress-value{background:linear-gradient(#8dbb4a,#537c22);border-radius:8px}
+.harvest-details progress::-moz-progress-bar{background:#6f9c33;border-radius:8px}
+.harvest-details button{width:min(100%,230px);min-height:44px}
+.harvest-overview [data-clock]{font-size:12px;font-weight:800;color:#67481f;font-variant-numeric:tabular-nums}
+.harvest-overview button{justify-self:stretch;width:100%}
+.harvest-loot{
+ display:grid;justify-items:center;gap:2px;color:#67411f;padding:4px;background:#fff2c6;
+ border:1px solid #deae5f;border-radius:14px;width:min(70%,220px)
+}
+.sheet .harvest-loot img{height:clamp(43px,13cqh,95px);width:auto;object-fit:contain}
+:root[data-farm-compact=true]:not([data-farm-frame=short-wide]) .harvest-feature.crop-stage{gap:5px;padding:7px}
+:root[data-farm-compact=true]:not([data-farm-frame=short-wide]) .harvest-feature .harvest-scene-wrap{width:min(100%,206px)}
+:root[data-farm-frame=short-wide] .harvest-feature.crop-stage{
+ grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:6px 12px;padding:8px
+}
+:root[data-farm-frame=short-wide] .harvest-feature header{grid-column:1 / -1}
+:root[data-farm-frame=short-wide] .harvest-scene-wrap{width:min(100%,214px)}
+:root[data-farm-frame=short-wide] .harvest-details button{max-width:180px}

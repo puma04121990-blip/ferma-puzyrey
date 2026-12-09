@@ -9,7 +9,7 @@ import {tutorial,levels,titles,goalCaption,goalInfo} from './content/first.mjs';
 import {open,store,boosts,decor,allCrops,expansions,ownsExpansion,plantAt,dayKey,unlocked,complete,chapterEnds,chapterLabels,levelReward,chapterReward} from './model/profile.mjs';
 import {tabs,boosterButton,bodies,detail,timeLeft,chapterPicture} from './view/hub.mjs';
 import {farmPlot,refreshGarden} from './view/garden.mjs';
-import {courtyard,decorDescription,decorImage,decorPicker,decorSlots,decorWhere,slotItem} from './view/decor.mjs';
+import {courtyard,decorDescription,decorImage,decorPicker,decorSlots,decorWhere,slotItem,farmDecorPanel} from './view/decor.mjs';
 import {createBoard,readFruit,flying,img} from './view/board.mjs';
 attachViewport(window,document.documentElement);
 const main=document.querySelector('#farm'),view=document.querySelector('#view'),dialog=document.querySelector('#dialog'),background=document.querySelector('.backdrop');
@@ -132,11 +132,13 @@ function warmPlotPreview(){
  plotPreview.decode().catch(()=>{plotPreview=null;});
 }
 function hub(k,sub=''){
- if(k==='farm'){loadScene('farmyard');warmPlotPreview();}hubSub=sub;
+ if(k==='farm')loadScene('farmyard');
+ if(k==='farm'||k==='harvest')warmPlotPreview();
+ hubSub=sub;
  const expanded=k==='farm'&&Object.values(expansions).some(x=>profile.best[x.level]&&levels.some(l=>l.id===x.level));
  const decorations=k==='farm'?courtyard(profile,lanternOff):'';
  main.dataset.farmExpanded=String(expanded);
- show('<header class="header">'+round('menu','left','Назад')+'<h1 class="wood">'+names[k]+'</h1><span></span></header>'+wallet()+
+ show('<header class="header">'+round('menu','left','Назад')+'<h1 class="wood">'+names[k]+'</h1>'+(k==='farm'?'<button class="wood farm-decor-entry" data-do="decor-dashboard">'+decorImage('daisies')+'<span>Декор</span></button>':'<span></span>')+'</header>'+wallet()+
   (k==='farm'?farmPlot(profile.plant,Date.now())+decorations:'')+'<section class="hub-body">'+bodies(k,profile,btn,Date.now(),sub,levels)+
   '</section>'+tabs(k),k);
 }
@@ -443,6 +445,9 @@ main.addEventListener('click',async e=>{
   '<p>'+(arg==='coins'?'Монеты дают за первый проход, сундуки глав, урожай и ежедневный бонус.':'Семена дают за первую победу, сундуки глав и ежедневный бонус. Если к получению бонуса семена закончились, после уровня 1 бонус даст минимум одно семя. Уровни доступны и без семян.')+
   '</p>'+(arg==='seeds'&&profile.seeds===0?btn('daily','К ежедневному бонусу','green')+btn('map','К уровням','blue'):btn('map','К уровням','green'))+btn('close','Закрыть'),'wallet');
  if(a==='claim'&&await commit({type:'daily'},'bonus:'+Math.floor((Date.now()+36000000)/86400000))){menu();dailyModal();}
+ if(a==='decor-dashboard'&&scene==='farm'){
+  modal(title('Декор фермы')+farmDecorPanel(profile,btn,lanternOff),'decor-slot');
+ }
  if(a==='decor-preview'&&Object.hasOwn(decor,arg)){
   const item=decor[arg], has=profile.owned.includes(arg);
   modal(title(item.title)+'<div class="decor-focus decor-display">'+decorImage(arg)+'<div><p>'+decorDescription(arg)+'</p><small>'+
@@ -491,12 +496,16 @@ main.addEventListener('click',async e=>{
   modal(title('Посадить: '+c.title+'?')+'<p>Семян: '+c.price+'. Созреет за '+c.minutes+' мин. Сбор: +'+c.reward+' монет.</p>'+
    (profile.seeds>=c.price?btn('plant-confirm:'+arg+(slot?':'+slot:''),'Посадить','green'):'<p>Не хватает '+(c.price-profile.seeds)+' семян.</p>'+btn('map','К уровням','green'))+btn('close','Отмена'),'plant');
  }
- if(a==='plant-confirm'&&await commit({type:'plant',key:arg,slot}))hub(slot?'harvest':'farm');
+ if(a==='plant-confirm'&&await commit({type:'plant',key:arg,slot}))hub(slot?'harvest':'farm',slot||'');
  if(a==='harvest-one'&&plantAt(profile,arg)){
   const at=plantAt(profile,arg);
   if(await commit({type:'harvest',key:at.id,slot:arg},'harvest:'+at.id)){
-   hub(scene==='farm'?'farm':'harvest');modal(atlasLayer('harvest-crew','result-cast')+title('Урожай собран')+'<div class="crop-banked"><i class="coin" aria-hidden="true"></i><strong>+'+at.reward+'</strong> монет</div>'+btn('collection','В коллекцию','green')+btn('close','Готово'),'harvest','harvest-reward');
+   hub(scene==='farm'?'farm':'harvest');modal(title('Урожай собран')+'<div class="harvest-loot">'+picture(at.type)+'<b>'+allCrops[at.type].title+'</b></div>'+'<div class="crop-banked"><i class="coin" aria-hidden="true"></i><strong>+'+at.reward+'</strong> монет</div>'+btn('collection','В коллекцию','green')+btn('close','Готово'),'harvest','harvest-reward');
   }
+ }
+ if(a==='collection-award'&&scene==='collection'&&await commit({type:'collection-award',key:arg},'collection-award:'+arg)){
+  hub('collection',hubSub);
+  view.querySelector('[data-award="'+arg+'"]')?.focus({preventScroll:true});
  }
  if(a==='chapter-card'){
   const card=releasedChapters(levels).find(k=>k.id===arg);if(!card)return;
@@ -513,7 +522,7 @@ main.addEventListener('click',async e=>{
 setInterval(()=>{
  if(document.hidden)return;
  const t=Date.now();
- if(scene==='farm')refreshGarden(view,slot=>plantAt(profile,slot),t);
+ if(scene==='farm'||scene==='harvest')refreshGarden(view,slot=>plantAt(profile,slot),t);
  if(opened==='plot')refreshGarden(dialog,()=>plantAt(profile,plotSlot),t);
  for(const el of view.querySelectorAll('[data-farm-ripe]')){
   if(+el.dataset.farmRipe>t)continue;
@@ -525,7 +534,7 @@ setInterval(()=>{
  for(const el of document.querySelectorAll('[data-clock]')){
   if(+el.dataset.clock>t)el.textContent=timeLeft(+el.dataset.clock);
   else if(opened==='plot'){plotModal(plotSlot);break;}
-  else if(scene==='harvest'&&dialog.hidden){hub('harvest');break;}
+  else if(scene==='harvest'&&dialog.hidden){hub('harvest',hubSub);break;}
  }
 },1000);
 try{history.replaceState({babyl:'menu'},'');}catch{}

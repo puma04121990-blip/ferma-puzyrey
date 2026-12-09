@@ -21,5 +21,5 @@ test('L10 rare card counts only when that chapter really ships and survives repl
  let v=collectionView(p,levels.slice(0,5));assert.deepEqual([v.earned,v.total,v.rare.length],[2,2,0]);
  v=collectionView(p,sample(11));assert.deepEqual([v.earned,v.total,v.rare[0].earned],[3,3,true]);
  p=change(p,'replay',{type:'win',level:'L10',stars:3});
- assert.deepEqual([p.coins,p.seeds,p.best.L10],[1150,23,3]);
+ assert.deepEqual([p.coins,p.seeds,p.best.L10],[900,23,3]);
 });

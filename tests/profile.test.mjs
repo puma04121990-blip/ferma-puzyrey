@@ -6,23 +6,23 @@ import {fresh,change,store,open,dayKey,KEY} from '../src/model/profile.mjs';
 function memory(){const d=new Map();return {getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,v),removeItem:k=>d.delete(k)};}
 function wins(n=5){let p=fresh();for(let i=1;i<=n;i++)p=change(p,'win:'+i,{type:'win',level:'L0'+i,stars:2});return p;}
 test('five first wins, better replay, repeat duplicate, and designed economy',()=>{
- let p=wins();assert.deepEqual([p.coins,p.seeds],[500,10]);
+ let p=wins();assert.deepEqual([p.coins,p.seeds],[400,10]);
  p=change(p,'buy:bomb',{type:'buy',key:'bomb'});
  assert.equal(change(p,'buy:bomb',{type:'buy',key:'bomb'}),p);
- p=change(p,'upgrade:1',{type:'upgrade'});assert.deepEqual([p.coins,p.seeds,p.tier,p.boosts.bomb],[130,7,2,1]);
- p=change(p,'replay:1',{type:'win',level:'L01',stars:3});assert.equal(p.coins,130);assert.equal(p.best.L01,3);
+ p=change(p,'upgrade:1',{type:'upgrade'});assert.deepEqual([p.coins,p.seeds,p.tier,p.boosts.bomb],[10,7,2,1]);
+ p=change(p,'replay:1',{type:'win',level:'L01',stars:3});assert.equal(p.coins,10);assert.equal(p.best.L01,3);
 });
 test('locked levels, upgrade and shortfall do not mutate balances',()=>{
  const p=fresh();assert.throws(()=>change(p,'x',{type:'win',level:'L02',stars:1}),/Сначала/);
  assert.throws(()=>change(p,'x',{type:'upgrade'}),/уровень 3/);
  assert.throws(()=>change(p,'x',{type:'buy',key:'constructor'}),/Нет такого/);
- assert.throws(()=>change(p,'x',{type:'buy',key:'bomb'}),/120 монет/);assert.equal(p.coins,0);
+ assert.throws(()=>change(p,'x',{type:'buy',key:'bomb'}),/140 монет/);assert.equal(p.coins,0);
 });
 test('plant absolute time, one harvest and unique collection',()=>{
  let p=change(wins(1),'sow',{type:'plant',key:'tomato'},1000);
  assert.equal(p.seeds,1);const ready=p.plant.readyAt;assert.equal(ready,601000);
  assert.throws(()=>change(p,'harvest:sow',{type:'harvest',key:'sow'},ready-1),/не готов/);
- p=change(p,'harvest:sow',{type:'harvest',key:'sow'},ready);assert.equal(p.coins,160);assert.equal(p.plant,null);assert.equal(p.collection.tomato,ready);
+ p=change(p,'harvest:sow',{type:'harvest',key:'sow'},ready);assert.equal(p.coins,115);assert.equal(p.plant,null);assert.equal(p.collection.tomato,ready);
  assert.equal(change(p,'harvest:sow',{type:'harvest',key:'sow'},ready),p);
 });
 test('daily UTC+10 boundary, no reset on missed days, no claim after backward clock',()=>{
@@ -48,10 +48,10 @@ test('stored revisions, recovery and write rejection',()=>{
 });
 test('a simulated 50-level progression: five chapter claims, no bonus replay',()=>{
  let p=fresh();for(let i=1;i<=50;i++)p=change(p,'campaign:'+i,{type:'win',level:'L'+String(i).padStart(2,'0'),stars:2});
- assert.equal(p.coins,6500);assert.equal(p.seeds,115);assert.equal(Object.keys(p.chapters).length,5);
+ assert.equal(p.coins,5100);assert.equal(p.seeds,115);assert.equal(Object.keys(p.chapters).length,5);
  assert.equal(Object.keys(p.collection).length,5);
  p=change(p,'replay:50',{type:'win',level:'L50',stars:3});
- assert.equal(p.coins,6500);assert.equal(p.best.L50,3);
+ assert.equal(p.coins,5100);assert.equal(p.best.L50,3);
  assert.throws(()=>change(p,'invalid:51',{type:'win',level:'L51',stars:3}));
 });
 
@@ -61,12 +61,12 @@ test('a missing primary restores the last backup and preserves it on the next wr
  const backup=m.getItem(KEY+'.backup');m.removeItem(KEY);
  const restored=open(m);
  assert.deepEqual(restored.value.best,{L01:2});
- assert.deepEqual([restored.value.coins,restored.value.seeds],[100,2]);
+ assert.deepEqual([restored.value.coins,restored.value.seeds],[80,2]);
  assert.match(restored.warning,/отсутствует.*резервная/);assert.notEqual(restored.readOnly,true);
  store(m,'recover:skip',{type:'lesson',value:'skip'},restored.value.rev);
  const reopened=open(m);
  assert.equal(reopened.warning,'');assert.equal(reopened.value.lesson,'skip');
- assert.equal(reopened.value.coins,100);assert.deepEqual(reopened.value.best,{L01:2});
+ assert.equal(reopened.value.coins,80);assert.deepEqual(reopened.value.best,{L01:2});
  assert.equal(m.getItem(KEY+'.backup'),backup);
 });
 test('only two absent records allow a new profile; unusable records are not overwritten',()=>{
@@ -84,7 +84,7 @@ test('Expansion prices and crop permissions are transactional; old profiles stil
  assert.throws(()=>change(p,'blocked',{type:'expand',slot:'corn'}),/закрыт/);
  for(let i=1;i<=10;i++)p=change(p,'chapter:'+i,{type:'win',level:'L'+String(i).padStart(2,'0'),stars:2});
  p=change(p,'second-plot',{type:'expand',slot:'corn'});
- assert.deepEqual([p.coins,p.seeds,p.extraPlots.corn],[730,19,null]);
+ assert.deepEqual([p.coins,p.seeds,p.extraPlots.corn],[430,19,null]);
  assert.equal(change(p,'second-plot',{type:'expand',slot:'corn'}),p);
  assert.throws(()=>change(p,'second-plot-new',{type:'expand',slot:'corn'}),/уже открыт/);
  const at=1000;
@@ -95,7 +95,7 @@ test('Expansion prices and crop permissions are transactional; old profiles stil
  assert.throws(()=>change(p,'wrong-plot',{type:'harvest',key:'corn-bed'},2701000));
  assert.throws(()=>change(p,'early-corn',{type:'harvest',key:'corn-bed',slot:'corn'},2700999));
  p=change(p,'corn-harvest',{type:'harvest',key:'corn-bed',slot:'corn'},2701000);
- assert.equal(p.coins,885);assert.equal(p.collection.corn,2701000);assert.equal(p.plant.type,'tomato');
+ assert.equal(p.coins,530);assert.equal(p.collection.corn,2701000);assert.equal(p.plant.type,'tomato');
  assert.equal(change(p,'corn-harvest',{type:'harvest',key:'corn-bed',slot:'corn'},2701000),p);
  const m=memory();m.setItem(KEY,JSON.stringify(p));assert.deepEqual(open(m).value,p);
 });
@@ -104,7 +104,7 @@ test('Full-campaign optional purchases use exactly the design budget and two dec
  let p=fresh();for(let i=1;i<=50;i++)p=change(p,'all:'+i,{type:'win',level:'L'+String(i).padStart(2,'0'),stars:2});
  p=change(p,'basic',{type:'upgrade'});
  for(const slot of ['corn','orchard','yard','warm'])p=change(p,'extra:'+slot,{type:'expand',slot});
- assert.deepEqual([p.coins,p.seeds],[3030,89]);
+ assert.deepEqual([p.coins,p.seeds],[1130,89]);
  assert.throws(()=>change(p,'bad-yard',{type:'plant',slot:'yard',key:'tomato'}));
  for(const key of ['lantern','daisies'])p=change(p,'decor:'+key,{type:'buy',key});
  p=change(p,'front',{type:'equip',key:'daisies'});p=change(p,'side',{type:'equip',slot:'yard',key:'lantern'});
@@ -129,6 +129,8 @@ test('watermelon uses the old saved crop key, timer and reward across reload',()
  let p=fresh();for(let i=1;i<=40;i++)p=change(p,'old:'+i,{type:'win',level:'L'+String(i).padStart(2,'0'),stars:2});
  p=change(p,'warm-bed',{type:'expand',slot:'warm'});
  p=change(p,'seed-old',{type:'plant',slot:'warm',key:'zucchini'},1000);
+ assert.equal(p.extraPlots.warm.reward,210);
+ p.extraPlots.warm.reward=280; // A crop planted before the balance update keeps its promised payout.
  const m=memory();m.setItem(KEY,JSON.stringify(p));p=open(m).value;
  assert.equal(titles.zucchini,'Арбуз');
  assert.equal(allCrops.zucchini.title,'Арбуз');

@@ -9,7 +9,7 @@ const buy=(p,key,n)=>change(p,'buy:'+key+':'+n,{type:'buy',key},now);
 const slots={10:'corn',20:'orchard',30:'yard',40:'warm'};
 
 test('campaign curve rewards match the actual first result and each chapter pays once',()=>{
- const chapterTotals=[[1150,23],[2375,46],[3675,69],[5050,92],[6500,115]];
+ const chapterTotals=[[900,23],[1860,46],[2880,69],[3960,92],[5100,115]];
  let p=fresh();
  for(let n=1;n<=50;n++){
   const before=p, base=levelReward(n), chest=chapterReward(n);
@@ -23,23 +23,22 @@ test('campaign curve rewards match the actual first result and each chapter pays
  }
 });
 
-test('farmer and mixed spender can buy the next optional upgrade without planting or waiting',()=>{
- const totals=[[480,16],[1055,34],[1455,51],[1580,66],[3030,89]];
- const mixed=[[10,16],[15,34],[145,51],[0,66],[1180,89]];
- for(const spends of [false,true]){
-  let p=fresh();
-  for(let n=1;n<=50;n++){
-   p=result(p,n);
-   if(n===3)p=change(p,'basic',{type:'upgrade'},now);
-   if(!chapterReward(n))continue;
-   if(slots[n])p=change(p,'slot:'+n,{type:'expand',slot:slots[n]},now);
-   if(spends){
-    p=buy(buy(p,'bomb',n),'rainbow',n);
-    if(n===10||n===20)p=buy(p,n===10?'daisies':'lantern',n);
-   }
-   assert.deepEqual([p.coins,p.seeds],(spends?mixed:totals)[n/10-1],String(n));
-  }
+test('farm-first and decor-first make different choices without gating campaign progress',()=>{
+ let p=fresh(), cosmetic=fresh();
+ for(let n=1;n<=50;n++){
+  p=result(p,n);cosmetic=result(cosmetic,n);
+  if(n===3){assert.throws(()=>change(p,'too-soon',{type:'upgrade'},now),/Не хватает 10 монет/);cosmetic=buy(cosmetic,'daisies',n);}
+  if(n===4){p=change(p,'basic',{type:'upgrade'},now);assert.equal(p.coins,70);assert.throws(()=>change(cosmetic,'too-soon',{type:'upgrade'},now),/Не хватает/);}
+  if(n===6){cosmetic=change(cosmetic,'basic',{type:'upgrade'},now);assert.equal(cosmetic.coins,0);}
+  if(slots[n]&&n<40)p=change(p,'slot:'+n,{type:'expand',slot:slots[n]},now);
+  if(n===40){assert.equal(p.coins,1440);assert.throws(()=>change(p,'warm-early',{type:'expand',slot:'warm'},now),/Не хватает 10 монет/);}
+  if(n===41){p=change(p,'slot:40',{type:'expand',slot:'warm'},now);assert.equal(p.coins,90);}
  }
+ assert.deepEqual([p.coins,p.seeds],[1130,89]);
+ p=buy(buy(p,'daisies',50),'lantern',50);assert.equal(p.coins,540);
+ for(let n=1;n<=3;n++)p=buy(p,'bomb',n);
+ assert.throws(()=>buy(p,'bomb',4),/Не хватает 20 монет/);
+ assert.equal(cosmetic.best.L50,2);
 });
 
 test('a finished farm out of seeds can claim a recovery seed, but never double-claim',()=>{

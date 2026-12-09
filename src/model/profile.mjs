@@ -1,16 +1,17 @@
+import {collectionAwards,collectionAwardCount} from './collection-awards.mjs';
 export const KEY='babyl-atlas-2026-v2';
-export const boosts={rainbow:{title:'Радуга',price:150,details:'Берёт цвет крупнейшей достижимой соседней группы.'},bomb:{title:'Бомба',price:120,details:'Клетка удара и её соседи.'},fire:{title:'Огонь',price:180,details:'До трёх клеток на линии выстрела.'}};
-export const decor={daisies:{title:'Ромашки',price:200},lantern:{title:'Фонарь',price:300}};
-export const crops={tomato:{title:'Томат',price:1,minutes:10,reward:60},pumpkin:{title:'Тыква',price:2,minutes:30,reward:140}};
+export const boosts={rainbow:{title:'Радуга',price:180,details:'Берёт цвет крупнейшей достижимой соседней группы.'},bomb:{title:'Бомба',price:140,details:'Клетка удара и её соседи.'},fire:{title:'Огонь',price:220,details:'До трёх клеток на линии выстрела.'}};
+export const decor={daisies:{title:'Ромашки',price:230},lantern:{title:'Фонарь',price:360}};
+export const crops={tomato:{title:'Томат',price:1,minutes:10,reward:35},pumpkin:{title:'Тыква',price:2,minutes:30,reward:80}};
 export const expansions={
- corn:{title:'Кукурузный участок',level:'L10',coins:420,seeds:4,crop:'corn'},
- orchard:{title:'Фруктовый сад',level:'L20',coins:650,seeds:5,crop:'plum'},
- yard:{title:'Старый двор',level:'L30',coins:900,seeds:6},
- warm:{title:'Тёплая грядка',level:'L40',coins:1250,seeds:8,crop:'zucchini'}
+ corn:{title:'Кукурузный участок',level:'L10',coins:470,seeds:4,crop:'corn'},
+ orchard:{title:'Фруктовый сад',level:'L20',coins:750,seeds:5,crop:'plum'},
+ yard:{title:'Старый двор',level:'L30',coins:1050,seeds:6},
+ warm:{title:'Тёплая грядка',level:'L40',coins:1450,seeds:8,crop:'zucchini'}
 };
 // Keep the existing zucchini key in saved beds, collections and campaign routes; it is now displayed as watermelon.
-export const allCrops={...crops,corn:{title:'Кукуруза',price:2,minutes:45,reward:155},
- plum:{title:'Слива',price:3,minutes:75,reward:245},zucchini:{title:'Арбуз',price:3,minutes:120,reward:280}};
+export const allCrops={...crops,corn:{title:'Кукуруза',price:2,minutes:45,reward:100},
+ plum:{title:'Слива',price:3,minutes:75,reward:165},zucchini:{title:'Арбуз',price:3,minutes:120,reward:210}};
 export const ownsExpansion=(p,slot)=>Object.hasOwn(p.extraPlots??{},slot);
 export const plantAt=(p,slot)=>slot?p.extraPlots?.[slot]??null:p.plant;
 export function growthStage(plant,now=Date.now()){
@@ -31,8 +32,8 @@ const invariant=(x,msg)=>{if(!x)throw new Error(msg);};
 const levelPattern=/^L(0[1-9]|[1-4][0-9]|50)$/;
 export const chapterEnds={10:'village',20:'corn',30:'orchard',40:'old-farm',50:'snow'};
 const districtOf=num=>Math.floor((num-1)/10);
-export const levelReward=num=>({coins:100+5*districtOf(num),seeds:2});
-export const chapterReward=num=>chapterEnds[num]?{coins:150+25*districtOf(num),seeds:3}:null;
+export const levelReward=num=>({coins:80+5*districtOf(num),seeds:2});
+export const chapterReward=num=>chapterEnds[num]?{coins:100+10*districtOf(num),seeds:3}:null;
 export const chapterLabels={village:'Деревенский старт',corn:'Кукурузные поля',orchard:'Фруктовый сад','old-farm':'Заброшенная ферма',snow:'Морозная долина'};
 const natural=x=>Number.isSafeInteger(x)&&x>=0;
 export function validate(p){
@@ -47,6 +48,8 @@ export function validate(p){
  invariant(p.extraPlots===undefined||(p.extraPlots&&typeof p.extraPlots==='object'&&!Array.isArray(p.extraPlots)&&
   Object.entries(p.extraPlots).every(([slot,plant])=>Object.hasOwn(expansions,slot)&&
    hasPlant(plant,[expansions[slot].crop].filter(Boolean)))),'Повреждены дополнительные участки.');
+ invariant(p.collectionAwards===undefined||(p.collectionAwards&&typeof p.collectionAwards==='object'&&!Array.isArray(p.collectionAwards)&&
+  Object.entries(p.collectionAwards).every(([key,v])=>Object.hasOwn(collectionAwards,key)&&v===true)),'Повреждены награды коллекции.');
  invariant(!p.yardDecor||(ownsExpansion(p,'yard')&&p.owned.includes(p.yardDecor)&&p.yardDecor!==p.equipped),'Повреждён декор двора.');
  return p;
 }
@@ -68,6 +71,15 @@ export function change(prev,id,cmd,now=Date.now()){
    }
   }
   p.best[cmd.level]=Math.max(p.best[cmd.level]??0,cmd.stars);p.resume=null;break;
+ }
+ case 'collection-award': {
+  const reward=Object.hasOwn(collectionAwards,cmd.key)&&collectionAwards[cmd.key];
+  invariant(reward,'Нет такой награды коллекции.');
+  invariant(!Object.hasOwn(p.collectionAwards??{},cmd.key),'Награда уже получена.');
+  invariant(collectionAwardCount(p,reward)>=reward.n,'Сначала собери нужные карточки.');
+  if(reward.seeds)p.seeds+=reward.seeds;
+  if(reward.boost)p.boosts[reward.boost]++;
+  p.collectionAwards??={};p.collectionAwards[cmd.key]=true;break;
  }
  case 'buy': {
   const b=Object.hasOwn(boosts,cmd.key)&&boosts[cmd.key], d=Object.hasOwn(decor,cmd.key)&&decor[cmd.key];

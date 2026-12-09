@@ -29,3 +29,12 @@ export function decorPicker(p,slot,btn,lightOff=false){
   '<div class="decor-actions">'+(key==='lantern'?btn('decor-light:'+slot,lightOff?'Зажечь':'Погасить','green'):'')+(key?btn('decor-place:'+slot+':remove','Снять','wood'):'')+
   btn('shop:decor','В магазин',key||choices?'wood':'green')+'</div>'+btn('close','Закрыть','wood');
 }
+
+export function farmDecorPanel(p,btn,lightOff=false){
+ return '<div class="decor-choices" aria-label="Площадки декора">'+Object.entries(decorSlots).map(([slot,title])=>{
+  const key=slotItem(p,slot), locked=slot==='yard'&&!ownsExpansion(p,'yard');
+  return '<div class="decor-option">'+(key?decorImage(key,'',lightOff):'<span class="yard-badge" aria-hidden="true">✦</span>')+
+   '<div><b>'+title+'</b><small>'+(locked?'Вторая площадка после открытия двора':key?decor[key].title:'Свободно')+'</small></div>'+
+   (locked?'':btn('decor-slot:'+slot,key?'Управлять':'Поставить','green'))+'</div>';
+ }).join('')+'</div><div class="decor-actions">'+btn('shop:decor','В магазин','green')+btn('close','Закрыть','wood')+'</div>';
+}
