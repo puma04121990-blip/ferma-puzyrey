@@ -1,6 +1,6 @@
 import {attachViewport} from './view/viewport.mjs';
 import {districtOf,districtRegion,mapView,terminalCaption} from './content/release.mjs';
-import {atlasLayer,rewardPair,goalSeal,upgradeIllustration,helpDiagram} from './view/presentation.mjs';
+import {atlasLayer,rewardPair,goalSeal,chapterChest,victorySprinkles,upgradeIllustration,helpDiagram} from './view/presentation.mjs';
 import {asset} from './view/asset.mjs';
 import {aimAt,maxAngle} from './engine/aim.mjs';
 import {launch,byID} from './engine/grid.mjs';
@@ -12,7 +12,17 @@ import {createBoard,readFruit,flying,img} from './view/board.mjs';
 attachViewport(window,document.documentElement);
 const main=document.querySelector('#farm'),view=document.querySelector('#view'),dialog=document.querySelector('#dialog'),background=document.querySelector('.backdrop');
 const selector=s=>document.querySelector(s), prefix='babyl-atlas-2026-v1';
-const skin={},lite=new Map();
+const skin={},lite=new Map(),unavailableSkins=new Set();
+const skinNotice=document.createElement('aside');
+skinNotice.className='skin-notice';skinNotice.hidden=true;
+skinNotice.innerHTML='<span role="status">Не удалось загрузить оформление</span><button type="button" class="paper" data-do="skin-retry">Повторить</button>';
+main.insertBefore(skinNotice,dialog);
+function visibleSkin(){
+ const {scene:k,mapRegion,battleRegion}=main.dataset;
+ const tail=z=>z&&z!=='village'?'-'+z:'';
+ return k==='map'?'world'+tail(mapRegion):k==='game'?'battle'+tail(battleRegion):k==='farm'?'farmyard':k==='menu'?'menu':'';
+}
+function syncSkinNotice(){skinNotice.hidden=!unavailableSkins.has(visibleSkin());}
 function lowPriorityImage(name){
  const i=new Image();i.fetchPriority='low';i.src=asset(name+'.webp');return i;
 }
@@ -24,7 +34,11 @@ function warmLite(k){
 function loadScene(k){
  if(skin[k])return;
  const i=lowPriorityImage(k==='farmyard'?'farm':k.replace(/^world/,'map'));
- skin[k]=i.decode().then(()=>background.classList.add(k),()=>delete skin[k]);
+ skin[k]=i.decode().then(()=>{
+  unavailableSkins.delete(k);background.classList.add(k);syncSkinNotice();
+ },()=>{
+  delete skin[k];unavailableSkins.add(k);syncSkinNotice();
+ });
 }
 loadScene('menu');
 const initial=open(localStorage);let profile=initial.value;
@@ -81,7 +95,7 @@ function show(html,key){
  if(scene!==key&&!fromPop){
   try{history.pushState({babyl:key},'');}catch{}
  }
- scene=key;main.dataset.scene=key;view.innerHTML='<section class="scene '+key+'">'+html+'</section>';syncAudio();
+ scene=key;main.dataset.scene=key;view.innerHTML='<section class="scene '+key+'">'+html+'</section>';syncSkinNotice();syncAudio();
 }
 const names={farm:'Моя ферма',harvest:'Урожай',collection:'Коллекция',shop:'Магазин'};
 let currentMapDistrict;
@@ -131,7 +145,7 @@ function modal(mark,kind,variant=kind){
  opened=kind;dialog.innerHTML='<section class="sheet sheet-'+variant+'" role="dialog" aria-modal="true" aria-labelledby="modal-heading">'+mark+'</section>';
  dialog.hidden=false;view.inert=true;dialog.querySelector('button')?.focus({preventScroll:true});
 }
-function hide(restore=false){view.inert=false;dialog.hidden=true;dialog.innerHTML='';opened=null;if(restore&&focusFrom?.isConnected)focusFrom.focus({preventScroll:true});}
+function hide(restore=false){view.inert=false;dialog.hidden=true;dialog.innerHTML='';opened=null;helpFromLoss=false;if(restore&&focusFrom?.isConnected)focusFrom.focus({preventScroll:true});}
 const title=t=>'<h2 id="modal-heading" class="wood">'+t+'</h2>';
 const goalPiece=g=>({breakCrate:'crate',breakIce:'zucchini',rescue:'chick'})[g.key]??g.type??'pumpkin';
 const textGoal=(g,s)=>goalCaption(g)+(g.key==='clear'?'':s?' '+Math.min(g.count,progress(s,g))+'/'+g.count:' ×'+g.count);
@@ -161,7 +175,7 @@ function preview(index=prepared,keep=false){
 function tutorialChoice(){
  modal(title('Собери три одинаковых')+'<p>Наведи томат на пару. Отпусти палец, когда увидишь кольцо посадки.</p>'+btn('learn','Попробовать','green')+btn('skip','Пропустить'),'tutorial-choice');
 }
-let helpPage=0;
+let helpPage=0,helpFromLoss=false;
 const lessons=[
  ['Наведи',['tomato','pumpkin'],'Зажми палец на поле, наведи и отпусти. Пунктир совпадает с настоящим полётом. Излом появляется только у стены.'],
  ['Собери 3',['tomato','tomato','tomato'],'Три соседних одинаковых плода исчезнут. Смена текущего и следующего плода бесплатна.'],
@@ -176,7 +190,7 @@ function help(i=0){
  '<h3>'+h+'</h3>'+helpDiagram(helpPage,images)+'<p>'+t+'</p>'+
  '<div class="help-nav">'+(helpPage?btn('help-prev','Назад','blue'):'')+
  (helpPage<lessons.length-1?btn('help-next','Дальше','green'):'')+'</div>'+
- btn('practice','Повторить урок','green')+btn('close','Закрыть'),'help');
+ (helpFromLoss?'':btn('practice','Повторить урок','green'))+btn('close',helpFromLoss?'К результату':'Закрыть'),'help');
 }
 function toggleButtons(){return [['music','Музыка'],['sound','Звуки'],['reduce','Меньше движения']].map(([key,title])=>'<button class="paper" data-do="toggle:'+key+'" aria-pressed="'+profile[key]+'">'+title+': '+(profile[key]?'да':'нет')+'</button>').join('');}
 function dailyModal(){modal(atlasLayer('daily-crew','daily-cast')+title('Ежедневный бонус')+detail('daily',profile,btn),'daily');}
@@ -283,15 +297,18 @@ function tick(t){
   if(state.outcome)result();else{phase='ready';update();paint();if(state.level!==tutorial)commit({type:'round',snapshot:snapshot()},'round:'+runId+':'+state.revision);}
  }
 }
+function showDefeat(){
+ const rest=state.level.goals.map(g=>g.key==='clear'?'Осталось плодов: '+[...state.field.values()].filter(t=>t.kind==='fruit').length:textGoal(g,state)).join(' · ');
+ modal(atlasLayer('support','result-cast')+title('Попробуй ещё!')+'<p class="loss-reason">'+state.reason+'</p>'+goalSeal(rest,'pending')+
+  '<div class="result-actions">'+btn('restart',icon('repeat')+' Повторить','green')+btn('map','К карте','blue')+'</div>'+
+  btn('loss-help','Как играть','wood'),'result','loss');
+}
 async function result(){
  phase=state.outcome;
  const lesson=state.level===tutorial,won=phase==='won',bonus=!profile.best[state.level.id],oldBest=profile.best[state.level.id]??0;
  if(!won){
   if(!lesson)await commit({type:'round'},'lost:'+runId);
-  const rest=state.level.goals.map(g=>g.key==='clear'?'Осталось плодов: '+[...state.field.values()].filter(t=>t.kind==='fruit').length:textGoal(g,state)).join(' · ');
-  modal(atlasLayer('support','result-cast')+title('Попробуй ещё!')+'<p class="loss-reason">'+state.reason+'</p>'+goalSeal(rest,'pending')+
-   '<div class="result-actions">'+btn('restart',icon('repeat')+' Повторить','green')+btn('map','К карте','blue')+'</div>','result','loss');
-  return;
+  showDefeat();return;
  }
  if(lesson&&practiceLesson){
   modal(title('Отличный выстрел!')+'<p>Три томата собраны.</p>'+btn('practice-end','К справке','green'),'result','lesson-result');
@@ -301,14 +318,18 @@ async function result(){
  const id='win:'+runId;
  const wasFirst=!oldBest,chapter=chapterEnds[state.level.num], ok=await commit(c,id);const last=state.level.num===levels.length;
  if(ok&&wasFirst&&chapter){
-  modal(stars(rating(state))+title('Глава пройдена!')+atlasLayer('cheer','result-cast')+
-   '<p>'+chapterLabels[chapter]+': сундук открыт.</p>'+rewardPair(100,2,'Первая победа')+rewardPair(150,3,'Сундук главы')+'<p>Карточка главы</p>'+
-   (state.level.num===50?'<p>Все главы пройдены.</p>':last?'<p>Все доступные уровни пройдены.</p>':'')+btn('map',last?'К карте':'В следующий район','green')+btn('farm','На ферму'),'chapter','win');
+  const next=chapterLabels[chapterEnds[state.level.num+10]];
+  modal(victorySprinkles()+stars(rating(state))+title('Глава пройдена!')+
+   '<div class="chapter-emblem">'+atlasLayer('cheer','chapter-cast')+chapterChest()+
+   '<p><b>'+chapterLabels[chapter]+'</b> · сундук открыт</p></div>'+
+   rewardPair(100,2,'Первая победа')+rewardPair(150,3,'Сундук главы')+'<p class="small">Карточка главы добавлена в коллекцию</p>'+
+   (last?'<p>Все главы пройдены.</p>':next?'<p class="next-region">Открыт район: <b>'+next+'</b></p>':'')+
+   btn('map',last?'К карте':'В следующий район','green')+btn('farm','На ферму'),'chapter','win');
   return;
  }
  const nextLabel=lesson?'В первый уровень':last?'К карте':'Дальше';
  const winContent = lesson?title('Отличный выстрел!')+'<p>Три томата собраны.</p>':
-   stars(rating(state))+title('Уровень пройден!')+atlasLayer('cheer','result-cast')+
+   (ok?victorySprinkles():'')+stars(rating(state))+title('Уровень пройден!')+atlasLayer('cheer','result-cast')+
    (!ok?'<p>Награда ещё не записана.</p>':bonus?rewardPair(100,2,'Первая победа'):'<p class="reward-replay">Повтор не даёт новых монет и семян</p>')+
    goalSeal(state.level.goals.map(g=>textGoal(g,state)).join(' · '))+
    (ok&&rating(state)>oldBest&&oldBest?'<p>Новый рекорд!</p>':'')+
@@ -327,18 +348,26 @@ function pause(){
 function resume(){hide(true);phase=oldPhase||'ready';syncAudio();update();paint();if(flight||flare.length){last=0;frame=requestAnimationFrame(tick);}}
 function confirm(end){
  if(phase!=='paused'){pause();}
- modal(title(end?'Выйти на карту?':'Начать заново?')+'<p>Текущая попытка закончится.</p>'+btn('resume','Остаться','green')+
+ modal(title(end?'Выйти на карту?':'Начать заново?')+'<p>Текущая попытка закончится.'+(state.level===tutorial?'':' Использованные заряды не возвращаются.')+'</p>'+btn('resume','Остаться','green')+
  btn(end?'discard':'restart',end?'Выйти':'Начать заново'),'confirm');
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state)pause();syncAudio();});
+const canDismiss=()=>Boolean(opened&&!['result','chapter','paused','confirm','harvest'].includes(opened));
+function dismiss(){
+ if(pendingAction)return;
+ if(helpFromLoss&&opened==='help'&&state?.outcome==='lost'){
+  helpFromLoss=false;showDefeat();
+ }else hide(true);
+}
+dialog.addEventListener('click',e=>{if(e.target===dialog&&canDismiss())dismiss();});
 document.addEventListener('keydown',e=>{
  if(e.key==='Tab'&&!dialog.hidden){const a=[...dialog.querySelectorAll('button:not(:disabled)')];if(e.shiftKey&&document.activeElement===a[0]){e.preventDefault();a.at(-1)?.focus();}else if(!e.shiftKey&&document.activeElement===a.at(-1)){e.preventDefault();a[0]?.focus();}}
- if(e.key!=='Escape')return;if(opened==='paused'||opened==='confirm')resume();else if(opened&&opened!=='result')hide(true);else if(!opened&&scene==='game')pause();else if(!opened&&scene!=='menu')menu();
+ if(e.key!=='Escape'||pendingAction)return;if(opened==='paused'||opened==='confirm')resume();else if(canDismiss())dismiss();else if(opened==='harvest')hide(true);else if(!opened&&scene==='game')pause();else if(!opened&&scene!=='menu')menu();
 });
 window.addEventListener('popstate',e=>{
- if(scene==='map'&&['preview','locked','tutorial-choice'].includes(opened)){
-  try{history.pushState({babyl:'map'},'');}catch{}
-  hide(true);return;
+ if(canDismiss()&&e.state?.babyl&&e.state.babyl!==scene){
+  try{history.pushState({babyl:scene},'');}catch{}
+  dismiss();return;
  }
  const keepResult=(phase==='won'||phase==='lost')&&(pendingAction||(phase==='won'&&opened==='result'&&retryAction));
  if(scene==='game'&&state&&(keepResult||!['won','lost'].includes(phase))){
@@ -353,7 +382,8 @@ window.addEventListener('popstate',e=>{
 });
 main.addEventListener('click',async e=>{
  const b=e.target.closest('button[data-do]');if(!b||b.disabled||pendingAction)return;const [a,arg,slot]=b.dataset.do.split(':');
- if(a==='menu')menu();if(a==='map')map();if(a==='district')map(Number(arg));if(a in names)hub(a,arg);if(a==='close')hide(true);
+ if(a==='skin-retry'){const k=visibleSkin();if(k)loadScene(k);return;}
+ if(a==='menu'){loadScene('menu');menu();}if(a==='map')map();if(a==='district')map(Number(arg));if(a in names)hub(a,arg);if(a==='close')dismiss();
  if(a==='level')preview(Number(arg));
  if(a==='continue'){
   const recent=profile.resume, l=recent&&levels.find(x=>x.id===recent.level);
@@ -371,6 +401,7 @@ main.addEventListener('click',async e=>{
  if(a==='skip'&&await commit({type:'lesson',value:'skip'}))start(levels[0]);
  if(a==='first')start(levels[0],true);
  if(a==='advance'&&state){const target=state.level.num;map();preview(target);}
+ if(a==='loss-help'){helpFromLoss=true;help(0);}
  if(a==='help')help();if(a==='help-next')help(helpPage+1);if(a==='help-prev')help(helpPage-1);if(a==='settings')settings();
  if(a==='goal'&&state){
   if(state.level.goals.length>2&&phase==='ready'){
