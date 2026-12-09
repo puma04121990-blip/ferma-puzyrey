@@ -1,13 +1,13 @@
 import {attachViewport} from './view/viewport.mjs';
-import {districtOf,districtRegion,mapView,terminalCaption} from './content/release.mjs';
+import {districtOf,districtRegion,mapView,terminalCaption,releasedChapters} from './content/release.mjs';
 import {atlasLayer,rewardPair,goalSeal,chapterChest,victorySprinkles,upgradeIllustration,helpDiagram} from './view/presentation.mjs';
 import {asset} from './view/asset.mjs';
 import {aimAt,maxAngle} from './engine/aim.mjs';
-import {launch,byID} from './engine/grid.mjs';
+import {launch,byID,width as gridWidth} from './engine/grid.mjs';
 import {create,predict,resolve,swap,rating,progress} from './engine/round.mjs';
 import {tutorial,levels,titles,goalCaption,goalInfo} from './content/first.mjs';
 import {open,store,boosts,decor,allCrops,expansions,ownsExpansion,plantAt,dayKey,unlocked,complete,chapterEnds,chapterLabels} from './model/profile.mjs';
-import {tabs,boosterButton,bodies,detail,timeLeft} from './view/hub.mjs';
+import {tabs,boosterButton,bodies,detail,timeLeft,chapterPicture} from './view/hub.mjs';
 import {createBoard,readFruit,flying,img} from './view/board.mjs';
 attachViewport(window,document.documentElement);
 const main=document.querySelector('#farm'),view=document.querySelector('#view'),dialog=document.querySelector('#dialog'),background=document.querySelector('.backdrop');
@@ -149,19 +149,23 @@ function hide(restore=false){view.inert=false;dialog.hidden=true;dialog.innerHTM
 const title=t=>'<h2 id="modal-heading" class="wood">'+t+'</h2>';
 const goalPiece=g=>({breakCrate:'crate',breakIce:'zucchini',rescue:'chick'})[g.key]??g.type??'pumpkin';
 const textGoal=(g,s)=>goalCaption(g)+(g.key==='clear'?'':s?' '+Math.min(g.count,progress(s,g))+'/'+g.count:' ×'+g.count);
-function preview(index=prepared,keep=false){
+function preview(index=prepared){
  if(scene==='menu')map();
- if(!keep)preArm='';prepared=index;
+ preArm='';prepared=index;
  const l=levels[index];
  if(!l)return;
  if(index>unlocked(profile,levels)){
   modal(title('Уровень '+l.num+' закрыт')+'<p>Пройди уровень '+index+'.</p>'+btn('close','К карте','green'),'locked');return;
  }
- const tiles=l.tiles.map(t=>{const p=byID.get(t.id);return '<span class="mini-piece'+(t.ice?' frosted':'')+'" style="left:'+(p.x/3.2)+'%;--row:'+p.r+'">'+picture(t.kind==='crate'?'crate':t.type)+'</span>';});
- const chicks=(l.chicks??[]).map(b=>{const anchors=b.anchors.map(id=>byID.get(id));
-  const x=anchors.reduce((sum,p)=>sum+p.x,0)/anchors.length,r=Math.max(...anchors.map(p=>p.r));
-  return '<span class="mini-piece mini-chick" style="left:'+(x/3.2)+'%;--row:'+(r+.86)+'">'+picture('chick')+'</span>';});
- const pict='<div class="mini-board" aria-hidden="true">'+tiles.join('')+chicks.join('')+'</div>';
+ const pieces=l.tiles.map(t=>({...byID.get(t.id),type:t.kind==='crate'?'crate':t.type,ice:t.ice,size:38}));
+ const birds=(l.chicks??[]).map(b=>{const anchors=b.anchors.map(id=>byID.get(id));
+  return {x:anchors.reduce((sum,p)=>sum+p.x,0)/anchors.length,y:Math.max(...anchors.map(p=>p.y))+35,type:'chick',size:36,anchors};
+ });
+ const renderPiece=({type,x,y,size,ice})=>'<image class="mini-piece'+(type==='chick'?' mini-chick':'')+'" href="'+readFruit(type)+'" x="'+(x-size/2)+'" y="'+(y-size/2)+'" width="'+size+'" height="'+size+'"/>'+
+  (ice?'<circle class="mini-frost" cx="'+x+'" cy="'+y+'" r="18"/>':'');
+ const visibleDepth=Math.max(152,...[...pieces,...birds].map(p=>p.y+p.size/2+6));
+ const ties=birds.flatMap(b=>b.anchors.map(a=>'<path class="mini-tie" d="M'+a.x+' '+(a.y+13)+'L'+b.x+' '+(b.y-9)+'"/>')).join('');
+ const pict='<svg class="mini-board" viewBox="0 0 '+gridWidth+' '+visibleDepth+'" aria-hidden="true">'+ties+pieces.map(renderPiece).join('')+birds.map(renderPiece).join('')+'</svg>';
  const targets='<div class="preview-goals"><h3>Цели уровня</h3>'+l.goals.map(g=>{
   const n=goalPiece(g);
   return '<div class="preview-target">'+(g.key==='breakIce'?'<span class="ice-marker" aria-hidden="true">❄</span>':picture(n))+'<span>'+goalCaption(g)+(g.key==='clear'?'':' <b>0/'+g.count+'</b>')+'</span></div>';
@@ -169,7 +173,7 @@ function preview(index=prepared,keep=false){
  const choices='<div class="preview-loadout"><h3>Бустеры</h3><div class="pickrow">'+Object.entries(boosts).map(([k,b])=>'<button class="paper" data-do="pick:'+k+'" aria-pressed="'+(k===preArm)+'">'+picture(k)+b.title+' <b>×'+(profile.boosts[k]+(l.practice?.[k]??0))+'</b></button>').join('')+'</div></div>';
  const prize=profile.best[l.id]?'<p class="preview-record">Рекорд: '+profile.best[l.id]+' из 3 звёзд</p>':rewardPair(100,2,'Первая победа');
  modal(title('Уровень '+l.num+' · '+l.title)+'<div class="preview-top">'+pict+targets+'</div>'+choices+prize+
-  '<p class="small">Заряд тратится только после выстрела.</p><div class="preview-actions">'+btn('close','К карте','blue')+
+  '<p class="small boost-help" role="status">Заряд тратится только после выстрела.</p><div class="preview-actions">'+btn('close','К карте','blue')+
   btn('go','Играть','green')+'</div>','preview');
 }
 function tutorialChoice(){
@@ -391,10 +395,12 @@ main.addEventListener('click',async e=>{
   if(l)start(l,false,recent);else preview(unlocked(profile,levels));
  }
  if(a==='pick'){
-  if(!profile.boosts[arg]&&!levels[prepared].practice?.[arg]){
-   let info=b.closest('.sheet').querySelector('.boost-help');if(!info){info=document.createElement('p');info.className='small boost-help';b.closest('.sheet').append(info);}info.textContent=boosts[arg].details+' Заряд можно взять в магазине.';return;
-  }
-  preArm=preArm===arg?'':arg;preview(prepared,true);
+  const available=profile.boosts[arg]+(levels[prepared].practice?.[arg]??0);
+  const choices=b.closest('.pickrow'),info=b.closest('.sheet').querySelector('.boost-help');
+  if(!available){info.textContent=boosts[arg].details+' Заряд можно взять в магазине.';return;}
+  preArm=preArm===arg?'':arg;
+  for(const entry of choices.querySelectorAll('button'))entry.setAttribute('aria-pressed',String(entry.dataset.do==='pick:'+preArm));
+  info.textContent=preArm?'Выбрано: '+boosts[arg].title+'. '+boosts[arg].details:'Бустер не выбран. Заряд тратится только после выстрела.';
  }
  if(a==='go'){if(!profile.lesson&&prepared===0)tutorialChoice();else start(levels[prepared],true);}
  if(a==='learn'||a==='practice')start(tutorial,false,null,a==='practice');
@@ -460,6 +466,13 @@ main.addEventListener('click',async e=>{
   if(await commit({type:'harvest',key:at.id,slot:arg},'harvest:'+at.id)){
    hub('harvest');modal(atlasLayer('harvest-crew','result-cast')+title('Урожай собран')+'<div class="crop-banked"><i class="coin" aria-hidden="true"></i><strong>+'+at.reward+'</strong> монет</div>'+btn('collection','В коллекцию','green')+btn('close','Готово'),'harvest','harvest-reward');
   }
+ }
+ if(a==='chapter-card'){
+  const card=releasedChapters(levels).find(k=>k.id===arg);if(!card)return;
+  const earned=profile.collection['chapter:'+arg];
+  modal(title(card.label)+(earned!=null?chapterPicture(card,'chapter-card-art')+
+   '<p>Редкая карточка · первое прохождение уровня '+card.end+'</p><p>Получена '+new Date(earned).toLocaleDateString('ru-RU')+'</p>':
+   '<p>Закрыто · пройди уровень '+card.end+'.</p>')+btn('close','Закрыть','green'),'card');
  }
  if(a==='card'){
   const t=profile.collection[arg];

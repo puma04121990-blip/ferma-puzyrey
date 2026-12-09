@@ -1,10 +1,15 @@
-import {collectionView} from '../content/release.mjs';
+import {collectionView,districtOf,districtRegion} from '../content/release.mjs';
 import {atlasLayer,cropStage} from './presentation.mjs';
 import {boosts,decor,crops,allCrops,expansions,ownsExpansion,plantAt,daily,dayKey} from '../model/profile.mjs';
+import {asset} from './asset.mjs';
 import {readFruit} from './board.mjs';
 const names={farm:'Ферма',map:'Уровни',harvest:'Урожай',collection:'Коллекция',shop:'Магазин'};
 const img=(k)=>'<img src="'+readFruit(k)+'" alt="">';
 const field=(text)=>'<p class="small">'+text+'</p>';
+export function chapterPicture(ch,cls=''){
+ const district=districtRegion[districtOf(ch.end)];
+ return '<img class="'+cls+'" src="'+asset('map'+(district==='village'?'':'-'+district)+'-lite.webp')+'" alt="">';
+}
 export const tabs=active=>'<nav class="tabs wood" aria-label="Разделы">'+Object.entries(names).map(([k,t])=>'<button data-do="'+k+'" '+(active===k?'aria-current="page"':'')+'>'+t+'</button>').join('')+'</nav>';
 export const timeLeft=(end,t=Date.now())=>{const s=Math.ceil(Math.max(0,end-t)/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 export const stateLabel=(p,t)=>!p.plant?'Пусто':p.plant.readyAt<=t?'Готово':'Растёт';
@@ -49,7 +54,7 @@ export function bodies(key,p,btn,t=Date.now(),sub='',released=[]){
  }
  if(key==='collection'){
   const mode=sub||'common', cv=collectionView(p,released), found='Найдено';
-  const shelf=mode==='rare'?(cv.rare.length?cv.rare.map(k=>'<div class="info-card paper"><span aria-hidden="true">'+(k.earned?'★':'🔒')+'</span><div><h2>'+k.label+'</h2><p>'+(k.earned?found:'Закрыто · пройди уровень '+k.end)+'</p></div></div>').join(''):
+  const shelf=mode==='rare'?(cv.rare.length?cv.rare.map(k=>'<div class="info-card paper"><span aria-hidden="true">'+(k.earned?chapterPicture(k,'rare-thumb'):'🔒')+'</span><div><h2>'+k.label+'</h2><p>'+(k.earned?found:'Закрыто · пройди уровень '+k.end)+'</p></div>'+btn('chapter-card:'+k.id,'Подробнее')+'</div>').join(''):
     '<div class="empty paper">Карточки глав появятся, когда будут доступны их финалы.</div>'):
    mode==='season'?'<div class="empty paper">Пока нет доступных наборов.</div>':
    cv.common.map(k=>'<div class="info-card paper">'+(k.earned?img(k.id):'<span class="silhouette" aria-hidden="true">'+img(k.id)+'</span>')+

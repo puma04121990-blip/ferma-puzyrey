@@ -1,4 +1,4 @@
-"""Browser acceptance for the village chapter and the five-level economy checkpoint and its local economy."""
+"""Browser acceptance for the 50-level campaign and local farm economy."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from threading import Thread
@@ -49,6 +49,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   click(p,'level:0');cap(p,'03-preview')
   expect(p.get_by_role('dialog')).to_contain_text('Очистить поле')
   expect(p.get_by_label('Первая победа: +100 монет, +2 семян')).to_be_visible()
+  loc(p,'pick:bomb').focus();p.keyboard.press('Enter')
+  expect(p.get_by_role('status').filter(has_text='Заряд можно взять в магазине')).to_be_visible()
+  expect(loc(p,'pick:bomb')).to_have_attribute('aria-pressed','false')
+  expect(loc(p,'pick:bomb')).to_be_focused()
   click(p,'go');click(p,'learn')
   p.locator('.backdrop.battle').wait_for();cap(p,'04-tutorial')
   shot(p);expect(p.get_by_role('dialog')).to_contain_text('Отличный выстрел');click(p,'first')
@@ -68,11 +72,27 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
    if i==5:expect(loc(p,'advance')).to_be_visible();cap(p,'06-victory');click(p,'map')
    else:
     click(p,'advance')
+    if i==1:
+     pick=loc(p,'pick:rainbow')
+     pick.focus();p.keyboard.press('Enter')
+     expect(pick).to_have_attribute('aria-pressed','true')
+     expect(pick).to_be_focused()
+     expect(p.get_by_role('status').filter(has_text='Выбрано: Радуга')).to_be_visible()
+     p.keyboard.press('Enter')
+     expect(pick).to_have_attribute('aria-pressed','false')
+     expect(pick).to_be_focused()
     if i==4:
      expect(p.locator('.preview-target')).to_have_count(2)
      expect(p.locator('.preview-target').first).to_contain_text('0/6')
      expect(p.locator('.preview-target').last).to_contain_text('0/1')
      expect(p.locator('.mini-chick')).to_be_visible()
+     assert p.locator('.mini-board').evaluate('''svg => {
+       const b=svg.viewBox.baseVal;
+       return [...svg.querySelectorAll('image')].every(i => {
+         const {x,y,width,height}=i.getBBox();
+         return Math.abs(width-height)<0.1 && x>=0 && y>=0 && x+width<=b.width && y+height<=b.height;
+       });
+     }''')
      cap(p,'03-preview-level-5')
     click(p,'go')
   click(p,'farm');expect(p.get_by_label('Монеты: 500')).to_be_visible();expect(p.get_by_label('Семена: 10')).to_be_visible()
@@ -230,6 +250,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   click(p,'collection');click(p,'collection:rare')
   expect(p.locator('.hub-body')).to_contain_text('Открыто 3/7')
   expect(p.locator('.hub-body')).to_contain_text('Найдено')
+  click(p,'chapter-card:corn')
+  expect(p.get_by_role('dialog')).to_contain_text('Закрыто · пройди уровень 20.')
+  expect(p.locator('.chapter-card-art')).to_have_count(0)
+  click(p,'close');expect(loc(p,'chapter-card:corn')).to_be_focused()
+  click(p,'chapter-card:village')
+  expect(p.get_by_role('dialog')).to_contain_text('Редкая карточка · первое прохождение уровня 10')
+  expect(p.get_by_role('dialog')).to_contain_text('Получена')
+  expect(p.locator('.chapter-card-art')).to_be_visible()
+  assert p.locator('.chapter-card-art').evaluate('img => img.decode().then(() => img.naturalWidth > 0)')
+  cap(p,'rare-chapter-card');click(p,'close')
   expect(p.get_by_label('Монеты: 1150')).to_be_visible();expect(p.get_by_label('Семена: 23')).to_be_visible()
   click(p,'map');click(p,'district:0');click(p,'level:9');click(p,'go')
   for a,exchange,_ in ROUTES['L10']:
