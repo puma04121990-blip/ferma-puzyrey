@@ -1,4 +1,4 @@
-import {allCrops,growthStage} from '../model/profile.mjs';
+import {allCrops,growthStage,growthProgress} from '../model/profile.mjs';
 import {asset} from './asset.mjs';
 
 export const growthLabel={empty:'Посадить',sprout:'Ростки',leaves:'Растёт',ripening:'Созревает',ripe:'Готово к сбору'};
@@ -12,11 +12,7 @@ export function gardenArt(plant,now,cls=''){
 export function gardenPreview(plant,now){
  return '<div class="plot-preview"><img class="plot-preview-bed" src="'+asset('farm-plot-preview.webp')+'" alt="">'+gardenArt(plant,now)+'</div>';
 }
-export function growthProgress(plant,now=Date.now()){
- if(!plant)return 0;
- const start=plant.plantedAt??plant.readyAt-allCrops[plant.type].minutes*60000;
- return Math.min(1,Math.max(0,(now-start)/Math.max(1,plant.readyAt-start)));
-}
+export {growthProgress};
 const timeCaption=(plant,now)=>{
  const s=Math.ceil(Math.max(0,plant.readyAt-now)/1000);
  return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');

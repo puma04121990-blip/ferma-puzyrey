@@ -1,6 +1,8 @@
 import {asset} from './asset.mjs';
+import {paintImpact} from './impact-fx.mjs';
 import {byID, width, height, launch, radius} from '../engine/grid.mjs';
-export const readFruit=k=>asset(k+(['rainbow','bomb','fire','chick','crate'].includes(k)?'.svg':'.webp'));
+import {chickNest,nestSize} from './chick-nest.mjs';
+export const readFruit=k=>asset(k+(['rainbow','bomb','fire'].includes(k)?'.svg':'.webp'));
 export const img={};
 for(const name of ['tomato','pumpkin','corn','zucchini','plum','cannon-base','rainbow','bomb','fire','chick','crate']){const i=new Image();i.src=readFruit(name);img[name]=i;}
 export function createBoard(canvas){
@@ -51,10 +53,13 @@ export function createBoard(canvas){
   }
   for(const bird of state.level.chicks??[]){
    if(state.earned['chick:'+bird.id])continue;
-   const supports=bird.anchors.map(id=>byID.get(id));if(!supports.length)continue;
-   const x=supports.reduce((n,a)=>n+a.x,0)/supports.length,y=Math.max(...supports.map(a=>a.y))+26;
-   for(const a of supports)if(state.field.has(a.id)){g.beginPath();g.moveTo(a.x,a.y+14);g.lineTo(x,y);g.strokeStyle='#e7ac4c';g.lineWidth=2;g.stroke();}
-   px('chick',x,y+9,39);
+   const nest=chickNest(bird,state.level.tiles);if(!nest)continue;
+   for(const {id,start,end,curve} of nest.links)if(state.field.has(id)){
+    g.beginPath();g.moveTo(start.x,start.y);g.quadraticCurveTo(curve.x,curve.y,end.x,end.y);
+    g.strokeStyle='#496528';g.lineWidth=3.6;g.stroke();
+    g.strokeStyle='#a0b950';g.lineWidth=1.35;g.stroke();
+   }
+   px('chick',nest.x,nest.y,nestSize);
   }
   if(plan){
    for(const p of wallContacts(plan))wallCue(p,.8);
@@ -76,8 +81,9 @@ export function createBoard(canvas){
    }
   }
   for(const f of flare){
-   const b=f.pos??byID.get(f.id);g.globalAlpha=Math.max(0,1-f.elapsed/f.duration);
-   if(f.rescue){const t=f.elapsed/f.duration;px('chick',b.x+(b.x<160?28:-28)*t,b.y+76*t*t,38);}
+   const b=f.pos??byID.get(f.id);if(paintImpact(g,px,f,b))continue;
+   g.globalAlpha=Math.max(0,1-f.elapsed/f.duration);
+   if(f.rescue){const t=f.elapsed/f.duration;px('chick',b.x+(b.x<160?28:-28)*t,b.y+76*t*t,nestSize);}
    else if(f.fall)px(f.type,b.x,b.y+80*(f.elapsed/f.duration)**2,38);
    else if(f.chip){
     const t=f.elapsed/f.duration, color=f.type==='crate'?'#ad6329':'#dcf7ff';

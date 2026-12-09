@@ -20,7 +20,7 @@ test('locked levels, upgrade and shortfall do not mutate balances',()=>{
 });
 test('plant absolute time, one harvest and unique collection',()=>{
  let p=change(wins(1),'sow',{type:'plant',key:'tomato'},1000);
- assert.equal(p.seeds,1);const ready=p.plant.readyAt;assert.equal(ready,601000);
+ assert.equal(p.seeds,1);const ready=p.plant.readyAt;assert.equal(ready,481000);
  assert.throws(()=>change(p,'harvest:sow',{type:'harvest',key:'sow'},ready-1),/не готов/);
  p=change(p,'harvest:sow',{type:'harvest',key:'sow'},ready);assert.equal(p.coins,115);assert.equal(p.plant,null);assert.equal(p.collection.tomato,ready);
  assert.equal(change(p,'harvest:sow',{type:'harvest',key:'sow'},ready),p);
@@ -91,12 +91,12 @@ test('Expansion prices and crop permissions are transactional; old profiles stil
  assert.throws(()=>change(p,'bad-culture',{type:'plant',key:'tomato',slot:'corn'},at),/закрыта/);
  p=change(p,'base-bed',{type:'plant',key:'tomato'},at);
  p=change(p,'corn-bed',{type:'plant',key:'corn',slot:'corn'},at);
- assert.deepEqual([p.seeds,p.plant.type,p.extraPlots.corn.readyAt],[16,'tomato',2701000]);
- assert.throws(()=>change(p,'wrong-plot',{type:'harvest',key:'corn-bed'},2701000));
- assert.throws(()=>change(p,'early-corn',{type:'harvest',key:'corn-bed',slot:'corn'},2700999));
- p=change(p,'corn-harvest',{type:'harvest',key:'corn-bed',slot:'corn'},2701000);
- assert.equal(p.coins,530);assert.equal(p.collection.corn,2701000);assert.equal(p.plant.type,'tomato');
- assert.equal(change(p,'corn-harvest',{type:'harvest',key:'corn-bed',slot:'corn'},2701000),p);
+ assert.deepEqual([p.seeds,p.plant.type,p.extraPlots.corn.readyAt],[16,'tomato',2101000]);
+ assert.throws(()=>change(p,'wrong-plot',{type:'harvest',key:'corn-bed'},2101000));
+ assert.throws(()=>change(p,'early-corn',{type:'harvest',key:'corn-bed',slot:'corn'},2100999));
+ p=change(p,'corn-harvest',{type:'harvest',key:'corn-bed',slot:'corn'},2101000);
+ assert.equal(p.coins,530);assert.equal(p.collection.corn,2101000);assert.equal(p.plant.type,'tomato');
+ assert.equal(change(p,'corn-harvest',{type:'harvest',key:'corn-bed',slot:'corn'},2101000),p);
  const m=memory();m.setItem(KEY,JSON.stringify(p));assert.deepEqual(open(m).value,p);
 });
 
@@ -117,9 +117,11 @@ test('Full-campaign optional purchases use exactly the design budget and two dec
 test('real-time visual growth changes four ways and accepts a legacy planted date',()=>{
  const planted=change(wins(1),'stages',{type:'plant',key:'tomato'},1000).plant;
  assert.equal(planted.plantedAt,1000);
- const old={...planted};delete old.plantedAt;
- for(const [delta,wanted] of [[0,'sprout'],[179999,'sprout'],[180000,'leaves'],[419999,'leaves'],[420000,'ripening'],[599999,'ripening'],[600000,'ripe']]){
+ const old={...planted,readyAt:601000};delete old.plantedAt;
+ for(const [delta,wanted] of [[0,'sprout'],[143999,'sprout'],[144000,'leaves'],[335999,'leaves'],[336000,'ripening'],[479999,'ripening'],[480000,'ripe']]){
   assert.equal(growthStage(planted,1000+delta),wanted);
+ }
+ for(const [delta,wanted] of [[0,'sprout'],[179999,'sprout'],[180000,'leaves'],[419999,'leaves'],[420000,'ripening'],[599999,'ripening'],[600000,'ripe']]){
   assert.equal(growthStage(old,1000+delta),wanted);
  }
  assert.equal(growthStage(null,600000),'empty');
@@ -130,6 +132,8 @@ test('watermelon uses the old saved crop key, timer and reward across reload',()
  p=change(p,'warm-bed',{type:'expand',slot:'warm'});
  p=change(p,'seed-old',{type:'plant',slot:'warm',key:'zucchini'},1000);
  assert.equal(p.extraPlots.warm.reward,210);
+ assert.equal(p.extraPlots.warm.readyAt,5701000);
+ p.extraPlots.warm.readyAt=7201000;
  p.extraPlots.warm.reward=280; // A crop planted before the balance update keeps its promised payout.
  const m=memory();m.setItem(KEY,JSON.stringify(p));p=open(m).value;
  assert.equal(titles.zucchini,'Арбуз');
@@ -139,4 +143,16 @@ test('watermelon uses the old saved crop key, timer and reward across reload',()
  const after=change(p,'old-harvest',{type:'harvest',slot:'warm',key:'seed-old'},7201000);
  assert.equal(after.coins,p.coins+280);
  assert.equal(after.collection.zucchini,7201000);
+});
+
+test('tomato wait is tied to the crop, not campaign progress',()=>{
+ let p=fresh(),first;
+ for(let i=1;i<=50;i++){
+  p=change(p,'wait-level:'+i,{type:'win',level:'L'+String(i).padStart(2,'0'),stars:1});
+  if(i===1)first=p;
+ }
+ for(const source of [first,p]){
+  const planted=change(source,'wait-crop',{type:'plant',key:'tomato'},1000).plant;
+  assert.equal(planted.readyAt,481000);
+ }
 });

@@ -2,7 +2,7 @@ import {collectionAwards,collectionAwardCount} from './collection-awards.mjs';
 export const KEY='babyl-atlas-2026-v2';
 export const boosts={rainbow:{title:'Радуга',price:180,details:'Берёт цвет крупнейшей достижимой соседней группы.'},bomb:{title:'Бомба',price:140,details:'Клетка удара и её соседи.'},fire:{title:'Огонь',price:220,details:'До трёх клеток на линии выстрела.'}};
 export const decor={daisies:{title:'Ромашки',price:230},lantern:{title:'Фонарь',price:360}};
-export const crops={tomato:{title:'Томат',price:1,minutes:10,reward:35},pumpkin:{title:'Тыква',price:2,minutes:30,reward:80}};
+export const crops={tomato:{title:'Томат',price:1,minutes:8,reward:35},pumpkin:{title:'Тыква',price:2,minutes:20,reward:80}};
 export const expansions={
  corn:{title:'Кукурузный участок',level:'L10',coins:470,seeds:4,crop:'corn'},
  orchard:{title:'Фруктовый сад',level:'L20',coins:750,seeds:5,crop:'plum'},
@@ -10,15 +10,21 @@ export const expansions={
  warm:{title:'Тёплая грядка',level:'L40',coins:1450,seeds:8,crop:'zucchini'}
 };
 // Keep the existing zucchini key in saved beds, collections and campaign routes; it is now displayed as watermelon.
-export const allCrops={...crops,corn:{title:'Кукуруза',price:2,minutes:45,reward:100},
- plum:{title:'Слива',price:3,minutes:75,reward:165},zucchini:{title:'Арбуз',price:3,minutes:120,reward:210}};
+export const allCrops={...crops,corn:{title:'Кукуруза',price:2,minutes:35,reward:100},
+ plum:{title:'Слива',price:3,minutes:60,reward:165},zucchini:{title:'Арбуз',price:3,minutes:95,reward:210}};
 export const ownsExpansion=(p,slot)=>Object.hasOwn(p.extraPlots??{},slot);
 export const plantAt=(p,slot)=>slot?p.extraPlots?.[slot]??null:p.plant;
+const legacyMinutes={tomato:10,pumpkin:30,corn:45,plum:75,zucchini:120};
+export const cropWait=m=>m<60?m+' мин':Math.floor(m/60)+' ч'+(m%60?' '+m%60+' мин':'');
+export function growthProgress(plant,now=Date.now()){
+ if(!plant)return 0;
+ const start=plant.plantedAt??plant.readyAt-(legacyMinutes[plant.type]??allCrops[plant.type].minutes)*60000;
+ return Math.min(1,Math.max(0,(now-start)/Math.max(1,plant.readyAt-start)));
+}
 export function growthStage(plant,now=Date.now()){
  if(!plant)return 'empty';
  if(now>=plant.readyAt)return 'ripe';
- const start=plant.plantedAt??plant.readyAt-allCrops[plant.type].minutes*60000;
- const grown=(now-start)/Math.max(1,plant.readyAt-start);
+ const grown=growthProgress(plant,now);
  return grown<.30?'sprout':grown<.70?'leaves':'ripening';
 }
 export const daily=[['coins',50],['seeds',1],['coins',75],['rainbow',1],['coins',100],['seeds',2],['coins',150]];

@@ -115,6 +115,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
      expect(p.locator('.preview-target').first).to_contain_text('0/6')
      expect(p.locator('.preview-target').last).to_contain_text('0/1')
      expect(p.locator('.mini-chick')).to_be_visible()
+     expect(p.locator('.mini-chick')).to_have_attribute('href',re.compile('chick.webp'))
+     assert p.locator('.mini-tie').first.get_attribute('d').count('Q')==1
+     assert p.locator('.mini-chick').evaluate("""async e=>{const i=new Image();i.src=e.getAttribute('href');await i.decode();return i.naturalWidth===160;}""")
      assert p.locator('.mini-board').evaluate('''svg => {
        const b=svg.viewBox.baseVal;
        return [...svg.querySelectorAll('image')].every(i => {
@@ -140,7 +143,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   expect(p.get_by_label('Монеты: 10')).to_be_visible();expect(p.get_by_label('Семена: 7')).to_be_visible()
   click(p,'farm');click(p,'plot');click(p,'plant:pumpkin');click(p,'plant-confirm:pumpkin')
   expect(p.locator('.farm-pin')).to_have_attribute('data-growth','sprout');expect(p.get_by_label('Семена: 5')).to_be_visible()
-  p.clock.set_fixed_time(t+timedelta(minutes=30,seconds=1));p.reload();click(p,'map');click(p,'harvest')
+  p.clock.set_fixed_time(t+timedelta(minutes=20,seconds=1));p.reload();click(p,'map');click(p,'harvest')
   expect(p.locator('.hub-body')).to_contain_text('Урожай готов');cap(p,'11-harvest');click(p,'harvest-one')
   expect(p.get_by_role('dialog')).to_contain_text('+80');click(p,'collection')
   expect(p.locator('.hub-body')).to_contain_text('Открыто 1/7');cap(p,'12-collection')
@@ -270,12 +273,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   expect(pin).to_have_attribute('data-growth','sprout');cap(p,'farm-01-sprout')
   expect(p.locator('.field-card')).to_contain_text('Растёт · Томат')
   p.clock.set_fixed_time(t+timedelta(minutes=3));expect(pin).to_have_attribute('data-growth','leaves');cap(p,'farm-02-leaves')
-  p.clock.set_fixed_time(t+timedelta(minutes=7))
+  p.clock.set_fixed_time(t+timedelta(minutes=5,seconds=36))
   expect(pin).to_have_attribute('data-growth','ripening');cap(p,'farm-03-ripening')
   p.reload();click(p,'map');click(p,'farm');expect(pin).to_have_attribute('data-growth','ripening')
-  p.clock.set_fixed_time(t+timedelta(minutes=10)-timedelta(milliseconds=1))
+  p.clock.set_fixed_time(t+timedelta(minutes=8)-timedelta(milliseconds=1))
   expect(p.locator('.field-card')).to_contain_text('Растёт · Томат')
-  p.clock.set_fixed_time(t+timedelta(minutes=10))
+  p.clock.set_fixed_time(t+timedelta(minutes=8))
   expect(pin).to_have_attribute('data-growth','ripe');cap(p,'farm-04-ripe')
   expect(p.locator('.field-card')).to_contain_text('Готово · Томат')
   click(p,'plot');click(p,'harvest-one')
@@ -320,9 +323,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
    expect(p.locator('.plot-preview .plant-root img').first).to_have_attribute('src',re.compile('grow-tomato-sprout'))
    assert p.locator('.plot-preview-bed').evaluate('img => img.decode().then(() => img.naturalWidth === 420)')
    cap(p,'garden-'+str(w)+'-sprout-detail')
-   p.clock.set_fixed_time(t+timedelta(minutes=7))
+   p.clock.set_fixed_time(t+timedelta(minutes=5,seconds=36))
    expect(p.locator('.plot-preview .plant-root img').first).to_have_attribute('src',re.compile('grow-tomato-ripening'))
-   p.clock.set_fixed_time(t+timedelta(minutes=10))
+   p.clock.set_fixed_time(t+timedelta(minutes=8))
    expect(p.locator('.plot-preview .plant-root img').first).to_have_attribute('src',re.compile('grow-tomato-ripe'))
    expect(loc(p,'harvest-one')).to_be_visible()
    cap(p,'garden-'+str(w)+'-ripe-detail')
@@ -407,7 +410,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   p.clock.set_fixed_time(t+timedelta(minutes=17))
   expect(p.locator('.harvest-feature .plot-preview [data-growth-art]')).to_have_attribute('data-growth','leaves')
   cap(p,'live-harvest-corn')
-  p.clock.set_fixed_time(t+timedelta(minutes=45))
+  p.clock.set_fixed_time(t+timedelta(minutes=35))
   expect(p.locator('.harvest-slot[data-slot=corn]')).to_contain_text('Урожай готов')
   click(p,'harvest-one:corn')
   expect(p.get_by_role('dialog')).to_contain_text('+100')
@@ -625,7 +628,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   click(p,'farm')
   expect(p.locator('.field-card[data-slot=warm]')).to_contain_text('Растёт · Арбуз')
   click(p,'plot:warm')
-  for minute,stage in ((0,'sprout'),(36,'leaves'),(84,'ripening'),(120,'ripe')):
+  for minute,stage in ((0,'sprout'),(29,'leaves'),(67,'ripening'),(95,'ripe')):
    p.clock.set_fixed_time(t+timedelta(minutes=minute))
    frame=p.locator('.plot-preview .plant-root img').first
    expect(frame).to_have_attribute('src',re.compile('grow-zucchini-'+stage))
@@ -688,6 +691,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   expect(front).to_have_attribute('data-decor','daisies')
   expect(yard).to_have_attribute('data-decor','lantern')
   p.locator('.backdrop.farmyard').wait_for()
+  assert front.evaluate("""b=>{
+   const f=document.querySelector('.backdrop').getBoundingClientRect();
+   const w=Math.max(f.width,f.height*658/1170),x=f.x+(f.width-w)/2;
+   return (b.getBoundingClientRect().left-x)/w>.275;
+  }""")
   cap(p,'decor-farm')
   yard.click();click(p,'decor-light:yard');expect(yard).to_have_attribute('data-dim','true')
   click(p,'decor-light:yard');expect(yard).to_have_attribute('data-dim','false')

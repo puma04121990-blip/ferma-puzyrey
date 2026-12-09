@@ -48,7 +48,7 @@ test('a finished farm out of seeds can claim a recovery seed, but never double-c
  let t=now;
  for(let n=p.seeds;n>0;n--){
   const id='crop:'+n;p=change(p,id,{type:'plant',key:'tomato'},t);
-  t+=600000;p=change(p,'crop-harvest:'+n,{type:'harvest',key:id},t);
+  t=p.plant.readyAt;p=change(p,'crop-harvest:'+n,{type:'harvest',key:id},t);
  }
  const coins=p.coins;assert.equal(p.seeds,0);assert.equal(seedRescue(p),true);
  p=change(p,'daily:rescue',{type:'daily'},t);

@@ -6,11 +6,13 @@ import {aimAt,maxAngle} from './engine/aim.mjs';
 import {launch,byID,width as gridWidth} from './engine/grid.mjs';
 import {create,predict,resolve,swap,rating,progress} from './engine/round.mjs';
 import {tutorial,levels,titles,goalCaption,goalInfo} from './content/first.mjs';
-import {open,store,boosts,decor,allCrops,expansions,ownsExpansion,plantAt,dayKey,unlocked,complete,chapterEnds,chapterLabels,levelReward,chapterReward} from './model/profile.mjs';
+import {open,store,boosts,decor,allCrops,expansions,ownsExpansion,plantAt,dayKey,unlocked,complete,chapterEnds,chapterLabels,levelReward,chapterReward,cropWait} from './model/profile.mjs';
 import {tabs,boosterButton,bodies,detail,timeLeft,chapterPicture} from './view/hub.mjs';
 import {farmPlot,refreshGarden} from './view/garden.mjs';
 import {courtyard,decorDescription,decorImage,decorPicker,decorSlots,decorWhere,slotItem,farmDecorPanel} from './view/decor.mjs';
 import {createBoard,readFruit,flying,img} from './view/board.mjs';
+import {chickNest,nestSize} from './view/chick-nest.mjs';
+import {impactEffects} from './view/impact-fx.mjs';
 attachViewport(window,document.documentElement);
 const main=document.querySelector('#farm'),view=document.querySelector('#view'),dialog=document.querySelector('#dialog'),background=document.querySelector('.backdrop');
 const selector=s=>document.querySelector(s), prefix='babyl-atlas-2026-v1';
@@ -161,13 +163,11 @@ function preview(index=prepared){
   modal(title('Уровень '+l.num+' закрыт')+'<p>Пройди уровень '+index+'.</p>'+btn('close','К карте','green'),'locked');return;
  }
  const pieces=l.tiles.map(t=>({...byID.get(t.id),type:t.kind==='crate'?'crate':t.type,ice:t.ice,size:38}));
- const birds=(l.chicks??[]).map(b=>{const anchors=b.anchors.map(id=>byID.get(id));
-  return {x:anchors.reduce((sum,p)=>sum+p.x,0)/anchors.length,y:Math.max(...anchors.map(p=>p.y))+35,type:'chick',size:36,anchors};
- });
+ const birds=(l.chicks??[]).map(b=>chickNest(b,l.tiles)).filter(Boolean).map(nest=>({...nest,type:'chick',size:nestSize}));
  const renderPiece=({type,x,y,size,ice})=>'<image class="mini-piece'+(type==='chick'?' mini-chick':'')+'" href="'+readFruit(type)+'" x="'+(x-size/2)+'" y="'+(y-size/2)+'" width="'+size+'" height="'+size+'"/>'+
   (ice?'<circle class="mini-frost" cx="'+x+'" cy="'+y+'" r="18"/>':'');
  const visibleDepth=Math.max(152,...[...pieces,...birds].map(p=>p.y+p.size/2+6));
- const ties=birds.flatMap(b=>b.anchors.map(a=>'<path class="mini-tie" d="M'+a.x+' '+(a.y+13)+'L'+b.x+' '+(b.y-9)+'"/>')).join('');
+ const ties=birds.flatMap(b=>b.links.map(({start,end,curve})=>'<path class="mini-tie" d="M'+start.x+' '+start.y+'Q'+curve.x+' '+curve.y+' '+end.x+' '+end.y+'"/>')).join('');
  const pict='<svg class="mini-board" viewBox="0 0 '+gridWidth+' '+visibleDepth+'" aria-hidden="true">'+ties+pieces.map(renderPiece).join('')+birds.map(renderPiece).join('')+'</svg>';
  const targets='<div class="preview-goals"><h3>Цели уровня</h3>'+l.goals.map(g=>{
   const n=goalPiece(g);
@@ -189,7 +189,7 @@ const lessons=[
  ['Собери 3',['tomato','tomato','tomato'],'Три соседних одинаковых плода исчезнут. Смена текущего и следующего плода бесплатна.'],
  ['Сбей опору',['corn','plum'],'Плоды без связи с потолком падают. Исходные упавшие плоды засчитываются, если совпадают с целью.'],
  ['Ящик и лёд',['crate','zucchini'],'Совпадение рядом ломает ящик. Лёд сначала трескается, затем освобождает плод. Соседние попадания не списываются как два удара за один ход.'],
- ['Спаси цыплёнка',['chick','tomato'],'Не стреляй в цыплёнка. Убери все закреплённые опоры: он спустится в безопасное место.'],
+ ['Спаси цыплёнка',['chick','tomato'],'Цыплёнок ждёт в гнезде. Убери плоды, которые держат его гнездо: оно спустится в безопасное место.'],
  ['Бустеры',['rainbow','bomb','fire'],'Радуга подстраивается под группу. Бомба убирает соседей. Огонь пробивает до трёх плодов. Выбор бесплатный, заряд тратит только допустимый выстрел.']
 ];
 function help(i=0){
@@ -286,12 +286,12 @@ function tick(t){
   flight.elapsed+=d;
   for(const bounce of flight.bounces)if(prevElapsed<bounce.at&&bounce.at<=flight.elapsed)note(365,.11,.045);
   if(flight.elapsed>=flight.duration){
-   const log=resolve(state,flight.plan);flight=null;phase='resolving';armed='';
+   const plan=flight.plan,log=resolve(state,plan);flight=null;phase='resolving';armed='';
    if(log){const n=reduced()?55:360;
-    flare=[...log.matched.map(q=>({...q,duration:reduced()?55:230,elapsed:0})),...log.fallen.map(q=>({...q,fall:true,duration:n,elapsed:0})),...log.damaged.map(q=>({...q,chip:true,duration:reduced()?55:175,elapsed:0}))];
+    flare=impactEffects(plan,log,reduced());
     for(const id of log.saved){
-     const bird=state.level.chicks.find(b=>b.id===id), anchor=byID.get(bird.anchors[0]);
-     flare.push({pos:{x:anchor.x,y:anchor.y+28},type:'chick',rescue:true,duration:n,elapsed:0});
+     const nest=chickNest(state.level.chicks.find(b=>b.id===id),state.level.tiles);
+     if(nest)flare.push({pos:{x:nest.x,y:nest.y},type:'chick',rescue:true,duration:n,elapsed:0});
     }
     if(log.saved.length)note(865,.23);else if(log.damaged.length)note(285,.15);else if(log.matched.length)note(700,.18);
    }
@@ -493,7 +493,7 @@ main.addEventListener('click',async e=>{
  if(a==='upgrade-confirm'&&await commit({type:'upgrade'}))hub('farm');
  if(a==='plant'){
   const c=allCrops[arg];
-  modal(title('Посадить: '+c.title+'?')+'<p>Семян: '+c.price+'. Созреет за '+c.minutes+' мин. Сбор: +'+c.reward+' монет.</p>'+
+  modal(title('Посадить: '+c.title+'?')+'<p>Семян: '+c.price+'. Созреет за '+cropWait(c.minutes)+'. Сбор: +'+c.reward+' монет.</p>'+
    (profile.seeds>=c.price?btn('plant-confirm:'+arg+(slot?':'+slot:''),'Посадить','green'):'<p>Не хватает '+(c.price-profile.seeds)+' семян.</p>'+btn('map','К уровням','green'))+btn('close','Отмена'),'plant');
  }
  if(a==='plant-confirm'&&await commit({type:'plant',key:arg,slot}))hub(slot?'harvest':'farm',slot||'');

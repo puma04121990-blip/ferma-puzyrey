@@ -1,7 +1,7 @@
 import {collectionView,districtOf,districtRegion} from '../content/release.mjs';
 import {collectionAwards,collectionAwardCount} from '../model/collection-awards.mjs';
 import {atlasLayer,cropStage} from './presentation.mjs';
-import {boosts,decor,crops,allCrops,expansions,ownsExpansion,plantAt,daily,dayKey,seedRescue,growthStage} from '../model/profile.mjs';
+import {boosts,decor,crops,allCrops,expansions,ownsExpansion,plantAt,daily,dayKey,seedRescue,growthStage,cropWait} from '../model/profile.mjs';
 import {asset} from './asset.mjs';
 import {readFruit} from './board.mjs';
 import {gardenArt,gardenPreview,growthLabel,growthProgress} from './garden.mjs';
@@ -102,11 +102,11 @@ export function detail(key,p,btn,t=Date.now(),slot=''){
      field('Осталось <span data-clock="'+a.readyAt+'">'+timeLeft(a.readyAt,t)+'</span>'))+btn('close','Закрыть');
   if(slot){
    const c=allCrops[expansions[slot].crop];
-   return '<p>Пустая грядка · 1 свободный слот</p>'+btn('plant:'+expansions[slot].crop+suffix,'Посадить: '+c.title+' · '+c.price+' сем.','green')+btn('close','Закрыть');
+   return '<p>Пустая грядка · 1 свободный слот</p>'+btn('plant:'+expansions[slot].crop+suffix,'Посадить: '+c.title+' · '+c.price+' сем. · '+cropWait(c.minutes),'green')+btn('close','Закрыть');
   }
   const possible=p.best.L03&&p.tier===1;
   return '<p>Пустая грядка · 1 свободный слот</p>'+
-  Object.entries(crops).filter(([k])=>k==='tomato'||p.tier===2).map(([k,c])=>btn('plant:'+k,'Посадить: '+c.title+' · '+c.price+' сем.','green')).join('')+
+  Object.entries(crops).filter(([k])=>k==='tomato'||p.tier===2).map(([k,c])=>btn('plant:'+k,'Посадить: '+c.title+' · '+c.price+' сем. · '+cropWait(c.minutes),'green')).join('')+
   (p.tier<2?btn('upgrade',possible?'Улучшить до уровня 2':'Улучшение · после уровня 3'):'')+btn('close','Закрыть');
  }
  if(key==='daily'){
