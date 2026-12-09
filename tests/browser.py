@@ -187,7 +187,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   click(p,'farm');click(p,'plot');click(p,'plant:pumpkin');click(p,'plant-confirm:pumpkin')
   expect(p.locator('.farm-pin')).to_have_attribute('data-growth','sprout');expect(p.get_by_label('Семена: 5')).to_be_visible()
   p.clock.set_fixed_time(t+timedelta(minutes=20,seconds=1));p.reload();click(p,'map');click(p,'harvest')
-  expect(p.locator('.hub-body')).to_contain_text('Урожай готов');cap(p,'11-harvest');click(p,'harvest-one')
+  expect(p.locator('.harvest-ripe-caption')).to_have_text('Готово · +80 монет');cap(p,'11-harvest');click(p,'harvest-one')
   expect(p.get_by_role('dialog')).to_contain_text('+80');click(p,'collection')
   expect(p.locator('.hub-body')).to_contain_text('Открыто 1/7');cap(p,'12-collection')
   expect(p.get_by_label('Монеты: 90')).to_be_visible()
