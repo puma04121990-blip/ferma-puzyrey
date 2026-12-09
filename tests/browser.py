@@ -56,12 +56,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
        else soft++;
       }
       const longest=Math.max(right-left+1,bottom-top+1);
-      const minFill=name==='zucchini'?.28:.36;
+      const minFill=.36;
       if(longest<136||longest>150||solid<n*n*minFill||soft===0||soft>solid*.18)return [name,'inconsistent opaque silhouette',longest,solid,soft];
       if(name==='zucchini'){
        const xx=sxx/solid-(sx/solid)**2,yy=syy/solid-(sy/solid)**2,xy=sxy/solid-sx*sy/(solid*solid);
        const gap=Math.hypot(xx-yy,2*xy),ratio=(xx+yy+gap)/(xx+yy-gap);
-       if(ratio<5||ratio>17)return [name,'courgette must have an elongated silhouette',ratio];
+       if(ratio>1.55)return [name,'watermelon must have a round silhouette',ratio];
       }
       return null;
     }));
@@ -611,7 +611,22 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   cap(p,'campaign-farm-all-plots')
   p.reload();click(p,'map');click(p,'farm')
   expect(p.locator('.field-card').filter(has_text='Старый двор')).to_contain_text('Ромашки')
-  c.close();print('Clean profile: tutorial and all 50 levels, reload at each district, all four upgrades and durable second decor slot.')
+  p.clock.set_fixed_time(t)
+  click(p,'plot:warm')
+  expect(p.get_by_role('dialog')).to_contain_text('Посадить: Арбуз')
+  click(p,'plant:zucchini:warm');click(p,'plant-confirm:zucchini:warm')
+  click(p,'farm')
+  expect(p.locator('.field-card[data-slot=warm]')).to_contain_text('Растёт · Арбуз')
+  click(p,'plot:warm')
+  for minute,stage in ((0,'sprout'),(36,'leaves'),(84,'ripening'),(120,'ripe')):
+   p.clock.set_fixed_time(t+timedelta(minutes=minute))
+   frame=p.locator('.plot-preview .plant-root img').first
+   expect(frame).to_have_attribute('src',re.compile('grow-zucchini-'+stage))
+   assert frame.evaluate('img => img.decode().then(() => img.naturalWidth > 0)')
+  expect(p.get_by_role('dialog')).to_contain_text('Арбуз · Готово')
+  click(p,'harvest-one:warm');expect(p.get_by_role('dialog')).to_contain_text('+280')
+  click(p,'collection');expect(p.locator('.hub-body')).to_contain_text('Арбуз')
+  c.close();print('Clean profile: all 50 levels, four upgrades, second decor slot, and watermelon art through growth, harvest and collection.')
   # Android's desktop-site mode can expose ~980 CSS pixels on a narrow phone.
   c=b.new_context(viewport={'width':980,'height':1820},screen={'width':393,'height':852},has_touch=True,
                   device_scale_factor=1, reduced_motion='reduce')

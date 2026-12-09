@@ -1,4 +1,5 @@
-import {growthStage} from '../src/model/profile.mjs';
+import {goalCaption,titles} from '../src/content/first.mjs';
+import {allCrops,growthStage} from '../src/model/profile.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fresh,change,store,open,dayKey,KEY} from '../src/model/profile.mjs';
@@ -122,4 +123,18 @@ test('real-time visual growth changes four ways and accepts a legacy planted dat
   assert.equal(growthStage(old,1000+delta),wanted);
  }
  assert.equal(growthStage(null,600000),'empty');
+});
+
+test('watermelon uses the old saved crop key, timer and reward across reload',()=>{
+ let p=fresh();for(let i=1;i<=40;i++)p=change(p,'old:'+i,{type:'win',level:'L'+String(i).padStart(2,'0'),stars:2});
+ p=change(p,'warm-bed',{type:'expand',slot:'warm'});
+ p=change(p,'seed-old',{type:'plant',slot:'warm',key:'zucchini'},1000);
+ const m=memory();m.setItem(KEY,JSON.stringify(p));p=open(m).value;
+ assert.equal(titles.zucchini,'Арбуз');
+ assert.equal(allCrops.zucchini.title,'Арбуз');
+ assert.equal(goalCaption({key:'collect',type:'zucchini'}),'Собрать арбузы');
+ assert.deepEqual([p.extraPlots.warm.type,p.extraPlots.warm.readyAt,p.extraPlots.warm.reward],['zucchini',7201000,280]);
+ const after=change(p,'old-harvest',{type:'harvest',slot:'warm',key:'seed-old'},7201000);
+ assert.equal(after.coins,p.coins+280);
+ assert.equal(after.collection.zucchini,7201000);
 });

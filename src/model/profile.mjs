@@ -8,8 +8,9 @@ export const expansions={
  yard:{title:'Старый двор',level:'L30',coins:800,seeds:6},
  warm:{title:'Тёплая грядка',level:'L40',coins:1050,seeds:8,crop:'zucchini'}
 };
+// Keep the existing zucchini key in saved beds, collections and campaign routes; it is now displayed as watermelon.
 export const allCrops={...crops,corn:{title:'Кукуруза',price:2,minutes:45,reward:155},
- plum:{title:'Слива',price:3,minutes:75,reward:245},zucchini:{title:'Кабачок',price:3,minutes:120,reward:280}};
+ plum:{title:'Слива',price:3,minutes:75,reward:245},zucchini:{title:'Арбуз',price:3,minutes:120,reward:280}};
 export const ownsExpansion=(p,slot)=>Object.hasOwn(p.extraPlots??{},slot);
 export const plantAt=(p,slot)=>slot?p.extraPlots?.[slot]??null:p.plant;
 export function growthStage(plant,now=Date.now()){

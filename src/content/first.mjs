@@ -4,7 +4,7 @@ import {snowLevels} from './snow.mjs';
 import {cornfieldLevels} from './corn.mjs';
 import {villageFinale} from './village.mjs';
 export const colors=Object.freeze(['tomato','pumpkin','corn','zucchini','plum']);
-export const titles=Object.freeze({tomato:'Томат',pumpkin:'Тыква',corn:'Кукуруза',zucchini:'Кабачок',plum:'Слива'});
+export const titles=Object.freeze({tomato:'Томат',pumpkin:'Тыква',corn:'Кукуруза',zucchini:'Арбуз',plum:'Слива'});
 const fruit=(id,type,ice=0)=>({id,type,ice,kind:'fruit',origin:'fruit.'+id});
 export const tutorial={
  id:'lesson',title:'Обучение',shoots:99,seed:1,queue:['tomato','tomato'],
@@ -51,5 +51,5 @@ export const levels=[
 export const goalTitle={clear:'Очистить поле',breakCrate:'Разбить ящики',breakIce:'Снять лёд',rescue:'Спасти цыплят',collect:'Собрать плоды'};
 export const goalInfo={clear:'Собери группы из трёх и обрушь плоды без опоры.',breakCrate:'Собери группу рядом с ящиком. Он расколется после одного попадания по соседству.',breakIce:'Два соседних совпадения: сначала появятся трещины, потом лёд уйдёт, а плод останется.',rescue:'Убери опорные плоды. В цыплёнка стрелять не нужно.',collect:'Считаются только нужные плоды, которые были на поле с начала. Сбитые без опоры тоже засчитываются.'};
 
-const harvestNames={tomato:'томаты',pumpkin:'тыквы',corn:'кукурузу',zucchini:'кабачки',plum:'сливы'};
+const harvestNames={tomato:'томаты',pumpkin:'тыквы',corn:'кукурузу',zucchini:'арбузы',plum:'сливы'};
 export const goalCaption=g=>g.key==='collect'&&harvestNames[g.type]?'Собрать '+harvestNames[g.type]:goalTitle[g.key];
