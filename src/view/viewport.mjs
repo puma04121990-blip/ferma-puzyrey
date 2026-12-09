@@ -31,6 +31,7 @@ export function attachViewport(win,root){
   root.style.setProperty('--farm-vw',width/zoom/100+'px');
   root.style.setProperty('--farm-zoom',String(zoom));
   root.dataset.farmTouch=String(touch);
+  root.dataset.farmCompact=String(height/zoom<=560);
   root.dataset.farmFrame=portrait?'portrait':height/zoom<=520&&width>height?'short-wide':'desktop';
  }
  const schedule=()=>{if(!frame)frame=win.requestAnimationFrame(apply);};

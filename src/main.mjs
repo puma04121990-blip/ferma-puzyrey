@@ -142,7 +142,7 @@ function hub(k,sub=''){
 
 function modal(mark,kind,variant=kind){
  if(dialog.hidden)focusFrom=document.activeElement;
- opened=kind;dialog.innerHTML='<section class="sheet sheet-'+variant+'" role="dialog" aria-modal="true" aria-labelledby="modal-heading">'+mark+'</section>';
+ opened=kind;dialog.innerHTML='<section class="sheet sheet-'+variant+(kind==='chapter'?' chapter-dialog':'')+'" role="dialog" aria-modal="true" aria-labelledby="modal-heading">'+mark+'</section>';
  dialog.hidden=false;view.inert=true;dialog.querySelector('button')?.focus({preventScroll:true});
 }
 function hide(restore=false){view.inert=false;dialog.hidden=true;dialog.innerHTML='';opened=null;helpFromLoss=false;if(restore&&focusFrom?.isConnected)focusFrom.focus({preventScroll:true});}
@@ -322,9 +322,10 @@ async function result(){
   modal(victorySprinkles()+stars(rating(state))+title('Глава пройдена!')+
    '<div class="chapter-emblem">'+atlasLayer('cheer','chapter-cast')+chapterChest()+
    '<p><b>'+chapterLabels[chapter]+'</b> · сундук открыт</p></div>'+
-   rewardPair(100,2,'Первая победа')+rewardPair(150,3,'Сундук главы')+'<p class="small">Карточка главы добавлена в коллекцию</p>'+
+   '<div class="chapter-rewards">'+rewardPair(100,2,'Первая победа')+rewardPair(150,3,'Сундук главы')+'</div>'+
+   '<p class="small">Карточка главы добавлена в коллекцию</p>'+
    (last?'<p>Все главы пройдены.</p>':next?'<p class="next-region">Открыт район: <b>'+next+'</b></p>':'')+
-   btn('map',last?'К карте':'В следующий район','green')+btn('farm','На ферму'),'chapter','win');
+   '<div class="result-actions">'+btn('map',last?'К карте':'В следующий район','green')+btn('farm','На ферму')+'</div>','chapter','win');
   return;
  }
  const nextLabel=lesson?'В первый уровень':last?'К карте':'Дальше';

@@ -517,6 +517,22 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   inner.locator('[data-do=farm]').last.click()
   expect(inner.get_by_role('heading',name='Моя ферма')).to_be_visible()
   c.close();print('Real nested iframe: the farm fits 320×468, not the top-level phone dimensions.')
+  # Both next actions at chapter end are visible even on the short touch viewport.
+  c,p=setup(320,472,True)
+  p.evaluate("""async () => {
+    const {change,fresh,KEY}=await import('/src/model/profile.mjs');
+    let p=fresh();for(let i=1;i<=9;i++)p=change(p,'compact:'+i,{type:'win',level:'L0'+i,stars:2});
+    p.lesson='done';localStorage.setItem(KEY,JSON.stringify(p));
+   }""")
+  p.reload();click(p,'map');click(p,'level:9');click(p,'go')
+  for angle,exchange,_ in ROUTES['L10']:
+   if exchange:click(p,'swap')
+   shot(p,angle)
+  expect(p.locator('.chapter-chest')).to_be_visible()
+  assert p.locator('.chapter-dialog').evaluate("(el)=>el.scrollHeight<=el.clientHeight+1")
+  cap(p,'chapter-current-320')
+  click(p,'map');expect(p.locator('.map-zone')).to_have_text('Кукурузные поля · 11–20')
+  c.close();print('Chapter rewards and both exit actions fit the 320x472 touch viewport without scrolling.')
   # A failed high-resolution asset does not hide the scene or block input.
   c=b.new_context(viewport={'width':390,'height':768},has_touch=True)
   p=c.new_page();p.set_default_timeout(3700);p.on('pageerror',lambda e:errs.append(str(e)))
