@@ -48,15 +48,21 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
       const c=document.createElement('canvas');c.width=c.height=n;
       const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);
       const data=g.getImageData(0,0,n,n).data;
-      let top=n,left=n,right=-1,bottom=-1,solid=0,soft=0;
+      let top=n,left=n,right=-1,bottom=-1,solid=0,soft=0,sx=0,sy=0,sxx=0,syy=0,sxy=0;
       for(let y=0;y<n;y++)for(let x=0;x<n;x++){
        const a=data[4*(y*n+x)+3];if(!a)continue;
        if(x<4||y<4||x>=n-4||y>=n-4)return [name,'nontransparent border',x,y];
-       if(a>127){solid++;top=Math.min(top,y);left=Math.min(left,x);right=Math.max(right,x);bottom=Math.max(bottom,y);}
+       if(a>127){solid++;sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y;top=Math.min(top,y);left=Math.min(left,x);right=Math.max(right,x);bottom=Math.max(bottom,y);}
        else soft++;
       }
       const longest=Math.max(right-left+1,bottom-top+1);
-      if(longest<136||longest>150||solid<n*n*.36||soft===0||soft>solid*.18)return [name,'inconsistent opaque silhouette',longest,solid,soft];
+      const minFill=name==='zucchini'?.28:.36;
+      if(longest<136||longest>150||solid<n*n*minFill||soft===0||soft>solid*.18)return [name,'inconsistent opaque silhouette',longest,solid,soft];
+      if(name==='zucchini'){
+       const xx=sxx/solid-(sx/solid)**2,yy=syy/solid-(sy/solid)**2,xy=sxy/solid-sx*sy/(solid*solid);
+       const gap=Math.hypot(xx-yy,2*xy),ratio=(xx+yy+gap)/(xx+yy-gap);
+       if(ratio<5||ratio>17)return [name,'courgette must have an elongated silhouette',ratio];
+      }
       return null;
     }));
    }''')
