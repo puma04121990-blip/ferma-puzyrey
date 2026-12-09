@@ -31,7 +31,7 @@ button.wood,button.green,button.blue,button.paper{min-height:44px;padding:4px 12
 #goal{display:block;width:100%;font-size:clamp(9px,calc(var(--farm-vh,1vh)*1.8),14px);border:0;background:transparent;font-weight:800;min-height:21px;padding:1px;color:#562a12}.goal{min-width:0}.game-head{grid-template-columns:44px minmax(0,59px) minmax(100px,1fr) 44px}.game-foot{grid-template-columns:.7fr 1.05fr 1.2fr;gap:6px}.game-foot .swap{padding:4px 5px;flex-wrap:wrap;line-height:1}.game-foot .powerbar{display:flex;gap:4px;justify-content:center}.power{position:relative;min-width:33px;width:31%;height:44px;border:2px solid #f1ac45;border-radius:10px;background:#45632b;padding:1px;box-shadow:inset 0 0 0 1px #bdd766;touch-action:manipulation}.power img{width:100%;height:100%;object-fit:contain}.power span{position:absolute;bottom:-3px;right:-2px;font-size:11px;border:1px solid #764112;border-radius:50%;min-width:1.3em;background:#fff2b0;color:#482908;font-weight:900}.power.selected{box-shadow:0 0 8px 3px #ffd343,inset 0 0 0 2px #ffe593}.power:disabled{opacity:.55}.field .bubble-note{left:10%;right:10%;bottom:3px;color:#fff9dd;background:#3e381a80;padding:2px 6px;border-radius:10px;font-weight:800}.field .bubble-note:empty{display:none}
 @media (orientation:landscape) and (max-height:520px){.map-zone{bottom:18%}.game-head{grid-template-columns:44px 62px 1fr 44px}.game-foot .powerbar{flex-direction:column;align-items:center}.power{width:48px;height:40px}}
 .purple{border:2px solid #884515;border-radius:22px;min-height:44px;background:linear-gradient(#ae68d6,#723c92);color:#fff3d4;box-shadow:inset 0 2px #f4c9ff,0 0 0 2px #ffbd51,0 4px #673714;font-weight:900;text-shadow:0 2px #48255c}.menu-gear{position:absolute;bottom:13px;right:13px}.menu-actions{gap:clamp(7px,calc(var(--farm-vh,1vh)*1.35),13px)}.map-zone{top:12%;bottom:auto;left:8%;white-space:nowrap}.farm-pin{position:absolute;z-index:2;left:50%;top:47%;transform:translate(-50%,-50%);white-space:nowrap}.farm-pin button{display:flex;align-items:center;gap:4px;padding-inline:9px}.farm-pin img{height:31px;width:31px;object-fit:contain}
-@media (orientation:landscape) and (max-height:520px){.menu{grid-template-rows:14% 25% 55%}.menu-actions{gap:5px}.menu-gear{right:7px;bottom:7px}.menu .menu-actions button{min-height:36px}.farm-pin{left:60%;top:43%}.farm .info-card{width:53%}}
+@media (orientation:landscape) and (max-height:520px){.menu{grid-template-rows:14% 25% 55%}.menu-actions{gap:5px}.menu-gear{right:7px;bottom:7px}.menu .menu-actions button{min-height:36px}}
 .help-icons{display:flex;justify-content:center;gap:6px;max-height:62px;width:90%}.help-icons img{object-fit:contain;max-width:31%;height:clamp(34px,calc(var(--farm-vh,1vh)*10),60px)}.help-nav{display:flex;gap:9px;justify-content:center;width:92%}.help-nav button{width:auto}.sheet h3{margin:0;color:#7a431d;font-size:clamp(17px,calc(var(--farm-vh,1vh)*3.8),25px)}.sheet img:not(.crest){max-height:90px;object-fit:contain}.storage-note{position:absolute;bottom:4px;left:8px;right:61px;background:#ffe5a7;border:1px solid #8e4518;border-radius:8px;padding:3px 5px;color:#542a12;font-size:12px}
 .game-foot{grid-template-columns:minmax(47px,.7fr) minmax(61px,1fr) minmax(140px,1.3fr)}.power{min-width:44px;width:44px}.game-foot .powerbar{gap:4px}.game-head .goal{min-height:44px;padding:4px 5px;text-align:center;width:100%;border-radius:14px}.game-head .goal #goal{min-height:0;line-height:1.04}.goal b{margin-bottom:3px}#farm[data-reduce=true] *,#farm[data-reduce=true] *::before,#farm[data-reduce=true] *::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
 .silhouette img{filter:grayscale(1) brightness(.42);opacity:.67}.sheet .dates{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.sheet .dates span{line-height:1.28;background:#f4dfb6}.sheet .dates .today{background:#ffdb58}.sheet .dates .claimed{background:#c9e8a4;color:#39551d}.sheet .dates .future{color:#715638}
@@ -163,8 +163,6 @@ button.wood,button.green,button.blue,button.paper{min-height:44px;padding:4px 12
 :root[data-farm-frame=short-wide] .game-foot>*{width:100%}
 :root[data-farm-frame=short-wide] .game-foot .powerbar{flex-direction:column;align-items:center}
 :root[data-farm-frame=short-wide] .power{width:48px;height:40px}
-:root[data-farm-frame=short-wide] .farm-pin{left:60%;top:43%}
-:root[data-farm-frame=short-wide] .farm .info-card{width:53%}
 :root[data-farm-frame=short-wide] .map-stops{bottom:59px}
 :root[data-farm-frame=short-wide] [data-scene=map] .backdrop{background-color:#527f2f;background-position:center top;background-size:100% calc(100% - 59px)}
 
@@ -226,28 +224,59 @@ button.wood,button.green,button.blue,button.paper{min-height:44px;padding:4px 12
 .map-pages{pointer-events:none}
 .map-pages button{pointer-events:auto}
 
-/* The rendered soil is a tap target; its live crop layers sit above the scenery. */
-.farm-pin{width:clamp(114px,calc(var(--farm-vw,1vw)*42),218px);top:48.5%;transform:translate(-50%,-55%)}
-.farm-pin .farm-plot-surface{width:100%;min-height:66px;display:grid;place-items:end center;gap:0;position:relative;padding:0;border:0;border-radius:20px;background:transparent;color:#fff4ce;outline-offset:3px}
-.plot-chip{display:grid;justify-items:center;gap:0;padding:4px 10px 6px;border:1px solid #ffd585;border-radius:13px;background:#573b22ee;box-shadow:0 2px 6px #35241470;line-height:1.04;font-size:clamp(12px,calc(var(--farm-vw,1vw)*3.2),17px);white-space:nowrap}
-.plot-chip small{color:#fff3c8;font-size:.81em;font-variant-numeric:tabular-nums;margin-top:3px}
-.farm-pin[data-growth=empty] .plot-chip{background:#386b20ed}
-.farm-pin[data-growth=ripe] .plot-chip{background:#39751b;border-color:#fae776}
-.garden-art{display:block;width:100%;pointer-events:none}
-.plot-art{display:block;width:100%;overflow:visible}
-.farm-pin .garden-art{margin-bottom:-7px}
-.plot-leaves,.plot-fruit{transform-box:fill-box;transform-origin:center bottom;transition:transform .45s ease,opacity .45s ease}
-[data-growth=sprout] .plot-leaves{transform:scale(.38)}
-[data-growth=leaves] .plot-leaves{transform:scale(.78)}
-[data-growth=sprout] .plot-fruit,[data-growth=leaves] .plot-fruit{opacity:0;transform:scale(.25)}
-[data-growth=ripening] .plot-fruit{opacity:.9;transform:scale(.62);filter:saturate(.58)}
-[data-growth=ripe] .plot-fruit{opacity:1;transform:scale(1)}
-.plot-preview{width:min(72%,196px);border:1px solid #cf9a52;border-radius:12px;background:radial-gradient(ellipse at 50% 88%,#8a5a32 0 33%,transparent 34%),linear-gradient(#ddf0ad,#a2c471)}
-.garden-card-art{width:clamp(44px,calc(var(--farm-vw,1vw)*13),74px)}
-.farm .field-card .garden-art .plot-art{max-height:45px}
-:root[data-farm-frame=short-wide] .farm-pin{left:60%;top:44%;width:clamp(116px,calc(var(--farm-vh,1vh)*34),168px)}
-#farm[data-reduce=true] .plot-leaves,#farm[data-reduce=true] .plot-fruit{transition:none}
-@media (prefers-reduced-motion:reduce){.plot-leaves,.plot-fruit{transition:none}}
-
+/* Keep the plot in the same coordinate system as the cover-sized farm art. */
+#farm{container-type:size}
+[data-scene=farm]{
+ --yard-w:max(100cqw,56.2393cqh);--yard-h:max(100cqh,177.8116cqw);
+ --yard-y:0px;--soil-y:calc(var(--yard-y) + var(--yard-h)*.472);
+}
+.farm-pin{
+ left:calc(50% - var(--yard-w)*.008);top:var(--soil-y);
+ transform:translate(-50%,-50%);width:calc(var(--yard-w)*.382);
+ height:max(44px,calc(var(--yard-h)*.098));pointer-events:none;
+}
+.farm-pin .farm-plot-surface{
+ display:block;width:100%;height:100%;position:relative;padding:0;
+ border:0;border-radius:22%;background:transparent;color:#fff4ce;pointer-events:auto;
+}
+.plot-chip{
+ position:absolute;z-index:4;left:50%;top:calc(100% + 5px);transform:translateX(-50%);
+ display:flex;align-items:baseline;gap:7px;padding:4px 9px;
+ border:1px solid #ffd585;border-radius:10px;background:#573b22ef;
+ box-shadow:0 2px 6px #35241470;line-height:1.04;font-size:clamp(11px,3.2cqw,15px);white-space:nowrap;
+}
+.plot-chip small{color:#fff3c8;font-size:.88em;font-variant-numeric:tabular-nums}
+.farm-pin[data-growth=empty] .plot-chip,.farm-pin[data-growth=ripe] .plot-chip{background:#386b20}
+.garden-art{display:block;position:relative;width:100%;height:100%;pointer-events:none;--plant-size:35%}
+.plant-root{position:absolute;width:var(--plant-size);left:var(--rx);top:var(--ry);transform:translate(-50%,-100%);z-index:var(--rz)}
+.plant-root-1{--rx:32%;--ry:46%;--rz:2}
+.plant-root-2{--rx:67%;--ry:45%;--rz:1}
+.plant-root-3{--rx:51%;--ry:71%;--rz:3}
+.plant-root::before{content:"";position:absolute;z-index:-1;left:26%;bottom:-4%;width:48%;height:14%;border-radius:50%;background:radial-gradient(ellipse,#351c0fb5,transparent 71%)}
+.farm-pin .plant-root img,.sheet .plot-preview .plant-root img{display:block;width:100%;height:auto;max-height:none;object-fit:contain}
+.plant-root-2 img{transform:scaleX(-1)}
+[data-growth=sprout]{--plant-size:16%}
+[data-growth=leaves]{--plant-size:28%}
+[data-growth=ripening]{--plant-size:35%}
+[data-growth=ripe]{--plant-size:39%}
+.plot-preview{
+ position:relative;width:min(94%,330px);aspect-ratio:420/258;overflow:hidden;
+ border:2px solid #c48942;border-radius:14px;background:#6c8c30;
+}
+.sheet .plot-preview img.plot-preview-bed{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:fill}
+.plot-preview .garden-art{position:absolute;width:59.85%;height:44.45%;left:20%;top:44.54%}
+.garden-card-art{width:clamp(36px,12cqw,65px);height:44px}
+.garden-card-art .plant-root{display:none}
+.garden-card-art .plant-root-3{display:block;left:50%;top:95%;width:80%;max-width:45px}
+.garden-card-art .plant-root::before{display:none}
+.garden-card-art[data-growth=sprout] .plant-root-3{width:47%}
+.farm .field-card .garden-art img{width:100%;max-height:42px}
 [data-farm-expanded=true] .farm .hub-body{align-content:start;align-self:end;max-height:48%;min-height:0}
-[data-farm-expanded=true] .farm-pin{top:43.5%}
+:root[data-farm-frame=short-wide] [data-scene=farm]{--yard-y:calc((100cqh - var(--yard-h))*.462)}
+:root[data-farm-frame=short-wide] [data-scene=farm] .backdrop{background-position:center 46.2%}
+:root[data-farm-frame=short-wide] .farm .hub-body{max-width:30%;max-height:none;align-self:stretch;align-content:start}
+:root[data-farm-frame=short-wide] .farm .info-card{width:100%;padding:6px;gap:4px}
+:root[data-farm-frame=short-wide] .farm .info-card h2{font-size:clamp(11px,2.4cqw,15px)}
+:root[data-farm-frame=short-wide] .farm .info-card button{min-height:44px;padding-inline:5px;font-size:12px}
+:root[data-farm-compact=true]:not([data-farm-frame=short-wide]) .farm .hub-body{max-height:31cqh;align-self:end;min-height:0}
+:root[data-farm-compact=true] .plot-preview{width:min(86%,230px)}

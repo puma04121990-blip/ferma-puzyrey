@@ -281,6 +281,50 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   expect(loc(p,'harvest-one')).to_have_count(0)
   expect(p.get_by_label('Монеты: 160')).to_be_visible()
   c.close();print('An open farm updates both plot labels at the tomato deadline; +60 exactly once.')
+  # Validate the coordinate lock against the painted soil, not merely the timer text.
+  for w,h in ((320,472),(390,844),(412,765),(640,360)):
+   c,p=setup(w,h,True)
+   p.clock.set_fixed_time(t)
+   p.evaluate("""async() => {
+    const {KEY,fresh,change}=await import('/src/model/profile.mjs');
+    let p=fresh();for(let i=1;i<=10;i++)p=change(p,'garden:'+i,{type:'win',level:'L'+String(i).padStart(2,'0'),stars:2});
+    p.extraPlots={corn:null};localStorage.setItem(KEY,JSON.stringify(p));
+   }""")
+   p.reload();click(p,'map');click(p,'farm')
+   plot=p.locator('.farm-pin button');plot.click();click(p,'plant:tomato');click(p,'plant-confirm:tomato')
+   def garden_anchored():
+    return p.evaluate("""async () => {
+     const wall=document.querySelector('.backdrop');
+     const b=wall.getBoundingClientRect(),scale=Math.max(b.width/658,b.height/1170);
+     const originX=b.x+(b.width-658*scale)*.5;
+     const originY=b.y+(b.height-1170*scale)*(parseFloat(getComputedStyle(wall).backgroundPositionY)||0)/100;
+     const roots=[...document.querySelectorAll('.farm-pin .plant-root')];
+     return Promise.all(roots.map(async e=>{
+      const r=e.getBoundingClientRect(),img=e.querySelector('img');
+      await img.decode();
+      return Math.abs(((r.x+r.width*.5-originX)/(658*scale))-.49)/.135+
+        Math.abs(((r.bottom-originY)/(1170*scale))-.472)/.035;
+     }));
+    }""")
+   expect(plot.locator('img')).to_have_count(3)
+   roots=garden_anchored()
+   assert len(roots)==3 and max(roots)<.95,(w,h,roots)
+   expect(plot.locator('img').first).to_have_attribute('src',re.compile('grow-tomato-sprout'))
+   plot.click();expect(p.locator('.plot-preview .plant-root img')).to_have_count(3)
+   expect(p.locator('.plot-preview .plant-root img').first).to_have_attribute('src',re.compile('grow-tomato-sprout'))
+   assert p.locator('.plot-preview-bed').evaluate('img => img.decode().then(() => img.naturalWidth === 420)')
+   cap(p,'garden-'+str(w)+'-sprout-detail')
+   p.clock.set_fixed_time(t+timedelta(minutes=7))
+   expect(p.locator('.plot-preview .plant-root img').first).to_have_attribute('src',re.compile('grow-tomato-ripening'))
+   p.clock.set_fixed_time(t+timedelta(minutes=10))
+   expect(p.locator('.plot-preview .plant-root img').first).to_have_attribute('src',re.compile('grow-tomato-ripe'))
+   expect(loc(p,'harvest-one')).to_be_visible()
+   cap(p,'garden-'+str(w)+'-ripe-detail')
+   click(p,'close');assert max(garden_anchored())<.95
+   cap(p,'garden-'+str(w)+'-ripe-farm')
+   c.close()
+  print('All three plants rooted in painted soil at four viewports; close-up uses same art and updates live.')
+
   c,p=setup(390,768,True)
   p.evaluate("""async () => {
     const {change,fresh,KEY}=await import('/src/model/profile.mjs');

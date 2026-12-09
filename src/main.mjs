@@ -128,8 +128,14 @@ function farmDecor(){
  const marker=(key,side)=>key?'<svg class="farm-decoration '+side+'" viewBox="0 0 44 48" aria-hidden="true">'+symbol(key)+'</svg>':'';
  return marker(profile.equipped,'front')+marker(profile.yardDecor,'back');
 }
+let plotPreview;
+function warmPlotPreview(){
+ if(plotPreview)return;
+ plotPreview=lowPriorityImage('farm-plot-preview');
+ plotPreview.decode().catch(()=>{plotPreview=null;});
+}
 function hub(k,sub=''){
- if(k==='farm')loadScene('farmyard');hubSub=sub;
+ if(k==='farm'){loadScene('farmyard');warmPlotPreview();}hubSub=sub;
  const expanded=k==='farm'&&Object.values(expansions).some(x=>profile.best[x.level]&&levels.some(l=>l.id===x.level));
  const courtyard=k==='farm'?farmDecor():'';
  main.dataset.farmExpanded=String(expanded);

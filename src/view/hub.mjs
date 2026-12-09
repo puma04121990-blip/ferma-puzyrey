@@ -3,7 +3,7 @@ import {atlasLayer,cropStage} from './presentation.mjs';
 import {boosts,decor,crops,allCrops,expansions,ownsExpansion,plantAt,daily,dayKey,growthStage} from '../model/profile.mjs';
 import {asset} from './asset.mjs';
 import {readFruit} from './board.mjs';
-import {gardenArt,growthLabel} from './garden.mjs';
+import {gardenArt,gardenPreview,growthLabel} from './garden.mjs';
 const names={farm:'Ферма',map:'Уровни',harvest:'Урожай',collection:'Коллекция',shop:'Магазин'};
 const img=(k)=>'<img src="'+readFruit(k)+'" alt="">';
 const field=(text)=>'<p class="small">'+text+'</p>';
@@ -82,7 +82,7 @@ export function bodies(key,p,btn,t=Date.now(),sub='',released=[]){
 export function detail(key,p,btn,t=Date.now(),slot=''){
  if(key==='plot'){
   const a=plantAt(p,slot), suffix=slot?':'+slot:'';
-  if(a)return '<div class="plot-preview">'+gardenArt(a,t)+'</div><p>'+allCrops[a.type].title+' · <span data-plot-stage>'+growthLabel[growthStage(a,t)]+'</span></p>'+
+  if(a)return gardenPreview(a,t)+'<p>'+allCrops[a.type].title+' · <span data-plot-stage>'+growthLabel[growthStage(a,t)]+'</span></p>'+
    (a.readyAt<=t?btn('harvest-one'+suffix,'Собрать · +'+a.reward+' монет','green'):
      field('Осталось <span data-clock="'+a.readyAt+'">'+timeLeft(a.readyAt,t)+'</span>'))+btn('close','Закрыть');
   if(slot){
