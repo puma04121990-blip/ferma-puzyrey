@@ -164,6 +164,36 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
     box=loc(p,k).bounding_box()
     assert box and (k!='arm:bomb' or box['width']>=43.5) and box['x']>=-1 and box['y']>=-1 and box['x']+box['width']<=w+1 and box['y']+box['height']<=h+1,k
    c.close();print(f'{w}x{h}: keyboard and mid-flight pause, controls inside viewport.')
+  # Compact UI: the map pin cannot be hidden behind tabs, the hint must
+  # never cover the loaded cannon, and help actions must not need scrolling.
+  for w,h in [(320,472),(640,360)]:
+   c,p=setup(w,h,True)
+   def clear_target(k):
+    assert loc(p,k).evaluate('''e => {
+     const r=e.getBoundingClientRect();
+     const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+     return e.contains(hit) && r.top>=0 && r.bottom<=innerHeight+1;
+    }'''),(w,h,k,'target clipped or covered')
+   click(p,'help')
+   for page in range(6):
+    clear_target('close');clear_target('practice')
+    if page<5:click(p,'help-next')
+   click(p,'close');click(p,'map')
+   for district in range(5):
+    click(p,'district:'+str(district))
+    for index in range(district*10,district*10+10):clear_target('level:'+str(index))
+    assert p.locator('.map-node').last.evaluate('''e => {
+      const tabs=document.querySelector('.tabs').getBoundingClientRect();
+      const rr=[...e.parentElement.querySelectorAll('button')].map(b=>b.getBoundingClientRect());
+      return rr.every((r,i)=>r.width>=43.5 && r.height>=43.5 && r.bottom+3<=tabs.top && rr.slice(i+1).every(q=>
+       Math.hypot((q.left+q.right-r.left-r.right)/2,(q.top+q.bottom-r.top-r.bottom)/2)>=(r.width+q.width)/2-1));
+    }'''),(w,h,district,'map controls overlap tabs')
+   click(p,'district:0');click(p,'level:0');click(p,'go');click(p,'learn')
+   field=p.locator('.field').bounding_box();hint=p.locator('.battle-hint').bounding_box()
+   assert hint['y']>=field['y']+field['height'],(w,h,'hint overlaps canvas')
+   if w>h:assert p.locator('.backdrop').evaluate("e => getComputedStyle(e).backgroundSize === 'cover'")
+   c.close()
+  print('Compact visual contract: 5 districts, 6 help pages and a hint outside the battle canvas.')
   c,p=setup(390,768,False)
   click(p,'map');click(p,'level:0')
   p.go_back()

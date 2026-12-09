@@ -22,7 +22,7 @@ button.wood,button.green,button.blue,button.paper{min-height:44px;padding:4px 12
 [data-scene=map] .backdrop{background-image:url(assets/map-lite.webp);background-size:100% 100%}[data-scene=map] .backdrop.world{background-image:url(assets/map.webp)}
 [data-scene=farm] .backdrop{background-image:url(assets/farm-lite.webp);background-position:center top}[data-scene=farm] .backdrop.farmyard{background-image:url(assets/farm.webp)}
 [data-scene=farm] .scene,[data-scene=harvest] .scene,[data-scene=collection] .scene,[data-scene=shop] .scene{display:grid;grid-template-rows:auto auto 1fr auto;gap:8px;align-content:stretch}
-.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:4px 3px;border-radius:16px;z-index:2;width:100%}.tabs button{border:0;border-radius:10px;background:#763b133b;color:#fff4d2;min-height:44px;padding:3px 1px;font-weight:900;font-size:clamp(9px,calc(var(--farm-vw,1vw)*2.4),14px)}.tabs button[aria-current=page]{background:#356e18;box-shadow:inset 0 0 0 1px #ffda7c}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:4px 3px;border-radius:16px;z-index:2;width:100%}.tabs button{border:0;border-radius:10px;background:#763b133b;color:#fff4d2;min-height:44px;padding:3px 1px;font-weight:900;font-size:clamp(10px,calc(var(--farm-vw,1vw)*2.7),14px)}.tabs button[aria-current=page]{background:#356e18;box-shadow:inset 0 0 0 1px #ffda7c}
 .map{display:block}.map .tabs{position:absolute;inset:auto 8px 9px;width:calc(100% - 16px)}.map-node{position:absolute;transform:translate(-50%,-50%);width:clamp(33px,calc(var(--farm-vw,1vw)*11),57px);font-size:clamp(16px,calc(var(--farm-vw,1vw)*5),28px);min-height:0!important;padding:0!important}.map-node:active{transform:translate(-50%,-46%)!important}.map-node.locked{background:linear-gradient(#bcb7a5,#795f4e);color:#fff3cb;box-shadow:inset 0 0 0 2px #e6d3ac,0 0 0 2px #a37c55}.map-node.won{background:linear-gradient(#ffce5e,#cc771b)}.map-node span{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap;letter-spacing:-.08em;color:#ffdd6c;text-shadow:0 1px #46210f}
 .map-zone{position:absolute;bottom:15%;left:10%;font-size:clamp(10px,calc(var(--farm-vh,1vh)*2.5),17px);padding:4px 9px;text-align:center;margin:0}
 .header button:last-child{justify-self:end}.hub-body{display:grid;align-content:start;gap:8px;overflow:auto;padding:7px}.hub-body .empty,.info-card{padding:10px;display:grid;gap:6px;border-radius:15px}.info-card{grid-template-columns:auto 1fr;align-items:center;text-align:left}.info-card img{width:clamp(32px,calc(var(--farm-vw,1vw)*9),54px);max-height:54px;object-fit:contain}.info-card h2{font-size:17px}.info-card p,.info-card button{font-size:13px}.info-card button{grid-column:span 2;justify-self:start;min-height:44px}.field-card{align-self:end;margin-top:auto}.farm .hub-body{align-content:end}.farm .info-card{background:#ffedc8ef}.farm-flower{font-size:22px;padding:1px 5px}
@@ -201,3 +201,27 @@ button.wood,button.green,button.blue,button.paper{min-height:44px;padding:4px 12
 
 .sheet .chapter-card-art{width:min(52%,168px);max-height:calc(var(--farm-vh,1vh)*32);object-fit:cover;object-position:center 55%;border:2px solid #cb9447;border-radius:12px}
 .collection .hub-body .rare-thumb{aspect-ratio:1.2;object-fit:cover;object-position:center 55%;border:1px solid #c28335;border-radius:8px}
+
+
+/* Release QA: the board, tutorial text and touch navigation have separate space. */
+.game{grid-template-rows:auto minmax(0,1fr) auto clamp(47px,calc(var(--farm-vh,1vh)*9),76px)}
+.battle-hint{min-height:2.5em;display:grid;place-items:center;padding:2px 6px;font-size:clamp(11px,calc(var(--farm-vh,1vh)*1.75),14px);line-height:1.13;color:#fff4d2;background:#43321eef;font-weight:800;border:1px solid #bb884c;border-radius:8px}
+:root[data-farm-frame=short-wide] .game{grid-template-rows:47px minmax(0,1fr) auto}
+:root[data-farm-frame=short-wide] .game-foot{grid-column:2;grid-row:2/4}
+:root[data-farm-frame=short-wide] .game .battle-hint{grid-column:1;grid-row:3}
+:root[data-farm-frame=short-wide] [data-scene=game] .backdrop{background-size:cover;background-position:center bottom}
+:root[data-farm-frame=short-wide] .game-foot .power{height:44px}
+.map-stops .map-node{min-width:44px}
+.map-node .map-lock{bottom:-5px;color:#ffe9b8;background:#664a34;border:1px solid #dcbf80;border-radius:7px;line-height:1;padding:1px 3px}
+.map-lock .icon{width:10px;height:10px;display:block}
+:root[data-farm-compact=true][data-farm-frame=portrait] .map-stops{top:21px;bottom:53px}
+:root[data-farm-compact=true][data-farm-frame=portrait] [data-scene=map] .backdrop{background-color:#527f2f;background-position:center top;background-size:100% calc(100% - 37px)}
+.help-actions{display:flex;justify-content:center;gap:7px;width:100%}
+.sheet-help .help-actions button{width:auto;min-width:0;flex:1}
+:root[data-farm-compact=true] .sheet-help{gap:6px;padding-block:8px}
+:root[data-farm-compact=true] .sheet-help h2{padding-block:4px}
+:root[data-farm-compact=true] .sheet-help .help-diagram{height:52px}
+:root[data-farm-compact=true] .sheet-help p{font-size:clamp(12px,calc(var(--farm-vh,1vh)*2.35),15px);line-height:1.14;margin:0}
+:root[data-farm-frame=short-wide] .map-stops{top:29px}
+.map-pages{pointer-events:none}
+.map-pages button{pointer-events:auto}

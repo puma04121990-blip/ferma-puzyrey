@@ -63,6 +63,7 @@ let fromPop=false, scene='menu',state=null,phase='',oldPhase='',board=null,canva
 const shapes={
  play:'M7 4v16l13-8z',left:'M12 5l-7 7 7 7m-6-7h14',home:'m3 11 9-7 9 7M6 10v10h12V10m-8 10v-6h4v6',
  pause:'M8 5v14m8-14v14',repeat:'M20 5v6h-6m6 0a8 8 0 1 0 0 6',swap:'M3 8h17m-4-4 4 4-4 4M21 16H4m4-4-4 4 4 4',
+ lock:'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5z',
  book:'M12 6c-3-3-6-2-9-1v13c3-1 6-2 9 1 3-3 6-2 9-1V5c-3-1-6-2-9 1v13',
  gear:'M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12m0 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4'
 };
@@ -117,7 +118,7 @@ function map(district){
   '<button class="wood" aria-pressed="'+(n===info.district)+'" data-do="district:'+n+'" aria-label="Район '+(n+1)+'">'+(n+1)+'</button>').join('')+'</div>':'';
  show('<header class="header">'+round('menu','left','Назад')+'<h1 class="wood">Карта мира</h1><span></span></header>'+
  '<p class="paper map-zone">'+(levels.at(-1)?.num===50&&complete(profile,levels)?'Все главы пройдены':info.caption)+'</p>'+pager+'<div class="map-stops">'+
- info.items.map(({level:l,index:i,pin,locked,stars})=>'<button class="green map-node '+(locked?'locked':'')+(stars?' won':'')+'" style="left:'+pin[0]+'%;top:'+pin[1]+'%" data-do="level:'+i+'" aria-label="Уровень '+l.num+': '+l.title+(locked?' · закрыто':'')+'">'+l.num+(locked?'<span>Замок</span>':stars?'<span>'+('★'.repeat(stars))+'</span>':'')+'</button>').join('')+'</div>'+tabs('map'),'map');
+ info.items.map(({level:l,index:i,pin,locked,stars})=>'<button class="green map-node '+(locked?'locked':'')+(stars?' won':'')+'" style="left:'+pin[0]+'%;top:'+pin[1]+'%" data-do="level:'+i+'" aria-label="Уровень '+l.num+': '+l.title+(locked?' · закрыто':'')+'">'+l.num+(locked?'<span class="map-lock" aria-hidden="true">'+icon('lock')+'</span>':stars?'<span>'+('★'.repeat(stars))+'</span>':'')+'</button>').join('')+'</div>'+tabs('map'),'map');
 }
 let hubSub='',practiceLesson=false,plotSlot='';
 function farmPin(){
@@ -194,7 +195,7 @@ function help(i=0){
  '<h3>'+h+'</h3>'+helpDiagram(helpPage,images)+'<p>'+t+'</p>'+
  '<div class="help-nav">'+(helpPage?btn('help-prev','Назад','blue'):'')+
  (helpPage<lessons.length-1?btn('help-next','Дальше','green'):'')+'</div>'+
- (helpFromLoss?'':btn('practice','Повторить урок','green'))+btn('close',helpFromLoss?'К результату':'Закрыть'),'help');
+ '<div class="help-actions">'+(helpFromLoss?'':btn('practice','Повторить урок','green'))+btn('close',helpFromLoss?'К результату':'Закрыть')+'</div>','help');
 }
 function toggleButtons(){return [['music','Музыка'],['sound','Звуки'],['reduce','Меньше движения']].map(([key,title])=>'<button class="paper" data-do="toggle:'+key+'" aria-pressed="'+profile[key]+'">'+title+': '+(profile[key]?'да':'нет')+'</button>').join('');}
 function dailyModal(){modal(atlasLayer('daily-crew','daily-cast')+title('Ежедневный бонус')+detail('daily',profile,btn),'daily');}
@@ -217,7 +218,7 @@ function start(level,keep=false,restore=null,practice=false){
  show('<header class="game-head">'+round('exit','home','На карту')+logo+'<button class="paper goal" data-do="goal"><b>'+
   (level===tutorial?'Обучение':'Уровень '+level.num)+'</b><span id="goal">Цель</span></button>'+round('pause','pause','Пауза')+'</header>'+
  '<div class="field"><canvas tabindex="0" aria-label="Игровое поле: наведи, затем отпусти. Клавиатура: стрелки и пробел."></canvas>'+
- '<div class="paper cue" '+(level===tutorial?'':'hidden')+'>Собери 3 одинаковых томата</div><div class="bubble-note status" aria-live="polite"></div></div>'+
+ '<div class="paper cue" '+(level===tutorial?'':'hidden')+'>Собери 3 одинаковых томата</div></div><div class="battle-hint status" aria-live="polite"></div>'+
  '<footer class="game-foot"><div class="wood moves">Выстрелы<strong id="moves"></strong></div>'+
  '<button class="paper swap" data-do="swap">'+icon('swap')+' Сменить</button><div class="powerbar"></div></footer>','game');
  state=create(level);phase='ready';angle=0;aim=level===tutorial?predict(state,0):null;showLesson=level===tutorial;runId=restore?.runId||unique();armed=keep?preArm:'';

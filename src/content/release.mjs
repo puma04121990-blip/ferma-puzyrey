@@ -1,10 +1,10 @@
 import {chapterEnds,chapterLabels,crops,allCrops,expansions,ownsExpansion,unlocked} from '../model/profile.mjs';
-const pins=[[34,86],[23,79],[41,72],[69,69],[82,63],[61,58],[38,54],[33,48],[58,42],[74,37]];
-const cornPins=[[38,86],[23,79],[10,72],[22,65],[46,61],[78,57],[68,50],[30,45],[55,36],[79,28]];
+const pins=[[34,86],[23,79],[41,72],[69,69],[82,63],[61,58],[38,54],[25,46],[58,42],[74,37]];
+const cornPins=[[38,86],[23,79],[10,72],[17,62],[46,61],[81,58],[67,50],[30,45],[55,36],[79,28]];
 export const districtRegion=['village','corn','orchard','old','snow'];
-const orchardPins=[[30,86],[31,80],[46,73],[77,65],[81,58],[67,53],[42,49],[28,44],[45,39],[70,33]];
-const oldPins=[[32,88],[37,83],[57,76],[75,68],[64,62],[44,58],[25,53],[43,46],[67,41],[41,35]];
-const snowPins=[[25,87],[18,82],[26,75],[50,69],[62,63],[58,57],[34,52],[21,47],[39,42],[61,37]];
+const orchardPins=[[30,86],[44,79],[57,72],[77,67],[85,56],[63,56],[48,51],[27,46],[39,39],[70,33]];
+const oldPins=[[32,88],[44,81],[58,75],[77,68],[62,62],[44,58],[25,53],[49,45],[67,41],[41,35]];
+const snowPins=[[25,87],[17,76],[33,72],[50,68],[69,62],[57,54],[34,52],[19,46],[41,39],[61,37]];
 const artPins=[pins,cornPins,orchardPins,oldPins,snowPins];
 export const districtOf=num=>Math.floor((num-1)/10);
 const chapterFor=district=>chapterEnds[(district+1)*10];
