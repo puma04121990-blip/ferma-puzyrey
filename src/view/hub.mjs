@@ -1,9 +1,10 @@
 import {collectionView,districtOf,districtRegion} from '../content/release.mjs';
 import {atlasLayer,cropStage} from './presentation.mjs';
-import {boosts,decor,crops,allCrops,expansions,ownsExpansion,plantAt,daily,dayKey,growthStage} from '../model/profile.mjs';
+import {boosts,decor,crops,allCrops,expansions,ownsExpansion,plantAt,daily,dayKey,seedRescue,growthStage} from '../model/profile.mjs';
 import {asset} from './asset.mjs';
 import {readFruit} from './board.mjs';
 import {gardenArt,gardenPreview,growthLabel} from './garden.mjs';
+import {decorDescription,decorImage,decorWhere} from './decor.mjs';
 const names={farm:'Ферма',map:'Уровни',harvest:'Урожай',collection:'Коллекция',shop:'Магазин'};
 const img=(k)=>'<img src="'+readFruit(k)+'" alt="">';
 const field=(text)=>'<p class="small">'+text+'</p>';
@@ -30,13 +31,14 @@ function expansionCards(p,btn,t,released,onlyOwn=false){
 export function bodies(key,p,btn,t=Date.now(),sub='',released=[]){
  const planted=p.plant,plantName=planted?crops[planted.type].title:'',ready=planted&&planted.readyAt<=t;
  if(key==='farm'){
-  const equipped=p.equipped?'<p class="farm-flower">'+(p.equipped==='daisies'?'✿ Ромашки':'◆ Фонарь')+' во дворе</p>':'';
+  const installed=p.equipped?'<p class="farm-decor-status">'+decorImage(p.equipped)+decor[p.equipped].title+' на площадке</p>':'';
+  const accessibleDecor=(p.owned.length?btn('decor-slot:front',p.equipped?'Управлять декором':'Поставить декор','wood'):'');
   const x=expansions.yard, yard=p.best[x.level]&&released.some(l=>l.id===x.level)?
-   '<div class="info-card paper field-card"><span aria-hidden="true">✦</span><div><h2>'+x.title+'</h2><p>'+
+   '<div class="info-card paper field-card">'+(p.yardDecor?decorImage(p.yardDecor):'<span class="yard-badge" aria-hidden="true">✦</span>')+'<div><h2>'+x.title+'</h2><p>'+
    (ownsExpansion(p,'yard')?(p.yardDecor?decor[p.yardDecor].title+' на площадке':'Вторая площадка декора пуста'):x.coins+' монет и '+x.seeds+' семян')+'</p></div>'+
-   (ownsExpansion(p,'yard')?btn('shop:decor','К декору','green'):btn('expand:yard','Восстановить двор'))+'</div>':'';
+   (ownsExpansion(p,'yard')?btn('decor-slot:yard','Управлять декором','green'):btn('expand:yard','Восстановить двор'))+'</div>':'';
   return '<div class="info-card paper field-card"'+(planted&&!ready?' data-farm-ripe="'+planted.readyAt+'"':'')+'>'+(planted?gardenArt(planted,t,'garden-card-art'):img('tomato'))+'<div><h2>Общий огород · ур. '+p.tier+'</h2><p>'+stateLabel(p,t)+(planted?' · '+plantName:'')+'</p></div>'+
-   btn('plot',ready?'Открыть готовую грядку':'К грядке','green')+equipped+'</div>'+expansionCards(p,btn,t,released)+yard;
+   btn('plot',ready?'Открыть готовую грядку':'К грядке','green')+installed+accessibleDecor+'</div>'+expansionCards(p,btn,t,released)+yard;
  }
  if(key==='harvest'){
   const slots=[['',p.plant],...Object.entries(p.extraPlots??{})].filter(([,at])=>Boolean(at));
@@ -69,9 +71,10 @@ export function bodies(key,p,btn,t=Date.now(),sub='',released=[]){
    ['boost','decor'].map((m,i)=>'<button class="'+(m===mode?'purple':'wood')+'" aria-pressed="'+(m===mode)+'" data-do="shop:'+m+'">'+['Бустеры','Декор'][i]+'</button>').join('')+'</div></header>'+
    '<div class="market-list">'+Object.entries(mode==='boost'?boosts:decor).map(([k,x])=>{
     const owned=mode==='decor'&&p.owned.includes(k),placed=p.equipped===k, onYard=p.yardDecor===k;
-    return '<article class="market-item paper">'+(mode==='boost'?img(k):'<span aria-hidden="true" class="farm-flower">◆</span>')+
-     '<div class="market-description"><h2>'+x.title+'</h2><p>'+(mode==='boost'?x.details:'Украшение для двора. Не влияет на бой.')+'</p>'+
-     (mode==='boost'?'<span class="market-stock">Запас: '+p.boosts[k]+'</span>':'')+'</div>'+
+    return '<article class="market-item paper'+(mode==='decor'?' market-decor':'')+'">'+(mode==='boost'?img(k):
+     '<button type="button" class="decor-thumb" data-do="decor-preview:'+k+'" aria-label="Рассмотреть: '+x.title+'">'+decorImage(k)+'</button>')+
+     '<div class="market-description"><h2>'+x.title+'</h2><p>'+(mode==='boost'?x.details:decorDescription(k))+'</p>'+
+     (mode==='boost'?'<span class="market-stock">Запас: '+p.boosts[k]+'</span>':owned?'<span class="market-stock">'+decorWhere(p,k)+'</span>':'')+'</div>'+
      '<div class="market-price">'+(!owned?'<b><i class="coin" aria-hidden="true"></i>'+x.price+'</b>':'')+
      btn(owned?'equip:'+k:'buy:'+k,owned?(placed?'Снять':'Установить'):p.coins<x.price?'Не хватает '+(x.price-p.coins):'Купить',!owned&&p.coins<x.price?'wood':'green')+
      (owned&&ownsExpansion(p,'yard')?btn('equip-yard:'+k,onYard?'Снять со двора':'В старый двор','wood'):'')+'</div></article>';
@@ -102,6 +105,7 @@ export function detail(key,p,btn,t=Date.now(),slot=''){
    return '<span class="'+(today?'today':claimed?'claimed':'future')+'"><b>День '+(i+1)+'</b><br>'+gift(g)+'<br>'+(claimed?'✓ Получено':today?'Сегодня':'Позже')+'</span>';
   }).join('');
   return '<div class="dates">'+cells+'</div><p>'+(available?'Сегодня: '+gift(daily[p.dayIndex]):'Сегодня уже получено. Новый день в 00:00 UTC+10.')+'</p>'+
+    (available&&seedRescue(p)?field('Запас пуст: +1 семя дополнительно.'):'')+
     (available?btn('claim','Забрать','green'):'')+btn('close','Закрыть');
  }
  return '';

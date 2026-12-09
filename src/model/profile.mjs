@@ -4,9 +4,9 @@ export const decor={daisies:{title:'Ромашки',price:200},lantern:{title:'�
 export const crops={tomato:{title:'Томат',price:1,minutes:10,reward:60},pumpkin:{title:'Тыква',price:2,minutes:30,reward:140}};
 export const expansions={
  corn:{title:'Кукурузный участок',level:'L10',coins:420,seeds:4,crop:'corn'},
- orchard:{title:'Фруктовый сад',level:'L20',coins:600,seeds:5,crop:'plum'},
- yard:{title:'Старый двор',level:'L30',coins:800,seeds:6},
- warm:{title:'Тёплая грядка',level:'L40',coins:1050,seeds:8,crop:'zucchini'}
+ orchard:{title:'Фруктовый сад',level:'L20',coins:650,seeds:5,crop:'plum'},
+ yard:{title:'Старый двор',level:'L30',coins:900,seeds:6},
+ warm:{title:'Тёплая грядка',level:'L40',coins:1250,seeds:8,crop:'zucchini'}
 };
 // Keep the existing zucchini key in saved beds, collections and campaign routes; it is now displayed as watermelon.
 export const allCrops={...crops,corn:{title:'Кукуруза',price:2,minutes:45,reward:155},
@@ -21,6 +21,8 @@ export function growthStage(plant,now=Date.now()){
  return grown<.30?'sprout':grown<.70?'leaves':'ripening';
 }
 export const daily=[['coins',50],['seeds',1],['coins',75],['rainbow',1],['coins',100],['seeds',2],['coins',150]];
+// Recovery piggybacks on the same once-a-day claim, rather than opening a repeatable faucet.
+export const seedRescue=p=>p.seeds===0&&Boolean(p.best.L01)&&daily[p.dayIndex][0]!=='seeds';
 export const dayKey=t=>Math.floor((t+36000000)/86400000);
 export const fresh=()=>({version:2,rev:0,coins:0,seeds:0,best:{},chapters:{},lesson:null,sound:true,music:true,reduce:false,boosts:{rainbow:0,bomb:0,fire:0},owned:[],equipped:null,tier:1,plant:null,collection:{},day:null,dayIndex:0,events:[],resume:null});
 export const unlocked=(p,levels)=>{const u=levels.findIndex(l=>!p.best[l.id]);return u<0?levels.length-1:u};
@@ -28,6 +30,9 @@ export const complete=(p,levels)=>levels.every(l=>p.best[l.id]);
 const invariant=(x,msg)=>{if(!x)throw new Error(msg);};
 const levelPattern=/^L(0[1-9]|[1-4][0-9]|50)$/;
 export const chapterEnds={10:'village',20:'corn',30:'orchard',40:'old-farm',50:'snow'};
+const districtOf=num=>Math.floor((num-1)/10);
+export const levelReward=num=>({coins:100+5*districtOf(num),seeds:2});
+export const chapterReward=num=>chapterEnds[num]?{coins:150+25*districtOf(num),seeds:3}:null;
 export const chapterLabels={village:'Деревенский старт',corn:'Кукурузные поля',orchard:'Фруктовый сад','old-farm':'Заброшенная ферма',snow:'Морозная долина'};
 const natural=x=>Number.isSafeInteger(x)&&x>=0;
 export function validate(p){
@@ -57,8 +62,10 @@ export function change(prev,id,cmd,now=Date.now()){
   invariant(levelPattern.test(cmd.level)&&[1,2,3].includes(cmd.stars),'Неверный результат.');
   const num=Number(cmd.level.slice(1));invariant(num===1||p.best['L'+String(num-1).padStart(2,'0')],'Сначала пройди предыдущий уровень.');
   if(!p.best[cmd.level]){
-   p.coins+=100;p.seeds+=2;
-   const ch=chapterEnds[num];p.chapters??={};if(ch&&!p.chapters[ch]){p.chapters[ch]=true;p.coins+=150;p.seeds+=3;p.collection['chapter:'+ch]=now;}
+   const first=levelReward(num);p.coins+=first.coins;p.seeds+=first.seeds;
+   const ch=chapterEnds[num];p.chapters??={};if(ch&&!p.chapters[ch]){
+    const chest=chapterReward(num);p.chapters[ch]=true;p.coins+=chest.coins;p.seeds+=chest.seeds;p.collection['chapter:'+ch]=now;
+   }
   }
   p.best[cmd.level]=Math.max(p.best[cmd.level]??0,cmd.stars);p.resume=null;break;
  }
@@ -108,8 +115,9 @@ export function change(prev,id,cmd,now=Date.now()){
  }
  case 'daily': {
   const today=dayKey(now);
-  invariant(p.day===null||today>p.day,'Бонус уже получен.');const [key,n]=daily[p.dayIndex];
+  invariant(p.day===null||today>p.day,'Бонус уже получен.');const [key,n]=daily[p.dayIndex];const rescue=seedRescue(p);
   if(Object.hasOwn(boosts,key))p.boosts[key]+=n;else p[key]+=n;
+  if(rescue)p.seeds++;
   p.day=today;p.dayIndex=(p.dayIndex+1)%daily.length;break;
  }
  default: throw new Error('Неизвестная операция.');

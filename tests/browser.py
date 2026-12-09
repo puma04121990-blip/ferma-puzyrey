@@ -387,14 +387,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
     shot(p,a)
    if i<20:click(p,'advance')
   expect(p.get_by_role('dialog')).to_contain_text('Глава пройдена!')
+  expect(p.get_by_label('Первая победа: +105 монет, +2 семян')).to_be_visible()
+  expect(p.get_by_label('Сундук главы: +175 монет, +3 семян')).to_be_visible()
   expect(p.get_by_role('dialog')).to_contain_text('Кукурузные поля');cap(p,'corn-03-victory')
   click(p,'map');expect(loc(p,'level:20')).to_be_visible()
   assert 'locked' not in loc(p,'level:20').get_attribute('class')
-  click(p,'farm');expect(p.get_by_label('Монеты: 2300')).to_be_visible()
+  click(p,'farm');expect(p.get_by_label('Монеты: 2375')).to_be_visible()
   expect(p.get_by_label('Семена: 46')).to_be_visible()
   p.clock.set_fixed_time(t)
   click(p,'expand:corn');click(p,'expand-confirm:corn')
-  expect(p.get_by_label('Монеты: 1880')).to_be_visible()
+  expect(p.get_by_label('Монеты: 1955')).to_be_visible()
   expect(p.get_by_label('Семена: 42')).to_be_visible()
   click(p,'plot:corn');click(p,'plant:corn:corn');click(p,'plant-confirm:corn:corn')
   expect(p.get_by_label('Семена: 40')).to_be_visible()
@@ -405,7 +407,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   click(p,'harvest-one:corn')
   expect(p.get_by_role('dialog')).to_contain_text('+155')
   click(p,'collection');expect(p.locator('.hub-body')).to_contain_text('Кукуруза')
-  expect(p.get_by_label('Монеты: 2035')).to_be_visible()
+  expect(p.get_by_label('Монеты: 2110')).to_be_visible()
   c.close();print('Released L11–L20 verified with ordinary touch shots, separate chapter awards and L21 unlock.')
   c,p=setup(390,768,True)
   p.evaluate("""async () => {
@@ -424,7 +426,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
     shot(p,a)
    if i<30:click(p,'advance')
   expect(p.get_by_role('dialog')).to_contain_text('Фруктовый сад')
-  click(p,'farm');expect(p.get_by_label('Монеты: 3450')).to_be_visible()
+  click(p,'farm');expect(p.get_by_label('Монеты: 3675')).to_be_visible()
   expect(p.get_by_label('Семена: 69')).to_be_visible()
   c.close();print('Orchard L21–L30: touch routes, mixed fruit goal, and third chapter chest.')
   c=b.new_context(viewport={'width':390,'height':768},has_touch=True,reduced_motion='reduce')
@@ -452,7 +454,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
    elif i<50:click(p,'advance')
   expect(p.get_by_role('dialog')).to_contain_text('Все главы пройдены.')
   click(p,'map');expect(loc(p,'level:50')).to_have_count(0)
-  click(p,'farm');expect(p.get_by_label('Монеты: 5750')).to_be_visible()
+  click(p,'farm');expect(p.get_by_label('Монеты: 6500')).to_be_visible()
   expect(p.get_by_label('Семена: 115')).to_be_visible()
   c.close();print('Finale L31–L50: touch routes, five chapter rewards and no phantom L51.')
 
@@ -596,16 +598,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   expect(loc(p,'level:50')).to_have_count(0)
   expect(p.locator('.map-zone')).to_have_text('Все главы пройдены')
   click(p,'farm')
-  expect(p.get_by_label('Монеты: 5750')).to_be_visible()
+  expect(p.get_by_label('Монеты: 6500')).to_be_visible()
   expect(p.get_by_label('Семена: 115')).to_be_visible()
   for slot in ('corn','orchard','yard','warm'):
    click(p,'expand:'+slot);click(p,'expand-confirm:'+slot)
-  expect(p.get_by_label('Монеты: 2880')).to_be_visible()
+  expect(p.get_by_label('Монеты: 3280')).to_be_visible()
   expect(p.get_by_label('Семена: 92')).to_be_visible()
   click(p,'shop');click(p,'shop:decor')
   click(p,'buy:daisies');click(p,'buy-confirm:daisies');click(p,'equip-yard:daisies')
   click(p,'farm');expect(p.locator('.field-card').filter(has_text='Старый двор')).to_contain_text('Ромашки')
-  expect(p.locator('svg.farm-decoration.back')).to_be_visible()
+  expect(p.locator('button.farm-decoration.back')).to_be_visible()
   expect(p.locator('.farm-pin button')).to_be_visible()
   p.locator('.farm-pin button').click();expect(p.get_by_role('dialog')).to_contain_text('Грядка');click(p,'close')
   cap(p,'campaign-farm-all-plots')
@@ -627,6 +629,81 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(W,directory=str(ROOT))) as serv
   click(p,'harvest-one:warm');expect(p.get_by_role('dialog')).to_contain_text('+280')
   click(p,'collection');expect(p.locator('.hub-body')).to_contain_text('Арбуз')
   c.close();print('Clean profile: all 50 levels, four upgrades, second decor slot, and watermelon art through growth, harvest and collection.')
+  # Both earned map images must fill a native-ratio frame with no cream gutters.
+  for w,h in [(320,472),(390,844),(640,360)]:
+   c,p=setup(w,h,True)
+   p.evaluate("""async() => {
+    const {KEY,fresh,change}=await import('/src/model/profile.mjs');
+    let p=fresh();for(let i=1;i<=20;i++)p=change(p,'rare-frame:'+i,{type:'win',level:'L'+String(i).padStart(2,'0'),stars:2});
+    localStorage.setItem(KEY,JSON.stringify(p));
+   }""")
+   p.reload();click(p,'map');click(p,'collection');click(p,'collection:rare')
+   for k in ('village','corn'):
+    click(p,'chapter-card:'+k)
+    art=p.locator('.chapter-card-art')
+    assert art.evaluate("""async img=>{
+     await img.decode();const r=img.getBoundingClientRect(),s=getComputedStyle(img);
+     const w=r.width-parseFloat(s.borderLeftWidth)-parseFloat(s.borderRightWidth);
+     const h=r.height-parseFloat(s.borderTopWidth)-parseFloat(s.borderBottomWidth);
+     return h>=99&&h<=250&&Math.abs(w/h-img.naturalWidth/img.naturalHeight)<.028;
+    }"""),(w,h,k)
+    expect(loc(p,'close')).to_be_in_viewport()
+    cap(p,'rare-frame-'+str(w)+'-'+k);click(p,'close')
+   c.close()
+  print('Rare card frames fit both portrait maps at 320×472, 390×844 and 640×360.')
+  # Shop preview and the physical scene anchors support the whole cosmetic loop.
+  c,p=setup(390,768,True)
+  p.evaluate("""async() => {
+   const {KEY,fresh,change}=await import('/src/model/profile.mjs');
+   let p=fresh();for(let i=1;i<=30;i++)p=change(p,'decor:'+i,{type:'win',level:'L'+String(i).padStart(2,'0'),stars:2});
+   p=change(p,'open-yard',{type:'expand',slot:'yard'});
+   localStorage.setItem(KEY,JSON.stringify(p));
+  }""")
+  p.reload();click(p,'map');click(p,'shop');click(p,'shop:decor')
+  for k,title in (('daisies','Ромашки'),('lantern','Фонарь')):
+   thumb=loc(p,'decor-preview:'+k)
+   assert thumb.locator('img').evaluate('img => img.decode().then(() => img.naturalWidth > 0)')
+   thumb.click();expect(p.get_by_role('dialog')).to_contain_text(title)
+   click(p,'close');click(p,'buy:'+k);click(p,'buy-confirm:'+k)
+   expect(loc(p,'equip:'+k)).to_be_visible()
+  cap(p,'decor-shop')
+  click(p,'farm')
+  front=p.locator('button.farm-decoration[data-do="decor-slot:front"]')
+  yard=p.locator('button.farm-decoration[data-do="decor-slot:yard"]')
+  front.click();click(p,'decor-place:front:daisies')
+  expect(front).to_have_attribute('data-decor','daisies')
+  yard.click();click(p,'decor-place:yard:lantern')
+  expect(yard).to_have_attribute('data-decor','lantern')
+  p.reload();click(p,'map');click(p,'farm')
+  expect(front).to_have_attribute('data-decor','daisies')
+  expect(yard).to_have_attribute('data-decor','lantern')
+  p.locator('.backdrop.farmyard').wait_for()
+  cap(p,'decor-farm')
+  yard.click();click(p,'decor-light:yard');expect(yard).to_have_attribute('data-dim','true')
+  click(p,'decor-light:yard');expect(yard).to_have_attribute('data-dim','false')
+  click(p,'decor-place:yard:remove');expect(yard).to_have_attribute('data-decor','empty')
+  yard.click();click(p,'decor-place:yard:daisies')
+  expect(front).to_have_attribute('data-decor','empty');expect(yard).to_have_attribute('data-decor','daisies')
+  c.close()
+  print('Decor: illustrated previews, two purchases, visible positioning, light toggle, remove, transfer and persistence.')
+  # A player with no seeds after the final chapter can plant again via the normal bonus.
+  c,p=setup(390,768,True)
+  p.evaluate("""async() => {
+   const {KEY,fresh,change}=await import('/src/model/profile.mjs');
+   let p=fresh();for(let i=1;i<=50;i++)p=change(p,'seed-recovery:'+i,{type:'win',level:'L'+String(i).padStart(2,'0'),stars:2});
+   p.seeds=0;localStorage.setItem(KEY,JSON.stringify(p));
+  }""")
+  p.reload();click(p,'wallet:seeds');click(p,'daily')
+  expect(p.get_by_role('dialog')).to_contain_text('+1 семя дополнительно')
+  cap(p,'wallet-seed-recovery')
+  click(p,'claim');expect(p.get_by_label('Семена: 1')).to_be_visible()
+  expect(loc(p,'claim')).to_have_count(0)
+  click(p,'close');click(p,'map');click(p,'farm')
+  click(p,'plot');click(p,'plant:tomato');click(p,'plant-confirm:tomato')
+  expect(p.locator('.farm-pin')).to_have_attribute('data-growth','sprout')
+  expect(p.get_by_label('Семена: 0')).to_be_visible()
+  c.close()
+  print('Postgame: seed-wallet help leads to a once-per-day rescue seed and a viable new tomato planting.')
   # Android's desktop-site mode can expose ~980 CSS pixels on a narrow phone.
   c=b.new_context(viewport={'width':980,'height':1820},screen={'width':393,'height':852},has_touch=True,
                   device_scale_factor=1, reduced_motion='reduce')

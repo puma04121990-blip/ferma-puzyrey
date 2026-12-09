@@ -197,7 +197,8 @@ button.wood,button.green,button.blue,button.paper{min-height:44px;padding:4px 12
 :root[data-farm-compact=true] .chapter-dialog .reward-medal i{width:12px;height:12px}
 :root[data-farm-compact=true] .chapter-dialog .result-actions button{font-size:clamp(10px,calc(var(--farm-vw,1vw)*3.5),15px);padding-inline:3px}
 
-.sheet .chapter-card-art{width:min(52%,168px);max-height:calc(var(--farm-vh,1vh)*32);object-fit:cover;object-position:center 55%;border:2px solid #cb9447;border-radius:12px}
+/* Match the frame to the map’s native portrait proportions, not the dialog width. */
+.sheet img.chapter-card-art{box-sizing:content-box;display:block;width:auto;height:clamp(104px,36cqh,242px);max-width:76%;max-height:none;object-fit:contain;border:2px solid #cb9447;border-radius:12px;box-shadow:0 3px 8px #69370e42}
 .collection .hub-body .rare-thumb{aspect-ratio:1.2;object-fit:cover;object-position:center 55%;border:1px solid #c28335;border-radius:8px}
 
 
@@ -280,3 +281,45 @@ button.wood,button.green,button.blue,button.paper{min-height:44px;padding:4px 12
 :root[data-farm-frame=short-wide] .farm .info-card button{min-height:44px;padding-inline:5px;font-size:12px}
 :root[data-farm-compact=true]:not([data-farm-frame=short-wide]) .farm .hub-body{max-height:31cqh;align-self:end;min-height:0}
 :root[data-farm-compact=true] .plot-preview{width:min(86%,230px)}
+
+/* Decor previews and actual, tappable ornaments grounded in the farm art. */
+.market-decor{grid-template-columns:clamp(43px,19%,76px) minmax(0,1fr) clamp(67px,28%,112px)}
+.decor-thumb{display:grid;place-items:center;width:100%;min-height:44px;aspect-ratio:1;border:1px solid #dcb06a;border-radius:12px;padding:2px;background:radial-gradient(ellipse at 42% 34%,#fff5cf,#f2d794 80%);box-shadow:inset 0 0 0 1px #fff4c9}
+.decor-thumb img{display:block;width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 2px 2px #70441255)}
+.decor-thumb:focus-visible,.farm-decoration:focus-visible{outline:2px solid #fff3a7;outline-offset:3px}
+.farm-decor-status{display:flex;align-items:center;gap:4px;grid-column:span 2;font-size:13px;font-weight:800;color:#5a3b1a}
+.farm-decor-status img{width:24px!important;height:24px;object-fit:contain}
+.yard-badge{display:grid;place-items:center;width:30px;height:30px;color:#8a5020;background:#f4d38d;border:1px solid #ce9350;border-radius:9px}
+.farm button.farm-decoration{
+ position:absolute;z-index:3;left:calc(50% + (var(--decor-x) - .5)*var(--yard-w));
+ top:calc(var(--yard-y) + var(--decor-y)*var(--yard-h));right:auto;bottom:auto;
+ width:clamp(44px,calc(var(--yard-w)*.127),82px);height:auto;min-height:44px;aspect-ratio:1;
+ transform:translate(-50%,-92%);display:grid;place-items:center;border:0;border-radius:30%;
+ padding:0;background:transparent;pointer-events:auto;
+}
+.farm button.farm-decoration.front{--decor-x:.255;--decor-y:.421}
+.farm button.farm-decoration.back{--decor-x:.757;--decor-y:.388}
+.farm-decoration .decor-art{width:100%;height:100%;object-fit:contain;transform-origin:50% 93%}
+.farm-decoration[data-decor=daisies] .decor-art{animation:decor-sway 4.8s ease-in-out infinite}
+.farm-decoration[data-decor=lantern][data-dim=false] .decor-art{animation:decor-flicker 3.8s ease-in-out infinite}
+.decor-slot-empty,.decor-place-mark{display:grid;place-items:center;position:absolute;color:#fff4bb;border:1px solid #f8d07d;background:#683e1de9;line-height:1;border-radius:50%;box-shadow:0 2px 4px #3b251f77}
+.decor-slot-empty{bottom:1px;left:50%;transform:translateX(-50%);width:29px;height:29px;font-size:19px}
+.decor-place-mark{right:1px;bottom:2px;width:15px;height:15px;font-size:9px}
+@keyframes decor-sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes decor-flicker{0%,100%{filter:drop-shadow(0 0 1px #ffcf5a30)}50%{filter:drop-shadow(0 0 4px #ffe18bc0)}}
+@media (prefers-reduced-motion:reduce){.farm-decoration .decor-art{animation:none!important}}
+#farm[data-reduce=true] .farm-decoration .decor-art{animation:none}
+.decor-focus,.decor-option{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;text-align:left;background:#fff2c6;border:1px solid #db9f49;border-radius:11px;width:100%;padding:5px 8px}
+.decor-focus:has(>div:only-child){grid-template-columns:1fr;text-align:center;padding:8px}
+.sheet .decor-focus img,.sheet .decor-option img{width:clamp(38px,calc(var(--farm-vh,1vh)*8),76px);max-height:76px;object-fit:contain}
+.sheet .decor-display img{width:clamp(58px,calc(var(--farm-vh,1vh)*12),98px);max-height:98px}
+.decor-focus p{margin:2px 0;font-size:inherit;line-height:1.28}
+.decor-focus small,.decor-option small{display:block;color:#765625}
+.decor-choices{display:grid;gap:4px;width:100%}
+.decor-option{grid-template-columns:auto minmax(0,1fr) auto}
+.sheet .decor-option img{width:40px;height:40px}
+.sheet .decor-option button{width:auto;padding-inline:8px;font-size:clamp(11px,3.8cqw,14px)}
+.decor-actions{width:100%;display:flex;gap:6px;flex-wrap:wrap}
+.sheet .decor-actions button{width:auto;flex:1;min-width:76px;padding-inline:6px}
+:root[data-farm-frame=short-wide] .farm button.farm-decoration.front{--decor-x:.36;--decor-y:.426}
+:root[data-farm-frame=short-wide] .farm button.farm-decoration.back{--decor-x:.754;--decor-y:.438}

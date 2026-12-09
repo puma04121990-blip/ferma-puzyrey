@@ -48,10 +48,10 @@ test('stored revisions, recovery and write rejection',()=>{
 });
 test('a simulated 50-level progression: five chapter claims, no bonus replay',()=>{
  let p=fresh();for(let i=1;i<=50;i++)p=change(p,'campaign:'+i,{type:'win',level:'L'+String(i).padStart(2,'0'),stars:2});
- assert.equal(p.coins,5750);assert.equal(p.seeds,115);assert.equal(Object.keys(p.chapters).length,5);
+ assert.equal(p.coins,6500);assert.equal(p.seeds,115);assert.equal(Object.keys(p.chapters).length,5);
  assert.equal(Object.keys(p.collection).length,5);
  p=change(p,'replay:50',{type:'win',level:'L50',stars:3});
- assert.equal(p.coins,5750);assert.equal(p.best.L50,3);
+ assert.equal(p.coins,6500);assert.equal(p.best.L50,3);
  assert.throws(()=>change(p,'invalid:51',{type:'win',level:'L51',stars:3}));
 });
 
@@ -104,7 +104,7 @@ test('Full-campaign optional purchases use exactly the design budget and two dec
  let p=fresh();for(let i=1;i<=50;i++)p=change(p,'all:'+i,{type:'win',level:'L'+String(i).padStart(2,'0'),stars:2});
  p=change(p,'basic',{type:'upgrade'});
  for(const slot of ['corn','orchard','yard','warm'])p=change(p,'extra:'+slot,{type:'expand',slot});
- assert.deepEqual([p.coins,p.seeds],[2630,89]);
+ assert.deepEqual([p.coins,p.seeds],[3030,89]);
  assert.throws(()=>change(p,'bad-yard',{type:'plant',slot:'yard',key:'tomato'}));
  for(const key of ['lantern','daisies'])p=change(p,'decor:'+key,{type:'buy',key});
  p=change(p,'front',{type:'equip',key:'daisies'});p=change(p,'side',{type:'equip',slot:'yard',key:'lantern'});

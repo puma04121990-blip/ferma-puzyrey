@@ -6,9 +6,10 @@ import {aimAt,maxAngle} from './engine/aim.mjs';
 import {launch,byID,width as gridWidth} from './engine/grid.mjs';
 import {create,predict,resolve,swap,rating,progress} from './engine/round.mjs';
 import {tutorial,levels,titles,goalCaption,goalInfo} from './content/first.mjs';
-import {open,store,boosts,decor,allCrops,expansions,ownsExpansion,plantAt,dayKey,unlocked,complete,chapterEnds,chapterLabels} from './model/profile.mjs';
+import {open,store,boosts,decor,allCrops,expansions,ownsExpansion,plantAt,dayKey,unlocked,complete,chapterEnds,chapterLabels,levelReward,chapterReward} from './model/profile.mjs';
 import {tabs,boosterButton,bodies,detail,timeLeft,chapterPicture} from './view/hub.mjs';
 import {farmPlot,refreshGarden} from './view/garden.mjs';
+import {courtyard,decorDescription,decorImage,decorPicker,decorSlots,decorWhere,slotItem} from './view/decor.mjs';
 import {createBoard,readFruit,flying,img} from './view/board.mjs';
 attachViewport(window,document.documentElement);
 const main=document.querySelector('#farm'),view=document.querySelector('#view'),dialog=document.querySelector('#dialog'),background=document.querySelector('.backdrop');
@@ -121,13 +122,9 @@ function map(district){
  '<p class="paper map-zone">'+(levels.at(-1)?.num===50&&complete(profile,levels)?'Все главы пройдены':info.caption)+'</p>'+pager+'<div class="map-stops">'+
  info.items.map(({level:l,index:i,pin,locked,stars})=>'<button class="green map-node '+(locked?'locked':'')+(stars?' won':'')+'" style="left:'+pin[0]+'%;top:'+pin[1]+'%" data-do="level:'+i+'" aria-label="Уровень '+l.num+': '+l.title+(locked?' · закрыто':'')+'">'+l.num+(locked?'<span class="map-lock" aria-hidden="true">'+icon('lock')+'</span>':stars?'<span>'+('★'.repeat(stars))+'</span>':'')+'</button>').join('')+'</div>'+tabs('map'),'map');
 }
-let hubSub='',practiceLesson=false,plotSlot='';
-function farmDecor(){
- const symbol=key=>key==='daisies'?'<path d="M21 45V25m0 12L9 28m12 7 11-11" stroke="#347831" stroke-width="4" fill="none"/><g fill="#fff4dd"><circle cx="21" cy="14" r="8"/><circle cx="12" cy="20" r="8"/><circle cx="21" cy="27" r="8"/><circle cx="30" cy="20" r="8"/></g><circle cx="21" cy="20" r="6" fill="#ffb02e"/>':
- '<path d="M13 14Q13 4 22 4t9 10M8 40h28M11 13h22L30 38H14z" fill="#915221" stroke="#653713" stroke-width="2"/><path d="M16 17h12l-2 17h-8z" fill="#ffce59"/><ellipse cx="22" cy="25" rx="4" ry="7" fill="#fff3a7"/>';
- const marker=(key,side)=>key?'<svg class="farm-decoration '+side+'" viewBox="0 0 44 48" aria-hidden="true">'+symbol(key)+'</svg>':'';
- return marker(profile.equipped,'front')+marker(profile.yardDecor,'back');
-}
+let hubSub='',practiceLesson=false,plotSlot='',lanternOff=false;
+const lightKey='babyl-decor-lantern-off';
+try{lanternOff=localStorage.getItem(lightKey)==='1';}catch{}
 let plotPreview;
 function warmPlotPreview(){
  if(plotPreview)return;
@@ -137,11 +134,11 @@ function warmPlotPreview(){
 function hub(k,sub=''){
  if(k==='farm'){loadScene('farmyard');warmPlotPreview();}hubSub=sub;
  const expanded=k==='farm'&&Object.values(expansions).some(x=>profile.best[x.level]&&levels.some(l=>l.id===x.level));
- const courtyard=k==='farm'?farmDecor():'';
+ const decorations=k==='farm'?courtyard(profile,lanternOff):'';
  main.dataset.farmExpanded=String(expanded);
  show('<header class="header">'+round('menu','left','Назад')+'<h1 class="wood">'+names[k]+'</h1><span></span></header>'+wallet()+
-  (k==='farm'?farmPlot(profile.plant,Date.now())+(expanded?'':courtyard):'')+'<section class="hub-body">'+bodies(k,profile,btn,Date.now(),sub,levels)+
-  (expanded&&courtyard?'<div class="paper farm-placed-decor" aria-label="Установленный декор">'+courtyard+'</div>':'')+'</section>'+tabs(k),k);
+  (k==='farm'?farmPlot(profile.plant,Date.now())+decorations:'')+'<section class="hub-body">'+bodies(k,profile,btn,Date.now(),sub,levels)+
+  '</section>'+tabs(k),k);
 }
 
 function modal(mark,kind,variant=kind){
@@ -175,7 +172,8 @@ function preview(index=prepared){
   return '<div class="preview-target">'+(g.key==='breakIce'?'<span class="ice-marker" aria-hidden="true">❄</span>':picture(n))+'<span>'+goalCaption(g)+(g.key==='clear'?'':' <b>0/'+g.count+'</b>')+'</span></div>';
  }).join('')+'<p><b>'+l.shoots+'</b> выстрелов</p></div>';
  const choices='<div class="preview-loadout"><h3>Бустеры</h3><div class="pickrow">'+Object.entries(boosts).map(([k,b])=>'<button class="paper" data-do="pick:'+k+'" aria-pressed="'+(k===preArm)+'">'+picture(k)+b.title+' <b>×'+(profile.boosts[k]+(l.practice?.[k]??0))+'</b></button>').join('')+'</div></div>';
- const prize=profile.best[l.id]?'<p class="preview-record">Рекорд: '+profile.best[l.id]+' из 3 звёзд</p>':rewardPair(100,2,'Первая победа');
+ const first=levelReward(l.num);
+ const prize=profile.best[l.id]?'<p class="preview-record">Рекорд: '+profile.best[l.id]+' из 3 звёзд</p>':rewardPair(first.coins,first.seeds,'Первая победа');
  modal(title('Уровень '+l.num+' · '+l.title)+'<div class="preview-top">'+pict+targets+'</div>'+choices+prize+
   '<p class="small boost-help" role="status">Заряд тратится только после выстрела.</p><div class="preview-actions">'+btn('close','К карте','blue')+
   btn('go','Играть','green')+'</div>','preview');
@@ -325,12 +323,14 @@ async function result(){
  const c=lesson?{type:'lesson',value:'done'}:{type:'win',level:state.level.id,stars:rating(state)};
  const id='win:'+runId;
  const wasFirst=!oldBest,chapter=chapterEnds[state.level.num], ok=await commit(c,id);const last=state.level.num===levels.length;
+ const first=lesson?null:levelReward(state.level.num);
  if(ok&&wasFirst&&chapter){
+  const chest=chapterReward(state.level.num);
   const next=chapterLabels[chapterEnds[state.level.num+10]];
   modal(victorySprinkles()+stars(rating(state))+title('Глава пройдена!')+
    '<div class="chapter-emblem">'+atlasLayer('cheer','chapter-cast')+chapterChest()+
    '<p><b>'+chapterLabels[chapter]+'</b> · сундук открыт</p></div>'+
-   '<div class="chapter-rewards">'+rewardPair(100,2,'Первая победа')+rewardPair(150,3,'Сундук главы')+'</div>'+
+   '<div class="chapter-rewards">'+rewardPair(first.coins,first.seeds,'Первая победа')+rewardPair(chest.coins,chest.seeds,'Сундук главы')+'</div>'+
    '<p class="small">Карточка главы добавлена в коллекцию</p>'+
    (last?'<p>Все главы пройдены.</p>':next?'<p class="next-region">Открыт район: <b>'+next+'</b></p>':'')+
    '<div class="result-actions">'+btn('map',last?'К карте':'В следующий район','green')+btn('farm','На ферму')+'</div>','chapter','win');
@@ -339,7 +339,7 @@ async function result(){
  const nextLabel=lesson?'В первый уровень':last?'К карте':'Дальше';
  const winContent = lesson?title('Отличный выстрел!')+'<p>Три томата собраны.</p>':
    (ok?victorySprinkles():'')+stars(rating(state))+title('Уровень пройден!')+atlasLayer('cheer','result-cast')+
-   (!ok?'<p>Награда ещё не записана.</p>':bonus?rewardPair(100,2,'Первая победа'):'<p class="reward-replay">Повтор не даёт новых монет и семян</p>')+
+   (!ok?'<p>Награда ещё не записана.</p>':bonus?rewardPair(first.coins,first.seeds,'Первая победа'):'<p class="reward-replay">Повтор не даёт новых монет и семян</p>')+
    goalSeal(state.level.goals.map(g=>textGoal(g,state)).join(' · '))+
    (ok&&rating(state)>oldBest&&oldBest?'<p>Новый рекорд!</p>':'')+
    (last?'<p>'+terminalCaption(state.level.num,levels)+'</p>':'');
@@ -440,13 +440,40 @@ main.addEventListener('click',async e=>{
  if(a==='expand-confirm'&&await commit({type:'expand',slot:arg}))hub('farm');
  if(a==='daily')dailyModal();
  if(a==='wallet')modal(title(arg==='coins'?'Как получить монеты':'Как получить семена')+
-  '<p>'+(arg==='coins'?'Монеты дают за первый проход, сундуки глав, урожай и ежедневный бонус.':'Семена дают за первый проход, сундуки глав и некоторые дни бонуса. Уровни доступны и без семян.')+
-  '</p>'+btn('map','К уровням','green')+btn('close','Закрыть'),'wallet');
+  '<p>'+(arg==='coins'?'Монеты дают за первый проход, сундуки глав, урожай и ежедневный бонус.':'Семена дают за первую победу, сундуки глав и ежедневный бонус. Если к получению бонуса семена закончились, после уровня 1 бонус даст минимум одно семя. Уровни доступны и без семян.')+
+  '</p>'+(arg==='seeds'&&profile.seeds===0?btn('daily','К ежедневному бонусу','green')+btn('map','К уровням','blue'):btn('map','К уровням','green'))+btn('close','Закрыть'),'wallet');
  if(a==='claim'&&await commit({type:'daily'},'bonus:'+Math.floor((Date.now()+36000000)/86400000))){menu();dailyModal();}
+ if(a==='decor-preview'&&Object.hasOwn(decor,arg)){
+  const item=decor[arg], has=profile.owned.includes(arg);
+  modal(title(item.title)+'<div class="decor-focus decor-display">'+decorImage(arg)+'<div><p>'+decorDescription(arg)+'</p><small>'+
+   (has?decorWhere(profile,arg):'Цена: '+item.price+' монет')+'</small></div></div><p class="small">Только для красоты. На уровни и награды не влияет.</p>'+
+   (has?btn('farm','Посмотреть на ферме','green'):btn('buy:'+arg,'Купить','green'))+btn('close','Закрыть'),'decor-preview');
+ }
+ if(a==='decor-slot'&&Object.hasOwn(decorSlots,arg)&&(arg!=='yard'||ownsExpansion(profile,'yard'))){
+  modal(title(decorSlots[arg])+decorPicker(profile,arg,btn,lanternOff),'decor-slot');
+ }
+ if(a==='decor-light'&&scene==='farm'&&Object.hasOwn(decorSlots,arg)&&slotItem(profile,arg)==='lantern'){
+  lanternOff=!lanternOff;
+  try{localStorage.setItem(lightKey,lanternOff?'1':'0');}catch{}
+  const marker=view.querySelector('button.farm-decoration[data-do="decor-slot:'+arg+'"]');
+  if(marker){
+   marker.dataset.dim=String(lanternOff);
+   marker.querySelector('.decor-art').src=asset('decor-lantern'+(lanternOff?'-off':'')+'.svg');
+  }
+  modal(title(decorSlots[arg])+decorPicker(profile,arg,btn,lanternOff),'decor-slot');
+  dialog.querySelector('[data-do="decor-light:'+arg+'"]')?.focus({preventScroll:true});
+ }
+ if(a==='decor-place'&&scene==='farm'&&Object.hasOwn(decorSlots,arg)&&(slot==='remove'||Object.hasOwn(decor,slot))){
+  if(await commit({type:'equip',slot:arg,key:slot==='remove'?null:slot})){
+   hub('farm');
+   const marker=view.querySelector('[data-do="decor-slot:'+arg+'"]');
+   marker?.focus({preventScroll:true});
+  }
+ }
  if(a==='buy'){
   const item=boosts[arg]||decor[arg];if(!item)return;
   const enough=profile.coins>=item.price;
-  modal(title('Купить: '+item.title+'?')+'<div class="purchase-block">'+(boosts[arg]?picture(arg):'<span aria-hidden="true">✿</span>')+'<dl><div><dt>Цена</dt><dd>'+item.price+' монет</dd></div><div><dt>Сейчас</dt><dd>'+profile.coins+'</dd></div><div><dt>'+(enough?'Останется':'Не хватает')+'</dt><dd>'+(enough?profile.coins-item.price:item.price-profile.coins)+'</dd></div></dl></div>'+
+  modal(title('Купить: '+item.title+'?')+'<div class="purchase-block">'+(boosts[arg]?picture(arg):decorImage(arg))+'<dl><div><dt>Цена</dt><dd>'+item.price+' монет</dd></div><div><dt>Сейчас</dt><dd>'+profile.coins+'</dd></div><div><dt>'+(enough?'Останется':'Не хватает')+'</dt><dd>'+(enough?profile.coins-item.price:item.price-profile.coins)+'</dd></div></dl></div>'+
     (enough?btn('buy-confirm:'+arg,'Купить','green'):btn('map','К уровням','green'))+btn('close','Отмена'),'buy');
  }
  if(a==='buy-confirm'&&await commit({type:'buy',key:arg}))hub('shop',hubSub);
